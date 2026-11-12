@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { requireAuth } from '@/lib/auth-helpers';
 import { listarCandidatosLimpeza } from '@/lib/storage';
 
 // GET /api/storage/limpeza — lista candidatos a limpeza (diagnóstico)
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
-    const podeVerTudo = user.role === 'SUPER_ADMIN';
-    if (!podeVerTudo && !(await hasPermission(user.id, 'configuracoes', 'ver'))) {
-      return NextResponse.json({ error: 'Sem permissão para ver ferramenta de limpeza.' }, { status: 403 });
+    if (user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'A ferramenta de limpeza exibe inventário compartilhado e é exclusiva do MASTER.' }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -16,12 +15,7 @@ export async function GET(request: NextRequest) {
     const limite = Math.min(parseInt(searchParams.get('limite') || '50', 10) || 50, 200);
 
     let escopoOrg: string | undefined;
-    if (organizacaoIdParam) {
-      if (!podeVerTudo && !(await canManageOrganization(user.id, organizacaoIdParam))) {
-        return NextResponse.json({ error: 'Sem permissão para esta organização.' }, { status: 403 });
-      }
-      escopoOrg = organizacaoIdParam;
-    }
+    if (organizacaoIdParam) escopoOrg = organizacaoIdParam;
 
     const candidatos = await listarCandidatosLimpeza(escopoOrg, limite);
     return NextResponse.json({ candidatos });

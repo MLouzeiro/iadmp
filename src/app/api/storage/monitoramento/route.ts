@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { requireAuth } from '@/lib/auth-helpers';
 import { prisma } from '@/lib/prisma';
 import { coletarUso, obterConfigLimites, avaliarEAlertar, type ResumoUso } from '@/lib/storage';
 import { writeAudit } from '@/lib/audit';
@@ -8,22 +8,15 @@ import { writeAudit } from '@/lib/audit';
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
-    const podeVerTudo = user.role === 'SUPER_ADMIN';
-    if (!podeVerTudo && !(await hasPermission(user.id, 'configuracoes', 'ver'))) {
-      return NextResponse.json({ error: 'Sem permissão para ver monitoramento de armazenamento.' }, { status: 403 });
+    if (user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'O monitoramento exibe inventário compartilhado e é exclusivo do MASTER.' }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
     const organizacaoIdParam = searchParams.get('organizacaoId');
 
-    // Escopo: SUPER_ADMIN pode ver global ou específica; outros só das vinculadas
     let escopoOrg: string | undefined;
-    if (organizacaoIdParam) {
-      if (!podeVerTudo && !(await canManageOrganization(user.id, organizacaoIdParam))) {
-        return NextResponse.json({ error: 'Sem permissão para esta organização.' }, { status: 403 });
-      }
-      escopoOrg = organizacaoIdParam;
-    }
+    if (organizacaoIdParam) escopoOrg = organizacaoIdParam;
 
     const [uso, config, avaliacao] = await Promise.all([
       coletarUso(escopoOrg),
