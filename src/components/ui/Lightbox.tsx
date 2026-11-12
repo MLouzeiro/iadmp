@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import styles from './lightbox.module.css';
 
 interface LightboxProps {
@@ -11,6 +11,17 @@ interface LightboxProps {
 }
 
 export default function Lightbox({ open, title, onClose, children }: LightboxProps) {
+  useEffect(() => {
+    if (!open) return;
+
+    function aoTeclar(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div className={styles.backdrop} onClick={onClose}>

@@ -14,6 +14,52 @@ interface ThemeContextType {
   updateColors: (c: Partial<ThemeColors>) => void;
 }
 
+const LEGACY_PRIMARY = '#c8960c';
+
+const OVERRIDDEN_TOKENS = [
+  '--color-primary',
+  '--color-primary-variant',
+  '--color-secondary',
+  '--color-accent',
+  '--bg-primary',
+  '--bg-secondary',
+  '--bg-hero',
+  '--bg-card',
+  '--bg-card-hover',
+  '--bg-nav',
+  '--bg-input',
+  '--text-primary',
+  '--text-secondary',
+  '--text-accent',
+  '--border-color',
+  '--border-hover',
+  '--shadow-card',
+  '--shadow-glow',
+  '--overlay-dark',
+  '--overlay-light',
+  '--gradient-gold',
+  '--gradient-gold-soft',
+  '--gradient-dark',
+];
+
+function normalizeColors(colors: ThemeColors): ThemeColors {
+  return colors.corPrincipal?.toLowerCase() === LEGACY_PRIMARY ? defaultColors : colors;
+}
+
+function isDefaultPalette(colors: ThemeColors): boolean {
+  return colors.corPrincipal?.toLowerCase() === defaultColors.corPrincipal;
+}
+
+function applySitePalette(root: HTMLElement, paletaSite: PaletaSite) {
+  root.style.setProperty('--site-primary', paletaSite.primaria);
+  root.style.setProperty('--site-navy', paletaSite.navy);
+  root.style.setProperty('--site-bg-light', paletaSite.fundoClaro);
+  root.style.setProperty('--site-text', paletaSite.texto);
+  root.style.setProperty('--site-text-sec', paletaSite.textoSec);
+  root.style.setProperty('--site-green', paletaSite.verde);
+  root.style.setProperty('--site-white', paletaSite.branco);
+}
+
 const ThemeContext = createContext<ThemeContextType>({
   colors: defaultColors,
   paletaSite: resolverPaleta('PADRAO'),
@@ -35,6 +81,15 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const effectiveTheme = tema === 'auto'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : tema;
+    if (effectiveTheme !== 'light' && effectiveTheme !== 'dark') return;
+    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    document.documentElement.style.colorScheme = effectiveTheme;
+  }, [tema]);
+
+  useEffect(() => {
     const savedTheme = typeof window !== 'undefined' ? localStorage.getItem('iadmp-theme') : null;
     if (savedTheme) setTema(savedTheme);
 
@@ -44,7 +99,7 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
       .then((data) => {
         const cfg = slug ? data?.configuracoes : data;
         if (cfg && cfg.corPrincipal) {
-          setColors({
+          setColors(normalizeColors({
             corPrincipal: cfg.corPrincipal,
             corSecundaria: cfg.corSecundaria,
             corDestaque: cfg.corDestaque,
@@ -54,7 +109,7 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
             corTexto: cfg.corTexto,
             corTextoSecundario: cfg.corTextoSecundario,
             corBorda: cfg.corBorda,
-          });
+          }));
           if (cfg.paletaSite) setPaletaSite(resolverPaleta(cfg.paletaSite));
           if (!savedTheme && cfg.tema) setTema(cfg.tema);
         }
@@ -65,7 +120,7 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
     const handleUpdate = (e: CustomEvent) => {
       const d = e.detail;
       if (d.corPrincipal) {
-        setColors({
+        setColors(normalizeColors({
           corPrincipal: d.corPrincipal,
           corSecundaria: d.corSecundaria,
           corDestaque: d.corDestaque,
@@ -75,7 +130,7 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
           corTexto: d.corTexto,
           corTextoSecundario: d.corTextoSecundario,
           corBorda: d.corBorda,
-        });
+        }));
       }
       if (d.tema) {
         setTema(d.tema);
@@ -114,10 +169,15 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
       ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       : tema;
 
-    document.documentElement.setAttribute('data-theme', effectiveTheme);
-    document.documentElement.style.colorScheme = effectiveTheme === 'light' ? 'light' : 'dark';
-
     const claro = effectiveTheme === 'light';
+    const root = document.documentElement;
+
+    if (isDefaultPalette(colors)) {
+      OVERRIDDEN_TOKENS.forEach((token) => root.style.removeProperty(token));
+      applySitePalette(root, paletaSite);
+      return;
+    }
+
     const fundoLuz = colors.corFundoClaro || '#f5e6c8';
     const fundoEhClaro = getContrastRatio(colors.corFundo, '#ffffff') < 1.5;
     const superficieEhClara = getContrastRatio(colors.corSuperficie, '#ffffff') < 1.5;
@@ -132,7 +192,6 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
       ? darkenColor(colors.corPrincipal, 25)
       : colors.corPrincipal;
 
-    const root = document.documentElement;
     root.style.setProperty('--color-primary', colors.corPrincipal);
     root.style.setProperty('--color-primary-variant', colors.corPrincipal);
     root.style.setProperty('--color-secondary', colors.corSecundaria);
@@ -180,13 +239,7 @@ export function ThemeProvider({ children, slug }: { children: React.ReactNode; s
     root.style.setProperty('--gradient-gold-soft', `linear-gradient(135deg, ${colors.corPrincipal}26, ${colors.corPrincipal}0d)`);
     root.style.setProperty('--gradient-dark', `linear-gradient(180deg, ${colors.corFundo} 0%, ${colors.corSuperficie} 100%)`);
 
-    root.style.setProperty('--site-primary', paletaSite.primaria);
-    root.style.setProperty('--site-navy', paletaSite.navy);
-    root.style.setProperty('--site-bg-light', paletaSite.fundoClaro);
-    root.style.setProperty('--site-text', paletaSite.texto);
-    root.style.setProperty('--site-text-sec', paletaSite.textoSec);
-    root.style.setProperty('--site-green', paletaSite.verde);
-    root.style.setProperty('--site-white', paletaSite.branco);
+    applySitePalette(root, paletaSite);
 
     if (claro) {
       root.style.setProperty('--bg-secondary', fundoLuz);

@@ -136,7 +136,7 @@ export default function LiturgiaViewPage() {
 
       {/* Dados Gerais */}
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>Dados da Liturgia</h3>
+        <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>Dados da Liturgia</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Data</div>
@@ -182,7 +182,7 @@ export default function LiturgiaViewPage() {
 
       {/* Momentos */}
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
-        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>
+        <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>
           Momentos ({liturgia.itens.length})
         </h3>
         <div className={styles.timeline}>

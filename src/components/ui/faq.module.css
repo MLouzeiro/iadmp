@@ -31,7 +31,7 @@
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.955rem;
   font-weight: 600;
   text-align: left;

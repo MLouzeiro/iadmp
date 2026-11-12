@@ -1,0 +1,482 @@
+.eventCard,
+.sermonCard,
+.congCard,
+.leaderCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  transition: var(--transition);
+}
+
+.eventCard:hover,
+.sermonCard:hover,
+.congCard:hover,
+.leaderCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-glow);
+}
+
+.eventMedia {
+  position: relative;
+  display: flex;
+  height: 150px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  overflow: hidden;
+  padding: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 32%, var(--bg-hero)), var(--bg-secondary));
+}
+
+.eventMedia::after,
+.sermonCover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 78% 18%, var(--tint-strong), transparent 55%),
+    repeating-linear-gradient(45deg, transparent 0 26px, rgba(255, 255, 255, 0.03) 26px 27px);
+}
+
+.mediaImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.58;
+}
+
+.dateChip {
+  position: relative;
+  z-index: 2;
+  min-width: 52px;
+  padding: 7px 11px;
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  text-align: center;
+}
+
+.dateChip strong {
+  display: block;
+  color: var(--color-primary);
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.dateChip span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.mediaBadge {
+  position: relative;
+  z-index: 2;
+}
+
+.eventBody,
+.sermonBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+}
+
+.eventBody h3,
+.sermonBody h3,
+.congCard h3,
+.leaderCard h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.03rem;
+  line-height: 1.32;
+}
+
+.cardSubtitle {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.eventMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.eventMeta span,
+.sermonMeta span,
+.congCard p,
+.leaderCong,
+.cardAction {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.eventMeta svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.cardAction {
+  color: var(--color-primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cardAction svg,
+.cardFooter > svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.sermonCover {
+  position: relative;
+  display: grid;
+  height: 170px;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--color-primary) 26%, var(--bg-hero)), var(--bg-secondary));
+}
+
+.playBtn {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gradient-gold);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-primary) 38%, transparent);
+  color: var(--color-brand-ink);
+  transition: var(--transition);
+}
+
+.sermonCard:hover .playBtn {
+  transform: scale(1.08);
+}
+
+.playBtn svg {
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+}
+
+.sermonBadge {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  z-index: 2;
+}
+
+.sermonMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.sermonMeta svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.sermonBody .cardFooter {
+  padding-top: 9px;
+}
+
+.sermonBody .cardAction {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.congCard {
+  gap: 8px;
+  padding: 20px;
+}
+
+.congTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.congIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--gradient-gold-soft);
+  color: var(--color-primary);
+}
+
+.congIcon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.congCard p {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.congCard p svg,
+.leaderCong svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.congDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.congCard .cardFooter {
+  margin-top: 5px;
+}
+
+.albumTile {
+  position: relative;
+  display: block;
+  min-height: 180px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 24%, var(--bg-hero)), var(--bg-secondary));
+}
+
+.albumTile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(7, 14, 26, 0.88));
+  transition: var(--transition);
+}
+
+.albumTile:hover::after {
+  background: linear-gradient(180deg, rgba(7, 14, 26, 0.1), rgba(7, 14, 26, 0.92));
+}
+
+.albumTile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.albumTile:hover img {
+  transform: scale(1.05);
+}
+
+.albumCount,
+.albumCap {
+  position: absolute;
+  z-index: 2;
+}
+
+.albumCount {
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(7, 14, 26, 0.68);
+  color: #f0ece2;
+  font-size: 0.62rem;
+}
+
+.albumCount svg {
+  width: 12px;
+  height: 12px;
+}
+
+.albumCap {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px;
+  color: #f0ece2;
+}
+
+.albumCap strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+.albumCap span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  color: #c8c2b6;
+  font-size: 0.68rem;
+}
+
+.albumCap svg {
+  width: 12px;
+  height: 12px;
+}
+
+.leaderCard {
+  gap: 6px;
+  padding: 22px;
+  text-align: center;
+}
+
+.leaderPhoto {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 12px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--gradient-gold);
+  box-shadow: 0 0 0 4px var(--tint), 0 10px 24px rgba(0, 0, 0, 0.24);
+  color: var(--color-brand-ink);
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.leaderPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leaderRole {
+  color: var(--color-primary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.leaderCong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.73rem;
+}
+
+.noticeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.noticeRow:last-child {
+  border-bottom: 0;
+}
+
+.noticeIcon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--color-primary);
+}
+
+.noticeIconUrgent {
+  background: color-mix(in srgb, var(--color-danger) 13%, transparent);
+  color: var(--color-danger);
+}
+
+.noticeIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.noticeContent {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.noticeContent strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noticeContent small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
+
+@media (max-width: 700px) {
+  .eventBody,
+  .sermonBody {
+    padding: 16px;
+  }
+
+  .congCard {
+    padding: 18px;
+  }
+}

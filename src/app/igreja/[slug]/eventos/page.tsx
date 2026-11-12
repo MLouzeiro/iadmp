@@ -73,7 +73,7 @@ export default function IgrejaEventosPage() {
   return (
     <>
       <section className={styles.sectionHeader} style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
+        <h1 style={{ fontFamily: 'var(--font-title)', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
           Eventos - {igrejaNome}
         </h1>
         <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>Confira a programação e participe conosco.</p>
@@ -91,7 +91,7 @@ export default function IgrejaEventosPage() {
             <article key={evento.id} className={styles.eventoCard}>
               <div className={styles.eventoCardHeader}>
                 <div>
-                  <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: '1.5rem', marginBottom: '0.5rem' }}>
+                  <h2 style={{ fontFamily: 'var(--font-title)', fontSize: '1.5rem', marginBottom: '0.5rem' }}>
                     {evento.nome}
                   </h2>
                   {evento.tema && <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>{evento.tema}</p>}

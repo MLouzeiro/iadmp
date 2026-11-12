@@ -51,6 +51,7 @@ export default function Modal({
   saveLabel = 'Salvar',
   saveDisabled,
   danger,
+  size = 'md',
   uploadOrganizacaoId,
   children,
 }: ModalProps) {
@@ -71,14 +72,24 @@ export default function Modal({
 
   return (
     <div className={styles.backdrop} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={styles.modal} role="dialog" aria-modal="true">
+      <div
+        className={[
+          styles.modal,
+          size === 'sm' ? styles.modalSm : '',
+          size === 'lg' ? styles.modalLg : '',
+        ].filter(Boolean).join(' ')}
+        role="dialog"
+        aria-modal="true"
+      >
         <div className={styles.header}>
-          <h3 className={styles.title}>{title}</h3>
+          <div className={styles.headerText}>
+            <h3 className={styles.title}>{title}</h3>
+            {description && <p className={styles.desc}>{description}</p>}
+          </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar">
             ✕
           </button>
         </div>
-        {description && <p className={styles.desc}>{description}</p>}
         <div className={styles.body}>
           {fields && fields.length > 0 && (
             <div className={styles.grid}>

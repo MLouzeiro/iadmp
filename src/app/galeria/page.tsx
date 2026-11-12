@@ -1,33 +1,21 @@
 import type { Metadata } from 'next';
-import GaleriaGrid from '@/components/public/GaleriaGrid';
+import PageHero from '@/components/public/portal/PageHero';
+import PortalGaleriaPage from '@/components/public/portal/PortalGaleriaPage';
 
 export const metadata: Metadata = {
-  title: 'Galeria - IADMP',
-  description: 'Galeria de fotos da Igreja Assembleia de Deus Ministério da Promessa.',
+  title: 'Galeria — IADMPMA',
+  description: 'Momentos e memórias da nossa igreja em fotos.',
 };
 
 export default function GaleriaPage() {
   return (
     <>
-      <div className="page-header">
-        <div className="container">
-          <h1>Galeria</h1>
-          <p>Momentos da nossa igreja em imagens.</p>
-        </div>
-      </div>
-
-      <section>
-        <div className="container">
-          <div className="section-heading">
-            <span className="label">Momentos</span>
-            <h2>Nossa História em Imagens</h2>
-            <p>Registros dos momentos mais especiais da nossa comunhão.</p>
-            <div className="divider" />
-          </div>
-
-          <GaleriaGrid />
-        </div>
-      </section>
+      <PageHero
+        crumbs={['Início', 'Galeria']}
+        title="Nossos momentos"
+        sub="Fotos que registram a vida, a alegria e a comunhão da nossa igreja."
+      />
+      <PortalGaleriaPage />
     </>
   );
 }

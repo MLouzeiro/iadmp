@@ -87,7 +87,7 @@ function Preview({ colors, tema }: { colors: ThemeColors; tema: string }) {
       {/* Header preview */}
       <div style={{ background: colors.corSuperficie, padding: '1rem 1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: `1px solid ${colors.corBorda}` }}>
         <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: colors.corPrincipal }} />
-        <span style={{ color: colors.corTexto, fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: '0.9rem' }}>IADMP</span>
+        <span style={{ color: colors.corTexto, fontFamily: "var(--font-title)", fontWeight: 700, fontSize: '0.9rem' }}>IADMP</span>
         <div style={{ flex: 1 }} />
         {['Início', 'Eventos', 'Galeria'].map((item) => (
           <span key={item} style={{ color: colors.corTextoSecundario, fontSize: '0.75rem' }}>{item}</span>
@@ -96,7 +96,7 @@ function Preview({ colors, tema }: { colors: ThemeColors; tema: string }) {
 
       {/* Content preview */}
       <div style={{ padding: '2rem 1.5rem' }}>
-        <h3 style={{ color: colors.corTexto, fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', marginBottom: '0.5rem' }}>Exemplo de Título</h3>
+        <h3 style={{ color: colors.corTexto, fontFamily: "var(--font-title)", fontSize: '1.2rem', marginBottom: '0.5rem' }}>Exemplo de Título</h3>
         <p style={{ color: colors.corTextoSecundario, fontSize: '0.8rem', marginBottom: '1rem' }}>Texto descritivo com a cor secundaria do tema.</p>
 
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>

@@ -29,7 +29,7 @@
   color: var(--text-primary);
   font-weight: 700;
   font-size: 1.15rem;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-title);
   gap: 0.5rem;
   transition: opacity 0.2s;
 }
@@ -52,7 +52,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   text-decoration: none;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.85rem;
   font-weight: 500;
   transition: var(--transition);
@@ -71,7 +71,7 @@
   background: var(--color-primary, #C8960C);
   color: #fff;
   text-decoration: none;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.85rem;
   font-weight: 600;
   transition: opacity 0.2s;

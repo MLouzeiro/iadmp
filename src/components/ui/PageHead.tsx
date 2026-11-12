@@ -11,7 +11,7 @@ export default function PageHead({ title, subtitle, actions }: PageHeadProps) {
   return (
     <div className={styles.pageHead}>
       <div>
-        <h2 className={styles.pageHeadTitle}>{title}</h2>
+        <h1 className={styles.pageHeadTitle}>{title}</h1>
         {subtitle && <p className={styles.pageHeadSub}>{subtitle}</p>}
       </div>
       {actions && <div className={styles.pageHeadActions}>{actions}</div>}

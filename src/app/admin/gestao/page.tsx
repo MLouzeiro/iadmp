@@ -212,8 +212,8 @@ function InfoKpi({ ind }: { ind: Indicador }) {
   );
 }
 
-export default function GestaoPage() {
-  const [aba, setAba] = useState<Aba>('visao');
+export default function GestaoPage({ abaInicial = 'visao' }: { abaInicial?: Aba }) {
+  const [aba, setAba] = useState<Aba>(abaInicial);
   const [organizacoes, setOrganizacoes] = useState<Organizacao[]>([]);
   const [organizacaoId, setOrganizacaoId] = useState('');
   const [periodo, setPeriodo] = useState('mes_atual');
@@ -263,7 +263,12 @@ export default function GestaoPage() {
     }
   }, [periodo, organizacaoId, dataInicio, dataFim]);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void carregar();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [carregar]);
 
   const porGrupo = useMemo(() => {
     const grupos: Record<string, Indicador[]> = { pessoas: [], eventos: [], financeiro: [], conteudo: [] };

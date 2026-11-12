@@ -59,7 +59,7 @@ export default function IgrejaContatoPage() {
   return (
     <>
       <section className={styles.sectionHeader} style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
+        <h1 style={{ fontFamily: 'var(--font-title)', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
           Contato - {igreja.configuracoes?.nomeIgreja || igreja.nome}
         </h1>
         <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
@@ -69,7 +69,7 @@ export default function IgrejaContatoPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '2rem', marginBottom: '3rem' }}>
         <div className={styles.infoCard}>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'Playfair Display, serif' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'var(--font-title)' }}>
             <Building2 size={24} style={{ color: 'var(--color-primary)' }} />
             Informações
           </h3>
@@ -112,7 +112,7 @@ export default function IgrejaContatoPage() {
         </div>
 
         <div className={styles.infoCard}>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'Playfair Display, serif' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'var(--font-title)' }}>
             <Send size={24} style={{ color: 'var(--color-primary)' }} />
             Envie uma Mensagem
           </h3>

@@ -7,7 +7,7 @@
   min-height: 100vh;
   background: #fff;
   color: #1F2A37;
-  font-family: 'Inter', 'Montserrat', sans-serif;
+  font-family: 'Inter', var(--font-body);
 }
 
 /* O globals.css aplica `section:nth-child(even) { background: var(--bg-secondary) }`
@@ -282,7 +282,7 @@
 .heroStat { text-align: left; }
 .heroStatValue {
   display: block;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-title);
   font-size: 2rem;
   font-weight: 700;
   color: #F5C542;

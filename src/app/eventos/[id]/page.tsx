@@ -81,7 +81,7 @@ export default async function EventoDetalhePage({ params }: { params: Promise<{ 
                   <div style={{
                     width: '3rem', height: '3rem', borderRadius: 'var(--radius-md)',
                     background: 'var(--gradient-gold)', color: '#fff', display: 'grid', placeItems: 'center',
-                    fontFamily: "'Playfair Display', serif", fontSize: '1.35rem', flexShrink: 0,
+                    fontFamily: "var(--font-title)", fontSize: '1.35rem', flexShrink: 0,
                   }}>
                     {new Date(evento.dataEvento).getUTCDate()}
                   </div>

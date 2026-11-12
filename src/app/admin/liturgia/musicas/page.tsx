@@ -107,7 +107,7 @@ export default function MusicasPage() {
       {showForm && (
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.05rem', color: 'var(--text-primary)' }}>{editingId ? 'Editar Música' : 'Nova Música'}</h3>
+            <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.05rem', color: 'var(--text-primary)' }}>{editingId ? 'Editar Música' : 'Nova Música'}</h3>
             <button onClick={resetForm} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={18} /></button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>

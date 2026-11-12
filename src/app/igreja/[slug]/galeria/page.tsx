@@ -29,7 +29,7 @@ export default function IgrejaGaleriaPage() {
   return (
     <>
       <section className={styles.sectionHeader} style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
+        <h1 style={{ fontFamily: 'var(--font-title)', fontSize: '2.5rem', color: 'var(--text-primary)' }}>
           Galeria - {igrejaNome}
         </h1>
         <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>

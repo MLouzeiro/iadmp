@@ -284,7 +284,7 @@ export default function EventosAdminPage() {
                 <div style={{
                   width: '2.65rem', height: '2.65rem', borderRadius: 'var(--radius-md)',
                   background: 'var(--gradient-gold)', color: '#fff', display: 'grid', placeItems: 'center',
-                  fontFamily: "'Playfair Display', serif", fontSize: '1.15rem', flexShrink: 0,
+                  fontFamily: "var(--font-title)", fontSize: '1.15rem', flexShrink: 0,
                 }}>
                   {new Date(e.dataEvento + 'T12:00:00').getDate()}
                 </div>

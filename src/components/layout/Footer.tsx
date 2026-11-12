@@ -58,7 +58,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Link href="/" style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <Link href="/" style={{ fontFamily: "var(--font-title)", fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary)' }}>
               {churchData.name}
             </Link>
             <p>{descricao}</p>

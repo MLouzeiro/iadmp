@@ -294,7 +294,7 @@ export default function NovoUsuarioPage() {
             <div style={{ display: 'grid', gap: '1rem' }}>
               {Object.entries(groupedPerms).map(([modulo, perms]) => (
                 <div key={modulo}>
-                  <h4 style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                  <h4 style={{ fontFamily: "var(--font-body)", fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                     {moduloLabels[modulo] || modulo}
                   </h4>
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>

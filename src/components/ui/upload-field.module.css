@@ -1,17 +1,17 @@
 .wrapper {
-  margin-top: 0.75rem;
-  padding: 0.85rem;
+  margin-top: 8px;
+  padding: 14px;
   border: 1px dashed var(--border-color);
   border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
+  background: var(--bg-card);
 }
 
 .label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 0.5rem;
+  margin-bottom: 8px;
 }
 
 .row {
@@ -24,21 +24,24 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 1rem;
-  background: var(--color-primary, #C8960C);
-  color: #fff;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--gradient-gold);
+  color: var(--color-on-primary);
   border: none;
   border-radius: var(--radius-sm);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: var(--transition);
 }
 
 .btn:hover:not(:disabled) {
-  opacity: 0.88;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(201, 168, 76, 0.24);
 }
 
 .btn:disabled {
@@ -71,7 +74,7 @@
   align-items: center;
   gap: 0.3rem;
   font-size: 0.75rem;
-  color: #2ecc71;
+  color: var(--color-success);
   font-weight: 600;
 }
 
@@ -81,7 +84,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.75rem;
-  color: #e74c3c;
+  color: var(--color-danger);
 }
 
 .spin {

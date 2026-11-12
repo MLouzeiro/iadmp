@@ -1,149 +1,474 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { churchData, socialLinks } from '@/data/site-data';
-import TopBarSite from '@/components/public/site/TopBarSite';
-import HeaderSite from '@/components/public/site/HeaderSite';
-import HeroSite from '@/components/public/site/HeroSite';
-import BannerCarousel from '@/components/public/BannerCarousel';
-import PilaresSection from '@/components/public/site/PilaresSection';
-import EventosAvisosSection from '@/components/public/site/EventosAvisosSection';
-import MinisteriosSection from '@/components/public/site/MinisteriosSection';
-import RodapeInfoSection from '@/components/public/site/RodapeInfoSection';
-import BarraFinal from '@/components/public/site/BarraFinal';
-import CongregacoesPublicas from '@/components/public/CongregacoesPublicas';
-import ProgramacaoPublica from '@/components/public/ProgramacaoPublica';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Bell,
+  BookOpen,
+  CalendarDays,
+  Heart,
+  Images,
+  MapPin,
+  Phone,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import { formatarDataCurta, formatarHora } from '@/lib/datas';
+import type {
+  AvisoPublico,
+  ChurchInfoResponse,
+  CongregacaoPublica,
+  EventoPublico,
+  GaleriaItemPublico,
+  HeroStats,
+  HorarioCulto,
+  PregacaoPublica,
+  ProgramacaoPublica,
+  VersiculoPublico,
+} from '@/components/public/portal/portal-types';
+import {
+  AlbumTile,
+  AvisoRow,
+  CongregacaoCard,
+  EventoCard,
+  SermaoCard,
+} from '@/components/public/portal/PortalCards';
+import ui from '@/components/public/portal/portal-ui.module.css';
+import styles from '@/app/home.module.css';
 
-const slugPortal = 'iadmp-sede';
-
-interface ChurchConfig {
-  nomeIgreja?: string;
-  logoUrl?: string | null;
-  rodapeEndereco?: string | null;
-  rodapeTelefone?: string | null;
-  rodapeWhatsapp?: string | null;
-  rodapeEmail?: string | null;
+interface HomeData {
+  igreja: ChurchInfoResponse | null;
+  versiculo: VersiculoPublico | null;
+  eventos: EventoPublico[];
+  pregacoes: PregacaoPublica[];
+  avisos: AvisoPublico[];
+  congregacoes: CongregacaoPublica[];
+  galeria: GaleriaItemPublico[];
+  heroStats: HeroStats | null;
+  programacao: ProgramacaoPublica[];
 }
 
-interface ChurchInfo {
-  nome: string;
-  descricao: string | null;
-  configuracoes: ChurchConfig | null;
-  paginaPublica?: {
-    secaoPilares?: {
-      exibir?: boolean;
-      itens?: { titulo: string; descricao: string; detalhes?: string }[];
-    } | null;
-    secaoPalavraDia?: { exibir?: boolean } | null;
-    secaoRodapeInfo?: {
-      exibir?: boolean;
-      horariosCulto?: { dia: string; horario: string }[];
-    } | null;
-  } | null;
+const INITIAL_DATA: HomeData = {
+  igreja: null,
+  versiculo: null,
+  eventos: [],
+  pregacoes: [],
+  avisos: [],
+  congregacoes: [],
+  galeria: [],
+  heroStats: null,
+  programacao: [],
+};
+
+async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
+  try {
+    const response = await fetch(url, { signal });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
 }
+
+function formatarNumero(valor: number) {
+  return new Intl.NumberFormat('pt-BR').format(valor);
+}
+
+function apenasDigitos(valor: string | null | undefined) {
+  return (valor || '').replace(/\D/g, '');
+}
+
+const SERVICE_ICONS = [Sun, BookOpen, Heart, Sparkles];
 
 export default function Home() {
-  const [igreja, setIgreja] = useState<ChurchInfo | null>(null);
+  const [data, setData] = useState<HomeData>(INITIAL_DATA);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/public/church-info?slug=${slugPortal}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.organizacao) {
-          setIgreja({
-            nome: d.organizacao.nome,
-            descricao: d.organizacao.descricao,
-            configuracoes: d.configuracoes,
-            paginaPublica: d.paginaPublica,
-          });
-        }
+    const controller = new AbortController();
+
+    Promise.all([
+      fetchJson<ChurchInfoResponse>('/api/public/church-info', controller.signal),
+      fetchJson<{ versiculo: VersiculoPublico | null }>('/api/public/versiculo', controller.signal),
+      fetchJson<{ eventos: EventoPublico[] }>('/api/public/eventos?limit=3', controller.signal),
+      fetchJson<{ pregacoes: PregacaoPublica[] }>('/api/public/pregacoes?limit=3', controller.signal),
+      fetchJson<{ avisos: AvisoPublico[] }>('/api/public/avisos?limit=3', controller.signal),
+      fetchJson<{ organizacoes: CongregacaoPublica[] }>('/api/public/congregacoes', controller.signal),
+      fetchJson<{ imagens: GaleriaItemPublico[] }>('/api/public/galeria?limit=4', controller.signal),
+      fetchJson<HeroStats>('/api/public/hero-stats', controller.signal),
+      fetchJson<{ programacao: ProgramacaoPublica[] }>('/api/public/programacao?limit=1', controller.signal),
+    ])
+      .then(([igreja, versiculo, eventos, pregacoes, avisos, congregacoes, galeria, heroStats, programacao]) => {
+        setData({
+          igreja,
+          versiculo: versiculo?.versiculo || null,
+          eventos: eventos?.eventos || [],
+          pregacoes: pregacoes?.pregacoes || [],
+          avisos: avisos?.avisos || [],
+          congregacoes: congregacoes?.organizacoes || [],
+          galeria: galeria?.imagens || [],
+          heroStats,
+          programacao: programacao?.programacao || [],
+        });
+        setLoading(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        setLoading(false);
+      });
+
+    return () => controller.abort();
   }, []);
 
-  const cfg = igreja?.configuracoes;
-  const pp = igreja?.paginaPublica;
-  const nomeOrg = cfg?.nomeIgreja || 'IADMP — Assembleia de Deus';
-  const pilaresExibir = pp?.secaoPilares?.exibir ?? true;
-  const palavraDiaExibir = pp?.secaoPalavraDia?.exibir ?? true;
+  const config = data.igreja?.configuracoes;
+  const paginaPublica = data.igreja?.paginaPublica;
+  const horarios: HorarioCulto[] = paginaPublica?.secaoRodapeInfo?.horariosCulto || [];
+  const proximoEvento = data.eventos[0] || null;
+  const proximaProgramacao = data.programacao[0] || null;
+  const whatsappUrl = apenasDigitos(config?.rodapeWhatsapp)
+    ? `https://wa.me/${apenasDigitos(config?.rodapeWhatsapp)}`
+    : null;
 
-  const instagram = socialLinks.find((s) => s.name === 'Instagram')?.url;
-  const facebook = socialLinks.find((s) => s.name === 'Facebook')?.url;
-  const youtube = socialLinks.find((s) => s.name === 'YouTube')?.url;
+  const totalCongregacoes = data.congregacoes.length || data.heroStats?.congregacoes || 0;
+
+  const estatisticas = data.heroStats
+    ? [
+        data.heroStats.exibir?.congregacoes && totalCongregacoes
+          ? { valor: totalCongregacoes, rotulo: 'congregações' }
+          : null,
+        data.heroStats.exibir?.membros && data.heroStats.membros
+          ? { valor: data.heroStats.membros, rotulo: 'membros ativos' }
+          : null,
+        data.heroStats.exibir?.anosHistoria && data.heroStats.anosHistoria
+          ? { valor: data.heroStats.anosHistoria, rotulo: 'anos de história' }
+          : null,
+        data.heroStats.exibir?.ministerios && data.heroStats.ministerios
+          ? { valor: data.heroStats.ministerios, rotulo: 'ministérios' }
+          : null,
+        data.heroStats.exibir?.lideres && data.heroStats.lideres
+          ? { valor: data.heroStats.lideres, rotulo: 'líderes' }
+          : null,
+      ].filter(Boolean) as { valor: number; rotulo: string }[]
+    : [];
+
+  const proximo = proximaProgramacao
+    ? {
+        nome: proximaProgramacao.tipoCulto || proximaProgramacao.tema || 'Próxima programação',
+        data: proximaProgramacao.data,
+        hora: proximaProgramacao.horarioInicio,
+        local: null,
+        href: '/eventos',
+      }
+    : proximoEvento
+      ? {
+          nome: proximoEvento.nome,
+          data: proximoEvento.dataEvento || proximoEvento.dataInicio,
+          hora: formatarHora(proximoEvento.dataEvento || proximoEvento.dataInicio),
+          local: proximoEvento.local,
+          href: `/eventos/${proximoEvento.id}`,
+        }
+      : null;
 
   return (
-    <div className="siteWrapper" id="topo">
-      <TopBarSite
-        endereco={cfg?.rodapeEndereco || churchData.address}
-        telefone={cfg?.rodapeTelefone || churchData.phone}
-        instagram={instagram}
-        facebook={facebook}
-        youtube={youtube}
-        nomeOrg={nomeOrg}
-      />
-      <HeaderSite slug={slugPortal} basePath="" logoUrl={cfg?.logoUrl} nomeIgreja={nomeOrg} />
+    <>
+      <section className={styles.hero}>
+        <span className={styles.heroOrn} aria-hidden="true" />
+        <div className={`${ui.container} ${styles.heroGrid}`}>
+          <div>
+            <span className={ui.kicker}>Bem-vindo à casa do Pai</span>
+            <h1 className={styles.heroTitle}>
+              Uma igreja, uma família,
+              <br />
+              uma <em>promessa</em>.
+            </h1>
+            <p className={styles.heroText}>
+              Uma casa de fé, comunhão e Palavra. Venha viver a presença de Deus com a sua família e
+              encontrar um lugar para servir.
+            </p>
+            <div className={styles.heroActions}>
+              <Link href="/eventos" className={`${ui.btn} ${ui.btnPrimary}`}>
+                <CalendarDays aria-hidden="true" />
+                Ver programações
+              </Link>
+              <Link href="/pregacoes" className={`${ui.btn} ${ui.btnGhost}`}>
+                <BookOpen aria-hidden="true" />
+                Assistir pregações
+              </Link>
+            </div>
+            {estatisticas.length > 0 && (
+              <div className={styles.heroStats}>
+                {estatisticas.map((item) => (
+                  <div key={item.rotulo} className={styles.heroStat}>
+                    <strong>{formatarNumero(item.valor)}</strong>
+                    <span>{item.rotulo}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-      <HeroSite
-        slug={slugPortal}
-        config={null}
-        nomeFallback="IADMP — Missão da Promessa"
-        descricaoFallback="Igreja de fé, amor e esperança, onde cada pessoa é acolhida e transformada pelo poder de Deus."
-      />
+          <div className={styles.heroCard}>
+            <span className={ui.kicker}>Versículo do dia</span>
+            {data.versiculo ? (
+              <>
+                <p className={styles.heroQuote}>“{data.versiculo.versiculo}”</p>
+                <div className={styles.heroRef}>
+                  <BookOpen aria-hidden="true" />
+                  {data.versiculo.referencia}
+                </div>
+              </>
+            ) : (
+              <p className={styles.heroQuote}>
+                {loading ? 'Carregando o versículo do dia...' : 'Nenhum versículo cadastrado no momento.'}
+              </p>
+            )}
 
-      <BannerCarousel slug={slugPortal} />
+            <div className={styles.heroNext}>
+              {proximo ? (
+                <>
+                  <div className={styles.nextTop}>
+                    <div>
+                      <span className={styles.nextLabel}>Próximo culto</span>
+                      <strong>{proximo.nome}</strong>
+                    </div>
+                    {proximo.hora && <span className={`${ui.badge} ${ui.badgeGreen}`}>{proximo.hora}</span>}
+                  </div>
+                  <div className={styles.nextMeta}>
+                    <CalendarDays aria-hidden="true" />
+                    {formatarDataCurta(proximo.data)}
+                    {proximo.local && (
+                      <>
+                        <MapPin aria-hidden="true" />
+                        {proximo.local}
+                      </>
+                    )}
+                  </div>
+                  <Link href={proximo.href} className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${ui.btnBlock}`}>
+                    Ver detalhes do culto
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <span className={styles.nextLabel}>Próximo culto</span>
+                  <strong className={styles.nextEmpty}>
+                    {loading ? 'Carregando programação...' : 'Nenhuma programação publicada.'}
+                  </strong>
+                  <Link href="/eventos" className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${ui.btnBlock}`}>
+                    Ver programações
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
-      {pilaresExibir && (
-        <PilaresSection
-          itens={pp?.secaoPilares?.itens || null}
-          slug={slugPortal}
-          exibirPalavraDia={palavraDiaExibir}
-        />
+      {horarios.length > 0 && (
+        <div className={styles.serviceStrip}>
+          <div className={ui.container}>
+            <div className={styles.serviceGrid}>
+              {horarios.slice(0, 4).map((horario, index) => {
+                const Icone = SERVICE_ICONS[index % SERVICE_ICONS.length];
+                return (
+                  <div key={`${horario.dia}-${horario.horario}`} className={styles.serviceItem}>
+                    <Icone aria-hidden="true" />
+                    <div>
+                      <strong>{horario.nome || horario.dia}</strong>
+                      <span>{horario.nome ? `${horario.dia} · ${horario.horario}` : horario.horario}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
 
-      {/* Sobre */}
-      <section className="sobre" id="sobre">
-        <div className="sobreInner">
-          <h2>Sobre Nós</h2>
-          <p>
-            {igreja?.descricao ||
-              'Somos uma igreja comprometida com o Evangelho, uma comunidade de fé, amor e esperança onde cada pessoa é acolhida e transformada pelo poder de Deus.'}
-          </p>
+      <section className={ui.section}>
+        <div className={ui.container}>
+          <div className={ui.sectionHead}>
+            <div>
+              <span className={ui.kicker}>Agenda</span>
+              <h2 className={ui.sectionTitle}>Próximas programações</h2>
+              <p className={ui.sectionSub}>
+                Cultos, encontros e eventos para você participar com a sua família.
+              </p>
+            </div>
+            <Link href="/eventos" className={`${ui.btn} ${ui.btnGhost} ${ui.btnSm}`}>
+              Ver agenda completa
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+          {data.eventos.length > 0 ? (
+            <div className={ui.grid3}>
+              {data.eventos.slice(0, 3).map((evento) => (
+                <EventoCard key={evento.id} evento={evento} />
+              ))}
+            </div>
+          ) : (
+            <div className={ui.empty}>
+              {loading ? 'Carregando programações...' : 'Nenhuma programação publicada no momento.'}
+            </div>
+          )}
         </div>
       </section>
 
-      <EventosAvisosSection slug={slugPortal} />
-
-      {/* Programação */}
-      <section className="secaoExtra" id="programacao">
-        <div className="secaoExtraInner">
-          <h2>Programação</h2>
-          <ProgramacaoPublica slug={slugPortal} />
+      <section className={styles.verseBand}>
+        <div className={`${ui.container} ${styles.verseInner}`}>
+          {data.versiculo ? (
+            <>
+              <blockquote>“{data.versiculo.versiculo}”</blockquote>
+              <cite>{data.versiculo.referencia}</cite>
+            </>
+          ) : (
+            <p className={styles.verseEmpty}>
+              {loading ? 'Carregando a Palavra do dia...' : 'O versículo do dia aparece aqui quando cadastrado.'}
+            </p>
+          )}
         </div>
       </section>
 
-      <MinisteriosSection slug={slugPortal} />
-
-      {/* Congregações */}
-      <section className="secaoExtra">
-        <div className="secaoExtraInner">
-          <h2>Nossas Congregações</h2>
-          <CongregacoesPublicas />
+      <section className={`${ui.section} ${ui.sectionAlt}`}>
+        <div className={ui.container}>
+          <div className={ui.sectionHead}>
+            <div>
+              <span className={ui.kicker}>Mensagens</span>
+              <h2 className={ui.sectionTitle}>Palavra que transforma</h2>
+              <p className={ui.sectionSub}>
+                Ouça, assista e compartilhe as ministrações da nossa igreja.
+              </p>
+            </div>
+            <Link href="/pregacoes" className={`${ui.btn} ${ui.btnGhost} ${ui.btnSm}`}>
+              Todas as pregações
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+          {data.pregacoes.length > 0 ? (
+            <div className={ui.grid3}>
+              {data.pregacoes.slice(0, 3).map((pregacao) => (
+                <SermaoCard key={pregacao.id} pregacao={pregacao} />
+              ))}
+            </div>
+          ) : (
+            <div className={ui.empty}>
+              {loading ? 'Carregando pregações...' : 'Nenhuma pregação publicada no momento.'}
+            </div>
+          )}
         </div>
       </section>
 
-      <RodapeInfoSection
-        nomeOrg={nomeOrg}
-        endereco={cfg?.rodapeEndereco || churchData.address}
-        telefone={cfg?.rodapeTelefone || churchData.phone}
-        whatsapp={cfg?.rodapeWhatsapp}
-        email={cfg?.rodapeEmail || churchData.email}
-        instagram={instagram}
-        facebook={facebook}
-        youtube={youtube}
-        horariosCulto={pp?.secaoRodapeInfo?.horariosCulto}
-      />
+      <section className={ui.section}>
+        <div className={ui.container}>
+          <div className={ui.sectionHead}>
+            <div>
+              <span className={ui.kicker}>Onde estamos</span>
+              <h2 className={ui.sectionTitle}>Nossas congregações</h2>
+              <p className={ui.sectionSub}>Uma família presente em diferentes comunidades.</p>
+            </div>
+            <Link href="/contato" className={`${ui.btn} ${ui.btnGhost} ${ui.btnSm}`}>
+              Fale conosco
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+          {data.congregacoes.length > 0 ? (
+            <div className={ui.grid4}>
+              {data.congregacoes.slice(0, 4).map((congregacao) => (
+                <CongregacaoCard key={congregacao.id} congregacao={congregacao} />
+              ))}
+            </div>
+          ) : (
+            <div className={ui.empty}>
+              {loading ? 'Carregando congregações...' : 'Nenhuma congregação publicada no momento.'}
+            </div>
+          )}
+        </div>
+      </section>
 
-      <BarraFinal nomeOrg={nomeOrg} />
-    </div>
+      <section className={`${ui.section} ${ui.sectionAlt}`}>
+        <div className={ui.container}>
+          <div className={ui.sectionHead}>
+            <div>
+              <span className={ui.kicker}>Avisos</span>
+              <h2 className={ui.sectionTitle}>Fique por dentro</h2>
+              <p className={ui.sectionSub}>Comunicados e recados importantes para a igreja.</p>
+            </div>
+          </div>
+          <div className={ui.grid2}>
+            <div className={styles.panel}>
+              <div className={styles.panelHead}>
+                <h3>
+                  <Bell aria-hidden="true" />
+                  Avisos da igreja
+                </h3>
+                <span className={`${ui.badge} ${ui.badgeGold}`}>Últimos</span>
+              </div>
+              <div className={styles.panelBody}>
+                {data.avisos.length > 0 ? (
+                  data.avisos.slice(0, 3).map((aviso) => <AvisoRow key={aviso.id} aviso={aviso} />)
+                ) : (
+                  <div className={ui.empty}>
+                    {loading ? 'Carregando avisos...' : 'Nenhum aviso publicado no momento.'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.panel}>
+              <div className={styles.panelHead}>
+                <h3>
+                  <Images aria-hidden="true" />
+                  Últimos momentos
+                </h3>
+                <Link href="/galeria" className={`${ui.btn} ${ui.btnGhost} ${ui.btnXs}`}>
+                  Abrir galeria
+                </Link>
+              </div>
+              <div className={styles.panelBody}>
+                {data.galeria.length > 0 ? (
+                  <div className={styles.albumGrid}>
+                    {data.galeria.slice(0, 4).map((item) => (
+                      <AlbumTile key={item.id} item={item} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className={ui.empty}>
+                    {loading ? 'Carregando galeria...' : 'Nenhum momento publicado no momento.'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.ctaBand}>
+        <div className={`${ui.container} ${styles.ctaInner}`}>
+          <div>
+            <span className={ui.kicker}>Venha nos visitar</span>
+            <h2 className={styles.ctaTitle}>Há um lugar para você nesta família.</h2>
+            <p className={styles.ctaText}>
+              Conheça a igreja, participe de um culto e fale com a nossa equipe.
+            </p>
+          </div>
+          <div className={styles.ctaActions}>
+            <Link href="/contato" className={`${ui.btn} ${ui.btnPrimary}`}>
+              <CalendarDays aria-hidden="true" />
+              Agendar uma visita
+            </Link>
+            {whatsappUrl ? (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={`${ui.btn} ${ui.btnGhost}`}>
+                <Phone aria-hidden="true" />
+                Falar no WhatsApp
+              </a>
+            ) : (
+              <Link href="/contato" className={`${ui.btn} ${ui.btnGhost}`}>
+                <Phone aria-hidden="true" />
+                Falar com a igreja
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
