@@ -12,6 +12,7 @@ import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import styles from './dashboard.module.css';
+import { calcularAniversariantes } from '@/lib/aniversariantes';
 
 interface Membro {
   id: string;
@@ -77,8 +78,8 @@ const CORES_DONUT = [
 ];
 
 function orgQuery() {
-  const orgId = typeof window !== 'undefined' ? localStorage.getItem('iadmp-current-org') : '';
-  return orgId ? `&organizacaoId=${encodeURIComponent(orgId)}` : '';
+  const congregacaoId = typeof window !== 'undefined' ? localStorage.getItem('iadmp-current-congregacao') : '';
+  return congregacaoId ? `&congregacaoId=${encodeURIComponent(congregacaoId)}` : '';
 }
 
 async function buscarJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
@@ -241,22 +242,12 @@ export default function AdminDashboard() {
   ).length;
 
   const aniversariantes = useMemo(() => {
-    return membros
-      .filter((membro) => membro.dataNascimento)
-      .map((membro) => {
-        const nascimento = new Date(membro.dataNascimento as string);
-        const mes = nascimento.getUTCMonth();
-        const dia = nascimento.getUTCDate();
-        let aniversario = new Date(Date.UTC(hoje.getUTCFullYear(), mes, dia));
-        if (aniversario < hoje) {
-          aniversario = new Date(Date.UTC(hoje.getUTCFullYear() + 1, mes, dia));
-        }
-        const dias = Math.round((aniversario.getTime() - hoje.getTime()) / 86400000);
-        return { membro, aniversario, dias };
-      })
-      .filter((item) => item.dias >= 0 && item.dias <= 7)
-      .sort((a, b) => a.dias - b.dias);
-  }, [membros, hoje]);
+    return calcularAniversariantes(membros, new Date(), 7, 'semana').map((membro) => ({
+      membro,
+      aniversario: membro.dataAniversario,
+      dias: membro.diasAte,
+    }));
+  }, [membros]);
 
   const novosNoMes = useMemo(() => {
     return membros.filter((membro) => {

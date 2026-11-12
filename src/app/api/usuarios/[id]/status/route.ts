@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'Não e possível desativar seu próprio usuário' }, { status: 400 });
     }
 
-    const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, congregacaoId: true } });
     if (!target) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
@@ -48,6 +48,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           acao: ativo ? 'ATIVAR_USUARIO' : 'DESATIVAR_USUARIO',
           entidade: 'User',
           entidadeId: id,
+          congregacaoId: target.congregacaoId,
           detalhes: { nome: result.name },
         },
       });

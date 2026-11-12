@@ -11,6 +11,8 @@ export async function getSessionUser() {
     name: string;
     role: string;
     ativo?: boolean;
+    congregacaoId?: string | null;
+    congregacao?: { id: string; nome: string; organizacaoId: string; ativo?: boolean } | null;
   };
   if (user.ativo === false) return null;
   return user;
@@ -128,10 +130,11 @@ export async function hasPermission(
 export async function canManageOrganization(userId: string, organizacaoId: string): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, ativo: true },
+    select: { role: true, ativo: true, congregacao: { select: { organizacaoId: true, ativo: true } } },
   });
   if (!user || !user.ativo) return false;
   if (user.role === 'SUPER_ADMIN') return true;
+  if (user.congregacao?.ativo && user.congregacao.organizacaoId === organizacaoId) return true;
 
   const vinculo = await prisma.usuarioOrganizacao.findFirst({
     where: {
@@ -142,6 +145,22 @@ export async function canManageOrganization(userId: string, organizacaoId: strin
     },
   });
   return !!vinculo;
+}
+
+export async function canManageCongregacao(userId: string, congregacaoId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, ativo: true, congregacaoId: true },
+  });
+  if (!user?.ativo) return false;
+  if (user.role === 'SUPER_ADMIN') {
+    const congregacao = await prisma.congregacao.findFirst({
+      where: { id: congregacaoId, ativo: true, organizacao: { ativo: true } },
+      select: { id: true },
+    });
+    return !!congregacao;
+  }
+  return user.congregacaoId === congregacaoId;
 }
 
 export async function canAssignRole(requesterId: string, targetRole: string): Promise<boolean> {

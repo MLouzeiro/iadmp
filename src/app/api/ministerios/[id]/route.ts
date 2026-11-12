@@ -17,7 +17,7 @@ export async function GET(
     const { id } = await params;
     const ministerio = await prisma.ministerio.findUnique({ where: { id } });
     if (!ministerio) return NextResponse.json({ error: 'Ministério não encontrado' }, { status: 404 });
-    await assertOrgAccess(user.id, ministerio.organizacaoId, request);
+    await assertOrgAccess(user.id, ministerio.organizacaoId, request, ministerio.congregacaoId);
     return NextResponse.json(ministerio);
   } catch (error: unknown) {
     const err = error as { message?: string };
@@ -41,7 +41,7 @@ export async function PATCH(
     const existing = await prisma.ministerio.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Ministério não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -86,7 +86,7 @@ export async function DELETE(
     const existing = await prisma.ministerio.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Ministério não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const ministerio = await prisma.ministerio.update({
       where: { id },

@@ -39,6 +39,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockFindMany.mockResolvedValue([{ organizacaoId: 'org-a' }, { organizacaoId: 'org-b' }]);
   mockCan.mockResolvedValue(true);
+  mockUserFindUnique.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(
+    where.id === 'alvo'
+      ? { congregacaoId: 'cong-a' }
+      : { congregacaoId: 'cong-a', congregacao: { id: 'cong-a', organizacaoId: 'org-a', ativo: true, organizacao: { ativo: true } } }
+  ));
 });
 
 describe('resolveOrgScope', () => {
@@ -48,37 +53,33 @@ describe('resolveOrgScope', () => {
     expect(mockFindMany).not.toHaveBeenCalled();
   });
 
-  it('nao-SUPER_ADMIN recebe as organizacoes vinculadas', async () => {
+  it('nao-SUPER_ADMIN recebe somente a congregacao vinculada', async () => {
     const scope = await resolveOrgScope({ id: 'u1', role: 'PASTOR' });
-    expect(scope.mode).toBe('MULTI');
-    expect(scope.orgIds).toEqual(['org-a', 'org-b']);
-    expect(mockFindMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', ativo: true, organizacao: { ativo: true } },
-      select: { organizacaoId: true },
-    });
+    expect(scope.mode).toBe('SINGLE');
+    expect(scope.orgIds).toEqual(['org-a']);
+    expect(scope.congregacaoId).toBe('cong-a');
   });
 
-  it('um unico vinculo gera modo SINGLE', async () => {
-    mockFindMany.mockResolvedValue([{ organizacaoId: 'org-a' }]);
+  it('o vínculo único continua em modo SINGLE', async () => {
     const scope = await resolveOrgScope({ id: 'u1', role: 'PASTOR' });
     expect(scope.mode).toBe('SINGLE');
     expect(scope.orgIds).toEqual(['org-a']);
   });
 
-  it('organizacao pedida fora do escopo lanca ORG_FORBIDDEN', async () => {
-    await expect(
-      resolveOrgScope({ id: 'u1', role: 'PASTOR' }, 'org-outra')
-    ).rejects.toThrow(ORG_FORBIDDEN);
+  it('ignora organizacao enviada pelo navegador e mantém a congregacao da sessao', async () => {
+    const scope = await resolveOrgScope({ id: 'u1', role: 'PASTOR' }, 'org-outra');
+    expect(scope.orgIds).toEqual(['org-a']);
+    expect(scope.congregacaoId).toBe('cong-a');
   });
 
-  it('organizacao pedida dentro do escopo vira modo SINGLE', async () => {
+  it('organizacao enviada pelo navegador nao troca a congregacao ativa', async () => {
     const scope = await resolveOrgScope({ id: 'u1', role: 'PASTOR' }, 'org-b');
     expect(scope.mode).toBe('SINGLE');
-    expect(scope.requestedOrgId).toBe('org-b');
+    expect(scope.requestedOrgId).toBe('org-a');
   });
 
   it('sem nenhum vinculo lanca ORG_FORBIDDEN', async () => {
-    mockFindMany.mockResolvedValue([]);
+    mockUserFindUnique.mockResolvedValue(null);
     await expect(resolveOrgScope({ id: 'u1', role: 'MEMBER' })).rejects.toThrow(ORG_FORBIDDEN);
   });
 
@@ -114,10 +115,10 @@ describe('resolveTargetOrgId', () => {
     await expect(resolveTargetOrgId({ id: 'u1', role: 'SUPER_ADMIN' })).rejects.toThrow(ORG_REQUIRED);
   });
 
-  it('usuario com multiplas organizacoes e varias ativas lanca ORG_REQUIRED', async () => {
+  it('usuario nao escolhe outra organizacao mesmo que tenha vinculo antigo', async () => {
     mockFindMany.mockResolvedValue([{ organizacaoId: 'org-a' }, { organizacaoId: 'org-b' }]);
     mockOrgs.mockResolvedValue([{ id: 'org-a' }, { id: 'org-b' }]);
-    await expect(resolveTargetOrgId({ id: 'u1', role: 'LIDER' })).rejects.toThrow(ORG_REQUIRED);
+    await expect(resolveTargetOrgId({ id: 'u1', role: 'LIDER' }, 'org-b')).resolves.toBe('org-a');
   });
 });
 
@@ -157,28 +158,16 @@ describe('assertTargetUserScope', () => {
   });
 
   it('considera apenas vinculos ativos de organizacoes ativas', async () => {
-    mockUserFindUnique.mockResolvedValue({ organizacoes: [{ organizacaoId: 'org-a' }] });
+    mockUserFindUnique.mockResolvedValueOnce({ congregacaoId: 'cong-a' }).mockResolvedValueOnce({ congregacaoId: 'cong-a' });
     mockFindMany.mockResolvedValue([{ organizacaoId: 'org-a' }]);
 
     await expect(assertTargetUserScope({ id: 'u1', role: 'LIDER' }, 'alvo')).resolves.toBeUndefined();
 
-    expect(mockUserFindUnique).toHaveBeenCalledWith({
-      where: { id: 'alvo' },
-      select: {
-        organizacoes: {
-          where: { ativo: true, organizacao: { ativo: true } },
-          select: { organizacaoId: true },
-        },
-      },
-    });
-    expect(mockFindMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', ativo: true, organizacao: { ativo: true } },
-      select: { organizacaoId: true },
-    });
+    expect(mockUserFindUnique).toHaveBeenCalledWith({ where: { id: 'alvo' }, select: { congregacaoId: true, organizacoes: { where: { ativo: true, organizacao: { ativo: true } }, select: { organizacaoId: true } } } });
   });
 
   it('lanca ORG_FORBIDDEN e audita quando nao ha organizacao em comum', async () => {
-    mockUserFindUnique.mockResolvedValue({ organizacoes: [{ organizacaoId: 'org-b' }] });
+    mockUserFindUnique.mockResolvedValueOnce({ congregacaoId: 'cong-b' }).mockResolvedValueOnce({ congregacaoId: 'cong-a' });
     mockFindMany.mockResolvedValue([{ organizacaoId: 'org-a' }]);
 
     await expect(assertTargetUserScope({ id: 'u1', role: 'LIDER' }, 'alvo')).rejects.toThrow(ORG_FORBIDDEN);

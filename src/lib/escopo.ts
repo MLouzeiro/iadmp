@@ -1,169 +1,179 @@
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
+import { cookies } from 'next/headers';
 
-/**
- * Escopo multi-tenant unificado do painel.
- *
- * Regras:
- * - SUPER_ADMIN (master): pode filtrar por qualquer organizacao ativa
- *   (`organizacaoId` na query/body). Sem parametro, enxerga todas (modo ALL).
- * - Demais perfis: o organizacaoId vem SEMPRE dos vinculos ativos da sessao
- *   (banco, nao JWT). Um `solicitado` (query/body) so e aceito se pertencer
- *   aos vinculos do usuario — probe para outra organizacao responde 403.
- * - Usuario sem vinculo ativo: 403.
- */
+export interface CongregacaoEscopo {
+  id: string;
+  nome: string;
+  organizacaoId: string;
+}
+
 export interface EscopoSessao {
   user: { id: string; email?: string | null; name?: string | null; role: string };
   isMaster: boolean;
-  /** ALL = master sem filtro; SINGLE = uma organizacao fixa. */
   modo: 'ALL' | 'SINGLE';
-  /** null em modo ALL; senao a organizacao ativa do escopo. */
+  congregacaoId: string | null;
   organizacaoId: string | null;
-  organizacoes: { id: string; nome: string }[];
+  congregacoes: CongregacaoEscopo[];
 }
 
-function organizacaoIdDaRequest(request?: Request | null): string | null {
+function congregacaoDaRequest(request?: Request | { url: string } | null): string | null {
   if (!request) return null;
   try {
-    const url = new URL(request.url);
-    return url.searchParams.get('organizacaoId');
+    return new URL(request.url).searchParams.get('congregacaoId');
   } catch {
     return null;
   }
 }
 
-/**
- * Monta o escopo da requisicao a partir da sessao.
- * `solicitado` = organizacaoId que veio do cliente (query ou body). Para
- * nao-master, so e honrado se pertencer aos vinculos do usuario.
- */
+async function auditarNegado(
+  userId: string,
+  congregacaoId: string | null,
+  request?: Request | { url: string } | null,
+  motivo = 'fora do escopo de congregação'
+) {
+  await writeAudit({
+    userId,
+    organizacaoId: undefined,
+    acao: 'ACESSO_NEGADO',
+    entidade: 'Congregacao',
+    entidadeId: congregacaoId,
+    resultado: 'NEGADO',
+    detalhes: { motivo },
+    req: request as Request | undefined,
+  });
+}
+
+/** Resolves congregation access from the current session; non-master scope never comes from the browser. */
 export async function getEscopo(
-  request?: Request | NextRequestLike | null,
+  request?: Request | { url: string } | null,
   solicitado?: string | null
 ): Promise<EscopoSessao> {
   const user = await requireAuth();
   const isMaster = user.role === 'SUPER_ADMIN';
-
-  const vinculos = await prisma.usuarioOrganizacao.findMany({
-    where: { userId: user.id, ativo: true, organizacao: { ativo: true } },
-    select: { organizacao: { select: { id: true, nome: true } } },
-    orderBy: { createdAt: 'asc' },
-  });
-  const organizacoes = vinculos.map((v) => ({ id: v.organizacao.id, nome: v.organizacao.nome }));
-
-  const pedido = solicitado ?? organizacaoIdDaRequest(request as Request | null);
+  const pedido = solicitado ?? congregacaoDaRequest(request);
 
   if (isMaster) {
-    if (pedido) {
-      const org = await prisma.organizacao.findFirst({
-        where: { id: pedido, ativo: true },
-        select: { id: true, nome: true },
+    let cookieCongregacao: string | null = null;
+    try {
+      cookieCongregacao = (await cookies()).get('iadmp-current-congregacao')?.value || null;
+    } catch {
+      // Unit calls outside a Next request have no cookie store.
+    }
+    const congregacaoAtiva = pedido || cookieCongregacao;
+    if (congregacaoAtiva) {
+      const congregacao = await prisma.congregacao.findFirst({
+        where: { id: congregacaoAtiva, ativo: true, organizacao: { ativo: true } },
+        select: { id: true, nome: true, organizacaoId: true },
       });
-      if (!org) {
-        await writeAudit({
-          userId: user.id,
-          organizacaoId: pedido,
-          acao: 'ACESSO_NEGADO',
-          entidade: 'Organizacao',
-          entidadeId: pedido,
-          resultado: 'NEGADO',
-          detalhes: { motivo: 'master solicitou organização inexistente ou inativa' },
-          req: request as Request | undefined,
-        });
+      if (!congregacao) {
+        await auditarNegado(user.id, congregacaoAtiva, request, 'master solicitou congregação inexistente ou inativa');
         throw new Error('FORBIDDEN');
       }
-      return { user, isMaster, modo: 'SINGLE', organizacaoId: org.id, organizacoes: [org] };
+      return {
+        user,
+        isMaster,
+        modo: 'SINGLE',
+        congregacaoId: congregacao.id,
+        organizacaoId: congregacao.organizacaoId,
+        congregacoes: [congregacao],
+      };
     }
-    return { user, isMaster, modo: 'ALL', organizacaoId: null, organizacoes };
+
+    const congregacoes = await prisma.congregacao.findMany({
+      where: { ativo: true, organizacao: { ativo: true } },
+      select: { id: true, nome: true, organizacaoId: true },
+      orderBy: [{ organizacao: { nome: 'asc' } }, { nome: 'asc' }],
+    });
+    return { user, isMaster, modo: 'ALL', congregacaoId: null, organizacaoId: null, congregacoes };
   }
 
-  if (organizacoes.length === 0) {
-    await writeAudit({
-      userId: user.id,
-      acao: 'ACESSO_NEGADO',
-      entidade: 'Organizacao',
-      resultado: 'NEGADO',
-      detalhes: { motivo: 'usuário sem vínculo ativo com qualquer organização' },
-      req: request as Request | undefined,
-    });
+  const congregacao = await prisma.congregacao.findFirst({
+    where: {
+      id: user.congregacao?.id || '__sem_congregacao__',
+      ativo: true,
+      organizacao: { ativo: true },
+    },
+    select: { id: true, nome: true, organizacaoId: true },
+  });
+
+  if (!congregacao) {
+    await auditarNegado(user.id, user.congregacao?.id || null, request, 'usuário sem congregação ativa');
     throw new Error('FORBIDDEN');
   }
 
-  if (pedido) {
-    const permitido = organizacoes.find((o) => o.id === pedido);
-    if (!permitido) {
-      await writeAudit({
-        userId: user.id,
-        organizacaoId: pedido,
-        acao: 'ACESSO_NEGADO',
-        entidade: 'Organizacao',
-        entidadeId: pedido,
-        resultado: 'NEGADO',
-        detalhes: { motivo: 'solicitação de organização fora dos vínculos do usuário' },
-        req: request as Request | undefined,
-      });
-      throw new Error('FORBIDDEN');
-    }
-    return { user, isMaster, modo: 'SINGLE', organizacaoId: permitido.id, organizacoes };
+  if (user.congregacao?.id && congregacao.id !== user.congregacao.id) {
+    await auditarNegado(user.id, congregacao.id, request, 'vínculo da sessão não corresponde à congregação consultada');
+    throw new Error('FORBIDDEN');
+  }
+
+  if (pedido && pedido !== congregacao.id) {
+    await auditarNegado(user.id, pedido, request, 'tentativa de selecionar outra congregação');
+    throw new Error('FORBIDDEN');
   }
 
   return {
     user,
     isMaster,
     modo: 'SINGLE',
-    organizacaoId: organizacoes[0].id,
-    organizacoes,
+    congregacaoId: congregacao.id,
+    organizacaoId: congregacao.organizacaoId,
+    congregacoes: [congregacao],
   };
 }
 
-/** Filtro Prisma de listagem a partir do escopo (ALL = sem filtro). */
 export function filtroEscopo(escopo: EscopoSessao): Record<string, unknown> {
-  return escopo.organizacaoId ? { organizacaoId: escopo.organizacaoId } : {};
+  if (escopo.isMaster && escopo.modo === 'ALL') return {};
+  const filtro: Record<string, unknown> = {};
+  if (escopo.organizacaoId) filtro.organizacaoId = escopo.organizacaoId;
+  if (escopo.congregacaoId) filtro.congregacaoId = escopo.congregacaoId;
+  return filtro;
 }
 
-/**
- * Garante que um registro lido/editado/excluido pertence ao escopo.
- * Nao-master com registro de outra organizacao -> 403 + auditoria ACESSO_NEGADO.
- * Master bypassa (ve tudo).
- */
 export async function garantirPertence(
   escopo: EscopoSessao,
-  registro: { organizacaoId?: string | null } | null | undefined,
+  registro: { organizacaoId?: string | null; congregacaoId?: string | null } | null | undefined,
   opts?: { entidade?: string; entidadeId?: string | null; req?: Request }
 ): Promise<void> {
   if (escopo.isMaster) return;
   if (!registro) return;
 
-  const orgRegistro = registro.organizacaoId ?? null;
-  if (orgRegistro && escopo.organizacaoId && orgRegistro !== escopo.organizacaoId) {
+  if (
+    !escopo.congregacaoId ||
+    registro.congregacaoId !== escopo.congregacaoId ||
+    (registro.organizacaoId && registro.organizacaoId !== escopo.organizacaoId)
+  ) {
     await writeAudit({
       userId: escopo.user.id,
-      organizacaoId: orgRegistro,
+      organizacaoId: registro.organizacaoId ?? escopo.organizacaoId,
       acao: 'ACESSO_NEGADO',
       entidade: opts?.entidade || 'Registro',
       entidadeId: opts?.entidadeId ?? null,
       resultado: 'NEGADO',
-      detalhes: { motivo: 'registro fora da organização do usuário' },
+      detalhes: { motivo: 'registro pertence a outra congregação ou não tem congregação definida' },
       req: opts?.req,
     });
     throw new Error('FORBIDDEN');
   }
 }
 
-/** organizacaoId efetivo para gravar em criacao (ignora o que vier do body para nao-master). */
-export function organizacaoIdParaCriar(
-  escopo: EscopoSessao,
-  solicitado?: string | null
-): string {
-  if (escopo.isMaster && solicitado) return solicitado;
-  if (escopo.organizacaoId) return escopo.organizacaoId;
-  if (escopo.isMaster) {
-    throw new Error('ORG_REQUIRED');
+export function organizacaoIdParaCriar(escopo: EscopoSessao, solicitado?: string | null): string {
+  if (!escopo.isMaster) {
+    if (escopo.organizacaoId) return escopo.organizacaoId;
+    throw new Error('FORBIDDEN');
   }
-  throw new Error('FORBIDDEN');
+  if (escopo.organizacaoId) return escopo.organizacaoId;
+  if (solicitado) return solicitado;
+  throw new Error('ORG_REQUIRED');
 }
 
-interface NextRequestLike {
-  url: string;
+export function congregacaoIdParaCriar(escopo: EscopoSessao, solicitado?: string | null): string {
+  if (!escopo.isMaster) {
+    if (escopo.congregacaoId) return escopo.congregacaoId;
+    throw new Error('FORBIDDEN');
+  }
+  if (escopo.congregacaoId) return escopo.congregacaoId;
+  if (solicitado) return solicitado;
+  throw new Error('CONGREGACAO_REQUIRED');
 }

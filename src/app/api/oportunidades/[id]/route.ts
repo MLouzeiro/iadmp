@@ -22,7 +22,7 @@ export async function GET(
       include: { congregacao: { select: { id: true, nome: true } } },
     });
     if (!oportunidade) return NextResponse.json({ error: 'Oportunidade não encontrada' }, { status: 404 });
-    await assertOrgAccess(user.id, oportunidade.organizacaoId, request);
+    await assertOrgAccess(user.id, oportunidade.organizacaoId, request, oportunidade.congregacaoId);
     return NextResponse.json(oportunidade);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -45,7 +45,7 @@ export async function PUT(
     const existing = await prisma.oportunidade.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Oportunidade não encontrada' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -103,7 +103,7 @@ export async function DELETE(
     const existing = await prisma.oportunidade.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Oportunidade não encontrada' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     await prisma.oportunidade.delete({ where: { id } });
 

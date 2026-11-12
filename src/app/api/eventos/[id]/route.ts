@@ -40,7 +40,7 @@ export async function GET(
     if (!evento) {
       return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
     }
-    await assertOrgAccess(user.id, evento.organizacaoId, request);
+    await assertOrgAccess(user.id, evento.organizacaoId, request, evento.congregacaoId);
     return NextResponse.json(evento);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -66,7 +66,7 @@ export async function PUT(
     });
     if (!existing) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -86,6 +86,7 @@ export async function PUT(
     if (body.responsavelGeral !== undefined) data.responsavelGeral = body.responsavelGeral;
     if (body.imagemUrl !== undefined) data.imagemUrl = body.imagemUrl || null;
     if (body.publicarNoSite !== undefined) data.publicarNoSite = body.publicarNoSite;
+    if (body.exibirContagemRegressiva !== undefined) data.exibirContagemRegressiva = body.exibirContagemRegressiva;
     if (body.orcamentoPrevisto !== undefined) data.orcamentoPrevisto = body.orcamentoPrevisto;
     if (body.aceitaInscricoes !== undefined) data.aceitaInscricoes = Boolean(body.aceitaInscricoes);
     if (body.limiteInscricoes !== undefined) data.limiteInscricoes = body.limiteInscricoes ?? null;
@@ -160,7 +161,7 @@ export async function DELETE(
     const existing = await prisma.evento.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await prisma.evento.delete({ where: { id } });
 
     await writeAudit({

@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         tema: true,
         dirigente: true,
         pregador: true,
+        exibirContagemRegressiva: true,
       },
       orderBy: [{ data: 'asc' }, { horarioInicio: 'asc' }],
       take: limit,
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
       tema: l.tema,
       dirigente: l.dirigente || null,
       pregador: l.pregador || null,
+      exibirContagemRegressiva: l.exibirContagemRegressiva,
     }));
 
     return NextResponse.json({ programacao });

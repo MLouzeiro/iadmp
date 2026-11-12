@@ -30,7 +30,7 @@ export async function GET(
     if (!lider) {
       return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
     }
-    await assertOrgAccess(user.id, lider.organizacaoId, request);
+    await assertOrgAccess(user.id, lider.organizacaoId, request, lider.congregacaoId);
     return NextResponse.json(lider);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -53,7 +53,7 @@ export async function PUT(
     const existing = await prisma.lideranca.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -138,7 +138,7 @@ export async function DELETE(
     const existing = await prisma.lideranca.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await prisma.lideranca.delete({ where: { id } });
 
     await writeAudit({

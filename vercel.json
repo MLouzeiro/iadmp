@@ -2,5 +2,6 @@
   "buildCommand": "npx prisma generate && npx next build",
   "framework": "nextjs",
   "outputDirectory": ".next",
-  "installCommand": "npm install"
+  "installCommand": "npm install",
+  "crons": [{ "path": "/api/cron/aniversariantes", "schedule": "* * * * *" }]
 }

@@ -65,6 +65,7 @@ export interface EventoPublico {
   inscricoesAbremEm: string | null;
   inscricoesFechamEm: string | null;
   aceitaInscricoes: boolean;
+  exibirContagemRegressiva?: boolean;
   local: string | null;
   status: string;
   preletores: string | null;
@@ -124,7 +125,8 @@ export interface ProgramacaoPublica {
   id: string;
   data: string;
   horarioInicio: string;
-  horarioFimPrevisto: string | null;
+  horarioFimPrevisto?: string | null;
+  exibirContagemRegressiva?: boolean;
   tipoCulto: string | null;
   tema: string | null;
   dirigente: string | null;

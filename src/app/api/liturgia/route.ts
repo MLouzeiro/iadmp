@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
-import { resolveCongregacaoId, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
+import { resolveCongregacaoId, resolveOrgScope, resolveTargetOrgId, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
 import { parseDataDateOnly } from '@/lib/datas';
 
 export async function GET(request: NextRequest) {
@@ -9,6 +9,7 @@ export async function GET(request: NextRequest) {
     const user = await requireAuth();
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
+    const scope = await resolveOrgScope(user, organizacaoId, searchParams.get('congregacaoId'));
     const status = searchParams.get('status');
     const busca = searchParams.get('busca');
     const dataInicio = searchParams.get('dataInicio');
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest) {
       });
       where.organizacaoId = { in: vinculos.map(v => v.organizacaoId) };
     }
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (status) where.status = status;
     if (busca) {
       where.OR = [
@@ -74,12 +76,14 @@ export async function POST(request: NextRequest) {
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar liturgias' }, { status: 403 });
 
     const body = await request.json();
-    const { organizacaoId, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, modeloId, itens } = body;
+    const { organizacaoId: organizacaoSolicitada, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, modeloId, itens } = body;
 
-    if (!organizacaoId || !data || !horarioInicio) {
-      return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o e preencha data e hor\u00e1rio de in\u00edcio' }, { status: 400 });
+    if (!data || !horarioInicio) {
+      return NextResponse.json({ error: 'Preencha data e hor\u00e1rio de in\u00edcio' }, { status: 400 });
     }
 
+    const organizacaoId = await resolveTargetOrgId(user, organizacaoSolicitada);
+    if (!organizacaoId) return NextResponse.json({ error: 'Organiza\u00e7\u00e3o indispon\u00edvel' }, { status: 400 });
     const podeCriar = await canManageOrganization(user.id, organizacaoId);
     if (!podeCriar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
@@ -95,6 +99,7 @@ export async function POST(request: NextRequest) {
         data: parseDataDateOnly(data),
         horarioInicio,
         horarioFimPrevisto: horarioFimPrevisto || null,
+        exibirContagemRegressiva: body.exibirContagemRegressiva ?? true,
         tipoCulto: tipoCulto || 'Celebração',
         tema: tema || null,
         dirigente: dirigente || null,

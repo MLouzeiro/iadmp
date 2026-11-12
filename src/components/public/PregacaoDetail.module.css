@@ -1,0 +1,98 @@
+.hero {
+  background: linear-gradient(135deg, var(--bg-nav), var(--bg-primary));
+  border-bottom: 1px solid var(--border-color);
+}
+
+.content {
+  max-width: 880px;
+  padding-top: 2.5rem;
+  padding-bottom: 4rem;
+}
+
+.content :global(.pregacao-meta) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0 0 1.5rem;
+}
+
+.content :global(.pregacao-meta span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.content :global(.pregacao-referencia) {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 1.5rem 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.content :global(.pregacao-referencia-label) {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.content :global(.pregacao-video) {
+  overflow: hidden;
+  margin: 1.75rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.content :global(.pregacao-video iframe) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.content :global(.pregacao-capa) {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  margin: 1.75rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.content :global(.pregacao-descricao) {
+  color: var(--text-secondary);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.content :global(.pregacao-share) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.content :global(.pregacao-share > span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+  color: var(--text-secondary);
+}

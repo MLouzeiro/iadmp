@@ -19,6 +19,7 @@ async function getEvento(id: string) {
         dataEvento: true,
         dataInicio: true,
         dataFim: true,
+        exibirContagemRegressiva: true,
         inscricoesAbremEm: true,
         inscricoesFechamEm: true,
         local: true,
@@ -98,6 +99,8 @@ export default async function EventoDetalhePage({ params }: { params: Promise<{ 
 
                 <CountdownCard
                   dataEvento={evento.dataEvento instanceof Date ? evento.dataEvento.toISOString() : evento.dataEvento}
+                  dataFim={evento.dataFim instanceof Date ? evento.dataFim.toISOString() : evento.dataFim}
+                  exibirContagemRegressiva={evento.exibirContagemRegressiva}
                   inscricoesAbremEm={evento.inscricoesAbremEm instanceof Date ? evento.inscricoesAbremEm.toISOString() : evento.inscricoesAbremEm}
                   inscricoesFechamEm={evento.inscricoesFechamEm instanceof Date ? evento.inscricoesFechamEm.toISOString() : evento.inscricoesFechamEm}
                   aceitaInscricoes={evento.aceitaInscricoes}

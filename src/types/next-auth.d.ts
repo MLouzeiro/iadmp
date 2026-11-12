@@ -7,6 +7,7 @@ declare module 'next-auth' {
       id: string;
       ativo: boolean;
       organizacoes: { id: string; nome: string }[];
+      congregacao: { id: string; nome: string; organizacaoId: string } | null;
     } & DefaultSession['user'];
   }
 }
@@ -17,5 +18,6 @@ declare module 'next-auth/jwt' {
     id: string;
     ativo?: boolean;
     organizacoes?: { id: string; nome: string }[];
+    congregacao?: { id: string; nome: string; organizacaoId: string } | null;
   }
 }

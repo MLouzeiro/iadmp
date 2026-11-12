@@ -82,6 +82,7 @@ export default function NovaLiturgiaPage() {
   const [pregador, setPregador] = useState('');
   const [responsavel, setResponsavel] = useState('');
   const [observacoes, setObservacoes] = useState('');
+  const [exibirContagemRegressiva, setExibirContagemRegressiva] = useState(true);
   const [congregacao, setCongregacao] = useState('');
   const [itens, setItens] = useState<MomentoForm[]>([]);
 
@@ -158,7 +159,7 @@ export default function NovaLiturgiaPage() {
     try {
       const payload = {
         organizacaoId, data, horarioInicio, horarioFimPrevisto, tipoCulto,
-        tema, dirigente, pregador, responsavel, observacoes, congregacao,
+        tema, dirigente, pregador, responsavel, observacoes, congregacao, exibirContagemRegressiva,
         itens: itens.map((item, idx) => ({
           ...item,
           ordem: idx + 1,
@@ -258,6 +259,7 @@ export default function NovaLiturgiaPage() {
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>Observações</label>
           <textarea value={observacoes} onChange={e => setObservacoes(e.target.value)} rows={2} style={{ width: '100%', padding: '0.6rem 0.75rem', background: 'var(--bg-input, var(--bg-card))', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: '0.85rem', resize: 'vertical' }} />
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}><input type="checkbox" checked={exibirContagemRegressiva} onChange={e => setExibirContagemRegressiva(e.target.checked)} /> Exibir contagem regressiva</label>
       </div>
 
       {/* Modelos */}

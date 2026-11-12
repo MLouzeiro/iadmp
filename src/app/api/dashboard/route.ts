@@ -12,8 +12,9 @@ export async function GET(request?: NextRequest) {
     const user = await requireAuth();
     const { searchParams } = new URL(request?.url || 'http://localhost/');
     const organizacaoId = searchParams.get('organizacaoId');
+    const congregacaoId = searchParams.get('congregacaoId');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const filtros = {
       organizacaoIds: scope.requestedOrgId
@@ -21,7 +22,7 @@ export async function GET(request?: NextRequest) {
         : scope.mode === 'ALL'
           ? []
           : scope.orgIds,
-      congregacaoId: null,
+      congregacaoId: scope.congregacaoId,
       eventoId: null,
       categoria: null,
       status: null,

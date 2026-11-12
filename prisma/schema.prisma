@@ -16,6 +16,8 @@ model User {
   role                    Role                @default(MEMBER)
   perfilId                String?
   perfil                  Perfil?             @relation(fields: [perfilId], references: [id])
+  congregacaoId           String?
+  congregacao             Congregacao?        @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   ativo                   Boolean             @default(true)
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
@@ -95,6 +97,9 @@ model Organizacao {
   storageConfig      StorageConfig[]
   storageMeasurements StorageMeasurement[]
   storageAlerts      StorageAlert[]
+  batismoCerimonias  BatismoCerimonia[]
+  batismoCandidatos  BatismoCandidato[]
+  aniversariantesConfig ConfiguracaoAniversariantes[]
 
   @@index([ativo])
   @@index([slug])
@@ -129,6 +134,7 @@ model Congregacao {
   membros         Membro[]
   liturgias       Liturgia[]
   liderancas      Lideranca[]
+  ministerios     Ministerio[]
   eventos         Evento[]
   campanhas       Campanha[]
   financeiro      EventoFinanceiro[]
@@ -139,6 +145,13 @@ model Congregacao {
   agendas         Agenda[]
   inscricoes      Inscricao[]
   pagamentos      Pagamento[]
+  usuarios        User[]
+  auditLogs       AuditLog[]
+  musicasLiturgia LiturgiaMusica[]
+  modelosLiturgia LiturgiaModelo[]
+  batismoCerimonias BatismoCerimonia[]
+  batismoCandidatos BatismoCandidato[]
+  aniversarioConfig ConfiguracaoAniversariantes?
 
   @@unique([organizacaoId, nome])
   @@index([organizacaoId])
@@ -193,6 +206,7 @@ model AuditLog {
   id              String          @id @default(cuid())
   userId          String
   organizacaoId   String?
+  congregacaoId   String?
   acao            String
   entidade        String
   entidadeId      String?
@@ -205,8 +219,10 @@ model AuditLog {
   createdAt       DateTime        @default(now())
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizacao     Organizacao?    @relation(fields: [organizacaoId], references: [id], onDelete: SetNull)
+  congregacao     Congregacao?    @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
 
   @@index([organizacaoId])
+  @@index([congregacaoId])
   @@index([userId])
   @@index([entidade, entidadeId])
   @@index([acao])
@@ -222,6 +238,8 @@ model Membro {
   telefone           String?
   whatsapp           String?
   dataNascimento     DateTime?
+  autorizaMensagens  Boolean       @default(false)
+  dataBatismo        DateTime?
   endereco           String?
   foto               String?
   dataEntrada        DateTime      @default(now())
@@ -240,10 +258,72 @@ model Membro {
   lideranca          Lideranca[]
   inscricoes         Inscricao[]
   eventoOrganizador  EventoOrganizador[] @relation("EventoOrganizadorMembro")
+  batismos           BatismoCandidato[]
 
   @@index([organizacaoId])
   @@index([congregacaoId])
   @@index([organizacaoId, status])
+}
+
+model BatismoCerimonia {
+  id              String          @id @default(cuid())
+  organizacaoId   String
+  congregacaoId   String
+  data            DateTime
+  hora            String
+  local           String
+  ministrante     String
+  status          StatusBatismoCerimonia @default(PLANEJADO)
+  observacoes     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  organizacao     Organizacao     @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao     Congregacao     @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  candidatos      BatismoCandidato[]
+
+  @@index([organizacaoId, congregacaoId, data])
+  @@index([status])
+}
+
+model BatismoCandidato {
+  id              String                @id @default(cuid())
+  organizacaoId   String
+  congregacaoId   String
+  cerimoniaId     String
+  membroId        String?
+  nome            String?
+  telefone        String?
+  dataNascimento  DateTime?
+  status          StatusBatismoCandidato @default(INSCRITO)
+  dataPreparacao  DateTime?
+  dataBatismo     DateTime?
+  observacoes     String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  organizacao     Organizacao           @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao     Congregacao           @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  cerimonia       BatismoCerimonia      @relation(fields: [cerimoniaId], references: [id], onDelete: Cascade)
+  membro          Membro?               @relation(fields: [membroId], references: [id], onDelete: SetNull)
+
+  @@index([organizacaoId, congregacaoId, status])
+  @@index([cerimoniaId])
+  @@index([membroId])
+}
+
+model ConfiguracaoAniversariantes {
+  id                String       @id @default(cuid())
+  organizacaoId     String
+  congregacaoId     String       @unique
+  lembretesAtivos   Boolean      @default(false)
+  horarioLembrete   String       @default("08:00")
+  mensagemModelo    String       @default("Feliz aniversário, {nome}! Com carinho, {igreja}.")
+  ultimoAvisoEm     DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organizacao       Organizacao  @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao       Congregacao  @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId, lembretesAtivos])
 }
 
 enum StatusMembro {
@@ -251,6 +331,21 @@ enum StatusMembro {
   INATIVO
   TRANSFERIDO
   FALECIDO
+}
+
+enum StatusBatismoCerimonia {
+  PLANEJADO
+  CONFIRMADO
+  REALIZADO
+  CANCELADO
+}
+
+enum StatusBatismoCandidato {
+  INSCRITO
+  EM_PREPARACAO
+  APROVADO
+  BATIZADO
+  DESISTIU
 }
 
 model Ministerio {
@@ -264,6 +359,7 @@ model Ministerio {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   organizacao    Organizacao   @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao    Congregacao?  @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   membros        Membro[]
   lideranca      Lideranca[]
 
@@ -333,6 +429,7 @@ model Evento {
   responsavelGeral  String?
   imagemUrl         String?
   publicarNoSite    Boolean        @default(false)
+  exibirContagemRegressiva Boolean @default(true)
   orcamentoPrevisto Decimal?       @db.Decimal(10, 2)
   aceitaInscricoes  Boolean        @default(false)
   limiteInscricoes  Int?
@@ -515,6 +612,7 @@ model Liturgia {
   responsavelUserId   String?
   observacoes         String?
   status              StatusLiturgia      @default(RASCUNHO)
+  exibirContagemRegressiva Boolean         @default(true)
   modeloId            String?
   createdById         String?
   updatedById         String?
@@ -581,6 +679,7 @@ enum StatusMomento {
 model LiturgiaMusica {
   id              String    @id @default(cuid())
   organizacaoId   String
+  congregacaoId   String?
   titulo          String
   compositor      String?
   artista         String?
@@ -593,12 +692,14 @@ model LiturgiaMusica {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   organizacao     Organizacao @relation(fields: [organizacaoId], references: [id])
+  congregacao     Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   momentos        LiturgiaItem[]
 }
 
 model LiturgiaModelo {
   id              String                @id @default(cuid())
   organizacaoId   String
+  congregacaoId   String?
   nome            String
   descricao       String?
   tipoCulto       String?
@@ -607,6 +708,7 @@ model LiturgiaModelo {
   updatedAt       DateTime              @updatedAt
   createdById     String?
   organizacao     Organizacao           @relation(fields: [organizacaoId], references: [id])
+  congregacao     Congregacao?          @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   momentos        LiturgiaModeloMomento[]
 }
 

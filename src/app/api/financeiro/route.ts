@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const categoria = searchParams.get('categoria');
     const tipo = searchParams.get('tipo');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.requestedOrgId) {
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (categoria) where.categoria = categoria;
     if (tipo) where.generoMovimentacao = tipo;
 

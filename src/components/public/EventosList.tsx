@@ -14,6 +14,7 @@ interface Evento {
   tema?: string | null;
   dataEvento: string;
   dataFim?: string | null;
+  exibirContagemRegressiva?: boolean;
   inscricoesAbremEm?: string | null;
   inscricoesFechamEm?: string | null;
   aceitaInscricoes?: boolean;
@@ -83,6 +84,8 @@ export default function EventosList({ slug, limit = 24 }: { slug?: string; limit
           <div style={{ marginTop: '0.65rem' }}>
             <CountdownBadge
               dataEvento={e.dataEvento}
+              dataFim={e.dataFim}
+              exibirContagemRegressiva={e.exibirContagemRegressiva}
               inscricoesAbremEm={e.inscricoesAbremEm}
               inscricoesFechamEm={e.inscricoesFechamEm}
               aceitaInscricoes={e.aceitaInscricoes}

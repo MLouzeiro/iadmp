@@ -6,12 +6,49 @@ export const membroSchema = z.object({
   telefone: z.string().optional(),
   whatsapp: z.string().optional(),
   dataNascimento: z.string().optional(),
+  autorizaMensagens: z.boolean().optional().default(false),
   endereco: z.string().optional(),
   congregacao: z.string().optional(),
   status: z.enum(['ATIVO', 'INATIVO', 'TRANSFERIDO', 'FALECIDO']).optional(),
   ministerioId: z.string().optional(),
   departamentoId: z.string().optional(),
   observacoes: z.string().optional(),
+});
+
+export const aniversarioConfigSchema = z.object({
+  congregacaoId: z.string().optional(),
+  lembretesAtivos: z.boolean(),
+  horarioLembrete: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  mensagemModelo: z.string().min(1).max(1000),
+});
+
+export const batismoCerimoniaSchema = z.object({
+  data: z.string().min(1),
+  hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  local: z.string().min(1).max(200),
+  ministrante: z.string().min(1).max(200),
+  status: z.enum(['PLANEJADO', 'CONFIRMADO', 'REALIZADO', 'CANCELADO']).optional(),
+  observacoes: z.string().max(5000).optional().nullable(),
+  congregacaoId: z.string().optional(),
+});
+
+export const batismoCandidatoSchema = z.object({
+  membroId: z.string().optional().nullable(),
+  nome: z.string().optional().nullable(),
+  telefone: z.string().optional().nullable(),
+  dataNascimento: z.string().optional().nullable(),
+  status: z.enum(['INSCRITO', 'EM_PREPARACAO', 'APROVADO', 'BATIZADO', 'DESISTIU']).optional(),
+  dataPreparacao: z.string().optional().nullable(),
+  observacoes: z.string().max(5000).optional().nullable(),
+}).superRefine((value, ctx) => {
+  if (!value.membroId && !value.nome?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nome'], message: 'Informe membro ou nome do candidato' });
+  }
+});
+
+export const batismoCandidatoStatusSchema = z.object({
+  status: z.enum(['INSCRITO', 'EM_PREPARACAO', 'APROVADO', 'BATIZADO', 'DESISTIU']),
+  dataPreparacao: z.string().optional(),
 });
 
 export const liderancaSchema = z.object({
@@ -45,6 +82,7 @@ export const eventoSchema = z
     responsavelGeral: z.string().optional(),
     imagemUrl: z.string().optional(),
     publicarNoSite: z.boolean().optional(),
+    exibirContagemRegressiva: z.boolean().optional(),
     orcamentoPrevisto: z.number().optional(),
     aceitaInscricoes: z.boolean().optional(),
     limiteInscricoes: z.number().int().min(0).optional(),

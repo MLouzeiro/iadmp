@@ -23,7 +23,7 @@ export async function GET(
       },
     });
     if (!item) return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
-    await assertOrgAccess(user.id, item.organizacaoId, request);
+    await assertOrgAccess(user.id, item.organizacaoId, request, item.congregacaoId);
     return NextResponse.json(item);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -46,7 +46,7 @@ export async function PUT(
     const existing = await prisma.galeriaItem.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -97,7 +97,7 @@ export async function DELETE(
     const existing = await prisma.galeriaItem.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     await prisma.galeriaItem.delete({ where: { id } });
 

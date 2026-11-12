@@ -13,6 +13,7 @@ const editarUsuarioSchema = z.object({
   confirmPassword: z.string().optional(),
   role: z.string().optional(),
   perfilId: z.string().nullable().optional(),
+  congregacaoId: z.string().nullable().optional(),
   organizacoes: z.array(z.string()).optional(),
   permissoes: z.record(z.string(), z.boolean()).optional(),
   ativo: z.boolean().optional(),
@@ -37,6 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         ativo: true,
         createdAt: true,
         perfil: { select: { id: true, nome: true } },
+        congregacao: { select: { id: true, nome: true, organizacaoId: true } },
         organizacoes: {
           include: { organizacao: { select: { id: true, nome: true } } },
         },
@@ -85,7 +87,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Sem permissão para editar usuários' }, { status: 403 });
     }
 
-    const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, congregacaoId: true } });
     if (!target) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
@@ -95,8 +97,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const body = await request.json();
     const validated = editarUsuarioSchema.parse(body);
 
+    if (requester.role !== 'SUPER_ADMIN') {
+      if (validated.role === 'SUPER_ADMIN') {
+        return NextResponse.json({ error: 'Não é permitido atribuir papel de MASTER' }, { status: 403 });
+      }
+      if (validated.organizacoes !== undefined || validated.congregacaoId !== undefined) {
+        return NextResponse.json({ error: 'Somente o MASTER pode alterar vínculo de organização ou congregação' }, { status: 403 });
+      }
+    }
+
     if (requester.id === id) {
-      const privilegiados = ['role', 'perfilId', 'permissoes', 'organizacoes', 'ativo'] as const;
+      const privilegiados = ['role', 'perfilId', 'permissoes', 'organizacoes', 'congregacaoId', 'ativo'] as const;
       const tentouEscalar = privilegiados.some(c => (validated as Record<string, unknown>)[c] !== undefined);
       if (tentouEscalar) {
         return NextResponse.json(
@@ -140,6 +151,20 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       if (validated.password) updateData.passwordHash = await bcrypt.hash(validated.password, 10);
       if (validated.role) updateData.role = validated.role;
       if (validated.perfilId !== undefined) updateData.perfilId = validated.perfilId || null;
+      if (validated.congregacaoId !== undefined) {
+        if (validated.congregacaoId) {
+          const congregation = await tx.congregacao.findFirst({
+            where: { id: validated.congregacaoId, ativo: true },
+            select: { id: true, organizacaoId: true },
+          });
+          if (!congregation) throw new Error(ORG_FORBIDDEN);
+          updateData.congregacaoId = congregation.id;
+          await tx.usuarioOrganizacao.deleteMany({ where: { userId: id } });
+          await tx.usuarioOrganizacao.create({ data: { userId: id, organizacaoId: congregation.organizacaoId } });
+        } else {
+          updateData.congregacaoId = null;
+        }
+      }
       if (validated.ativo !== undefined) updateData.ativo = validated.ativo;
 
       const updated = await tx.user.update({ where: { id }, data: updateData });
@@ -173,6 +198,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           acao: 'EDITAR_USUARIO',
           entidade: 'User',
           entidadeId: id,
+          congregacaoId: validated.congregacaoId ?? target.congregacaoId,
           detalhes: { campos: Object.keys(updateData) },
         },
       });
@@ -210,7 +236,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'Não e possível excluir seu próprio usuário' }, { status: 400 });
     }
 
-    const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, congregacaoId: true } });
     if (!target) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
@@ -226,6 +252,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
           acao: 'EXCLUIR_USUARIO',
           entidade: 'User',
           entidadeId: id,
+          congregacaoId: target.congregacaoId,
         },
       });
     });

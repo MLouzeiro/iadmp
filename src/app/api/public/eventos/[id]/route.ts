@@ -3,7 +3,6 @@ import { prisma } from '@/lib/prisma';
 import { inscricaoPublicaSchema } from '@/lib/validations';
 import { gerarBrCode } from '@/lib/pix';
 import { gerarQRSvg } from '@/lib/qrcode';
-import { formatarDataBR } from '@/lib/datas';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,10 +30,6 @@ function extrairIp(request: NextRequest): string {
   );
 }
 
-function dataBR(iso: string | Date) {
-  return formatarDataBR(iso);
-}
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -50,6 +45,7 @@ export async function GET(
         dataEvento: true,
         dataInicio: true,
         dataFim: true,
+        exibirContagemRegressiva: true,
         local: true,
         status: true,
         observacoes: true,
@@ -72,7 +68,7 @@ export async function GET(
     return NextResponse.json({
       evento: {
         ...evento,
-        dataEvento: dataBR(evento.dataEvento),
+        dataEvento: evento.dataEvento ? new Date(evento.dataEvento).toISOString() : '',
         inscricoes: total,
         vagasRestantes: evento.limiteInscricoes != null ? Math.max(0, evento.limiteInscricoes - total) : null,
       },

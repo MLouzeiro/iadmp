@@ -9,6 +9,45 @@
   border-radius: 12px;
 }
 
+.liveCountdown {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.liveCountdown > strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.clockNumbers {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.clockNumbers > span {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 3rem;
+  text-align: center;
+}
+
+.clockNumbers b {
+  font-family: var(--font-heading, 'Playfair Display', serif);
+  font-size: 1.25rem;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.clockNumbers small {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Clock, Mic2 } from 'lucide-react';
+import CountdownCard from '@/components/public/CountdownCard';
 
 interface ProgramacaoItem {
   id: string;
@@ -12,6 +13,7 @@ interface ProgramacaoItem {
   tema: string | null;
   dirigente: string | null;
   pregador: string | null;
+  exibirContagemRegressiva: boolean;
 }
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -74,6 +76,7 @@ export default function ProgramacaoPublica({ slug, organizacaoId }: { slug?: str
             )}
             <h3>{p.tipoCulto}</h3>
             {p.tema && <p className="pub-prog-tema">{p.tema}</p>}
+            {p.exibirContagemRegressiva && <CountdownCard dataEvento={`${p.data.slice(0, 10)}T${p.horarioInicio || '00:00'}:00-03:00`} dataFim={p.horarioFimPrevisto ? `${p.data.slice(0, 10)}T${p.horarioFimPrevisto}:00-03:00` : undefined} />}
             {(p.pregador || p.dirigente) && (
               <span className="pub-prog-pessoa">
                 <Mic2 size={13} /> {p.pregador || p.dirigente}

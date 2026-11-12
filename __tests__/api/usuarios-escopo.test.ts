@@ -68,21 +68,29 @@ const ORG403 = { error: 'Sem permissão para esta organização' };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'ADMIN_IGREJA' });
+  mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'ADMIN_IGREJA', congregacaoId: 'cong-a' });
   mockPerm.mockResolvedValue(true);
   mockAssign.mockResolvedValue(true);
   mockCan.mockResolvedValue(true);
+  mockUserFindUnique.mockResolvedValue({
+    id: 'u1',
+    congregacaoId: 'cong-a',
+    congregacao: { id: 'cong-a', organizacaoId: 'org-a', ativo: true, organizacao: { ativo: true } },
+    organizacoes: [{ organizacaoId: 'org-a' }],
+  });
 });
 
 describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
-  it('organizacaoId alheio retorna 403', async () => {
-    mockCan.mockResolvedValue(false);
+  it('organizacaoId enviado pelo navegador e ignorado; lista fica na congregacao da sessao', async () => {
     const res = await usuariosGET(
       new NextRequest('http://localhost/api/usuarios?organizacaoId=org-outra')
     );
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual(ORG403);
-    expect(mockUserFindMany).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(mockUserFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ congregacaoId: 'cong-a' }),
+      })
+    );
   });
 
   it('organizacaoId propria filtra por ela', async () => {
@@ -93,7 +101,8 @@ describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
     expect(mockUserFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          organizacoes: { some: { organizacaoId: 'org-a' } },
+          organizacoes: { some: { organizacaoId: { in: ['org-a'] } } },
+          congregacaoId: 'cong-a',
         }),
       })
     );
@@ -106,6 +115,7 @@ describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           organizacoes: { some: { organizacaoId: { in: ['org-a'] } } },
+          congregacaoId: 'cong-a',
         }),
       })
     );
@@ -117,6 +127,7 @@ describe('autoedição de privilegios em /api/usuarios/[id]', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'u1',
       role: 'ADMIN_IGREJA',
+      congregacaoId: 'cong-a',
       organizacoes: [{ organizacaoId: 'org-a' }],
     });
   });
@@ -168,6 +179,7 @@ describe('autoedição de privilegios em /api/usuarios/[id]', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-b',
       organizacoes: [{ organizacaoId: 'org-outra' }],
     });
     (prisma.usuarioOrganizacao.findMany as jest.Mock).mockResolvedValue([
@@ -188,6 +200,7 @@ describe('/api/usuarios/[id]/status respeita escopo', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-b',
       organizacoes: [{ organizacaoId: 'org-outra' }],
     });
     (prisma.usuarioOrganizacao.findMany as jest.Mock).mockResolvedValue([
@@ -258,6 +271,7 @@ describe('PUT /api/usuarios/[id] aceita telefone null', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-a',
       email: 'alvo@a.com',
       organizacoes: [{ organizacaoId: 'org-a' }],
     });

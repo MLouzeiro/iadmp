@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { assertOrgAccess } from '@/lib/tenant';
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,6 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!existing) return NextResponse.json({ error: 'Liturgia não encontrada' }, { status: 404 });
 
     const podeAlterar = await canManageOrganization(user.id, existing.organizacaoId);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     if (!podeAlterar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     if (status === 'EM_ANDAMENTO') {
@@ -42,6 +44,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ liturgia });
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('PATCH /api/liturgia/[id]/status error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }

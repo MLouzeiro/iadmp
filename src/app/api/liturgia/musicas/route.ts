@@ -1,6 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { resolveOrgScope, resolveTargetOrgId, resolveCongregacaoId, withOrgScope } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,18 +11,8 @@ export async function GET(request: NextRequest) {
     const categoria = searchParams.get('categoria');
     const busca = searchParams.get('busca');
 
-    const where: any = { ativo: true };
-    if (organizacaoId) {
-      const podeVer = await canManageOrganization(user.id, organizacaoId);
-      if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
-      where.organizacaoId = organizacaoId;
-    } else if (user.role !== 'SUPER_ADMIN') {
-      const vinculos = await prisma.usuarioOrganizacao.findMany({
-        where: { userId: user.id, ativo: true, organizacao: { ativo: true } },
-        select: { organizacaoId: true },
-      });
-      where.organizacaoId = { in: vinculos.map(v => v.organizacaoId) };
-    }
+    const scope = await resolveOrgScope(user, organizacaoId);
+    const where: any = withOrgScope({ ativo: true }, scope);
     if (categoria) where.categoria = categoria;
     if (busca) {
       where.OR = [
@@ -39,6 +30,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ musicas });
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/liturgia/musicas error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
@@ -53,16 +45,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { organizacaoId, titulo, compositor, artista, tom, categoria, letra, link, observacoes } = body;
 
-    if (!organizacaoId || !titulo) {
-      return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o e informe o t\u00edtulo' }, { status: 400 });
-    }
-
-    const podeCriar = await canManageOrganization(user.id, organizacaoId);
+    if (!titulo) return NextResponse.json({ error: 'Informe o título' }, { status: 400 });
+    const targetOrgId = await resolveTargetOrgId(user, organizacaoId);
+    const targetCongregacaoId = await resolveCongregacaoId(targetOrgId, { congregacaoId: body.congregacaoId });
+    const podeCriar = await canManageOrganization(user.id, targetOrgId);
     if (!podeCriar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     const musica = await prisma.liturgiaMusica.create({
       data: {
-        organizacaoId,
+        organizacaoId: targetOrgId,
+        congregacaoId: targetCongregacaoId,
         titulo,
         compositor: compositor || null,
         artista: artista || null,
@@ -78,6 +70,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('POST /api/liturgia/musicas error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }

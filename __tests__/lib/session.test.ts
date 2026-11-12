@@ -27,6 +27,7 @@ describe('loadSessionUserState', () => {
       id: 'u1',
       role: 'LIDER',
       ativo: true,
+      congregacao: null,
       organizacoes: [
         { organizacao: { id: 'org-a', nome: 'Sede' } },
         { organizacao: { id: 'org-b', nome: 'Central' } },
@@ -39,6 +40,7 @@ describe('loadSessionUserState', () => {
       id: 'u1',
       role: 'LIDER',
       ativo: true,
+      congregacao: null,
       organizacoes: [
         { id: 'org-a', nome: 'Sede' },
         { id: 'org-b', nome: 'Central' },
@@ -50,6 +52,7 @@ describe('loadSessionUserState', () => {
         id: true,
         role: true,
         ativo: true,
+        congregacao: { select: { id: true, nome: true, organizacaoId: true, ativo: true } },
         organizacoes: {
           where: { ativo: true, organizacao: { ativo: true } },
           select: { organizacao: { select: { id: true, nome: true } } },

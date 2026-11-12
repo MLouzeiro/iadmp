@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const congregacaoId = searchParams.get('congregacaoId');
     const status = searchParams.get('status');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.requestedOrgId) {
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (status) where.status = status;
 
     const eventos = await prisma.evento.findMany({
@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
           responsavelGeral: validated.responsavelGeral || null,
           imagemUrl: validated.imagemUrl || null,
           publicarNoSite: validated.publicarNoSite ?? false,
+          exibirContagemRegressiva: validated.exibirContagemRegressiva ?? true,
           orcamentoPrevisto: validated.orcamentoPrevisto || null,
           aceitaInscricoes: validated.aceitaInscricoes ?? false,
           limiteInscricoes: validated.limiteInscricoes ?? null,

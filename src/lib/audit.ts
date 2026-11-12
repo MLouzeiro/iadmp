@@ -53,6 +53,7 @@ export function extractRequestMeta(req?: Request | { headers?: Headers }): Reque
 export interface AuditInput {
   userId: string;
   organizacaoId?: string | null;
+  congregacaoId?: string | null;
   acao: string;
   entidade: string;
   entidadeId?: string | null;
@@ -69,6 +70,7 @@ type AuditClient = {
       data: {
         userId: string;
         organizacaoId?: string | null;
+        congregacaoId?: string | null;
         acao: string;
         entidade: string;
         entidadeId?: string | null;
@@ -87,10 +89,22 @@ export async function writeAudit(input: AuditInput, tx?: AuditClient): Promise<v
   try {
     const meta = extractRequestMeta(input.req);
     const client = (tx ?? prisma) as unknown as AuditClient;
+    let congregacaoId = input.congregacaoId ?? null;
+    if (!congregacaoId) {
+      const cookieHeader = (input.req as Request | undefined)?.headers?.get?.('cookie') || '';
+      const selected = cookieHeader.match(/(?:^|;\s*)iadmp-current-congregacao=([^;]+)/)?.[1];
+      if (selected) congregacaoId = decodeURIComponent(selected);
+      else {
+        const userModel = (prisma as unknown as { user?: { findUnique?: (args: unknown) => Promise<{ congregacaoId?: string | null } | null> } }).user;
+        const actor = await userModel?.findUnique?.({ where: { id: input.userId }, select: { congregacaoId: true } });
+        congregacaoId = actor?.congregacaoId ?? null;
+      }
+    }
     await client.auditLog.create({
       data: {
         userId: input.userId,
         organizacaoId: input.organizacaoId ?? null,
+        congregacaoId,
         acao: input.acao,
         entidade: input.entidade,
         entidadeId: input.entidadeId ?? null,

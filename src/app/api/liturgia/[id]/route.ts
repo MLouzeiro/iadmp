@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
 import { resolveCongregacaoId, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
+import { assertOrgAccess } from '@/lib/tenant';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const podeVer = await canManageOrganization(user.id, liturgia.organizacaoId);
     if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await assertOrgAccess(user.id, liturgia.organizacaoId, request, liturgia.congregacaoId);
 
     return NextResponse.json({ liturgia });
   } catch (error: any) {
@@ -46,6 +48,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     const podeEditar = await canManageOrganization(user.id, existing.organizacaoId);
     if (!podeEditar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     if (organizacaoId && organizacaoId !== existing.organizacaoId) {
       const podeMover = await canManageOrganization(user.id, organizacaoId);
@@ -68,11 +71,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return tx.liturgia.update({
         where: { id },
         data: {
-          organizacaoId: organizacaoId || existing.organizacaoId,
+          organizacaoId: user.role === 'SUPER_ADMIN' ? organizacaoId || existing.organizacaoId : existing.organizacaoId,
           congregacaoId,
           data: data ? new Date(data) : existing.data,
           horarioInicio: horarioInicio || existing.horarioInicio,
           horarioFimPrevisto: horarioFimPrevisto !== undefined ? horarioFimPrevisto : existing.horarioFimPrevisto,
+          exibirContagemRegressiva: body.exibirContagemRegressiva !== undefined ? body.exibirContagemRegressiva : existing.exibirContagemRegressiva,
           tipoCulto: tipoCulto || existing.tipoCulto,
           tema: tema !== undefined ? tema : existing.tema,
           dirigente: dirigente !== undefined ? dirigente : existing.dirigente,
@@ -132,6 +136,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     const podeExcluir = await canManageOrganization(user.id, existing.organizacaoId);
     if (!podeExcluir) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     await prisma.liturgia.delete({ where: { id } });
 

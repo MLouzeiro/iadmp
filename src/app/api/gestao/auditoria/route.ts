@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '50')));
     const exportar = searchParams.get('exportar') === 'true';
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, searchParams.get('congregacaoId'));
 
     const where: Record<string, unknown> = {};
     if (scope.requestedOrgId) {
@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (userId) where.userId = userId;
     if (acao) where.acao = { contains: acao, mode: 'insensitive' };
     if (entidade) where.entidade = entidade;

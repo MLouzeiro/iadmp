@@ -6,6 +6,8 @@ const prisma = new PrismaClient();
 const MODULOS = [
   { nome: 'Dashboard', permissoes: ['visualizar'] },
   { nome: 'Membros', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Batismos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Aniversariantes', permissoes: ['visualizar', 'editar'] },
   { nome: 'Lideranca', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Eventos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Financeiro', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
@@ -30,6 +32,8 @@ const PERFIS_CONFIG = {
     descricao: 'Administrador da igreja',
     permissoes: [
       'dashboard:visualizar', 'membros:visualizar', 'membros:criar', 'membros:editar', 'membros:excluir',
+      'batismos:visualizar', 'batismos:criar', 'batismos:editar', 'batismos:excluir',
+      'aniversariantes:visualizar', 'aniversariantes:editar',
       'lideranca:visualizar', 'lideranca:criar', 'lideranca:editar', 'lideranca:excluir',
       'eventos:visualizar', 'eventos:criar', 'eventos:editar', 'eventos:excluir',
       'financeiro:visualizar', 'financeiro:criar', 'financeiro:editar', 'financeiro:excluir',
@@ -49,6 +53,8 @@ const PERFIS_CONFIG = {
     descricao: 'Lider de ministério ou departamento',
     permissoes: [
       'dashboard:visualizar', 'membros:visualizar', 'membros:criar', 'membros:editar',
+      'batismos:visualizar', 'batismos:criar', 'batismos:editar',
+      'aniversariantes:visualizar',
       'lideranca:visualizar', 'eventos:visualizar', 'eventos:criar', 'eventos:editar',
       'liturgia:visualizar', 'liturgia:criar', 'liturgia:editar',
       'avisos:visualizar', 'avisos:criar', 'galeria:visualizar', 'galeria:criar',

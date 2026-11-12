@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
         dataInicio: true,
         dataEvento: true,
         dataFim: true,
+        exibirContagemRegressiva: true,
         inscricoesAbremEm: true,
         inscricoesFechamEm: true,
         aceitaInscricoes: true,

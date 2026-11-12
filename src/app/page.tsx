@@ -36,6 +36,7 @@ import {
 } from '@/components/public/portal/PortalCards';
 import ui from '@/components/public/portal/portal-ui.module.css';
 import styles from '@/app/home.module.css';
+import CountdownCard from '@/components/public/CountdownCard';
 
 interface HomeData {
   igreja: ChurchInfoResponse | null;
@@ -156,6 +157,9 @@ export default function Home() {
         nome: proximaProgramacao.tipoCulto || proximaProgramacao.tema || 'Próxima programação',
         data: proximaProgramacao.data,
         hora: proximaProgramacao.horarioInicio,
+        dataContagem: `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioInicio || '00:00'}:00-03:00`,
+        fimContagem: proximaProgramacao.horarioFimPrevisto ? `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioFimPrevisto}:00-03:00` : undefined,
+        mostrarContagem: proximaProgramacao.exibirContagemRegressiva !== false,
         local: null,
         href: '/eventos',
       }
@@ -164,6 +168,9 @@ export default function Home() {
           nome: proximoEvento.nome,
           data: proximoEvento.dataEvento || proximoEvento.dataInicio,
           hora: formatarHora(proximoEvento.dataEvento || proximoEvento.dataInicio),
+          dataContagem: proximoEvento.dataEvento || proximoEvento.dataInicio || '',
+          fimContagem: proximoEvento.dataFim,
+          mostrarContagem: proximoEvento.exibirContagemRegressiva !== false,
           local: proximoEvento.local,
           href: `/eventos/${proximoEvento.id}`,
         }
@@ -243,6 +250,7 @@ export default function Home() {
                       </>
                     )}
                   </div>
+                  {proximo.mostrarContagem && proximo.dataContagem && <CountdownCard dataEvento={proximo.dataContagem} dataFim={proximo.fimContagem} exibirContagemRegressiva />}
                   <Link href={proximo.href} className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${ui.btnBlock}`}>
                     Ver detalhes do culto
                   </Link>

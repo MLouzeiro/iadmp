@@ -26,7 +26,7 @@ export async function GET(
       },
     });
     if (!aviso) return NextResponse.json({ error: 'Aviso não encontrado' }, { status: 404 });
-    await assertOrgAccess(user.id, aviso.organizacaoId, request);
+    await assertOrgAccess(user.id, aviso.organizacaoId, request, aviso.congregacaoId);
     return NextResponse.json(aviso);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -49,7 +49,7 @@ export async function PUT(
     const existing = await prisma.aviso.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Aviso não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const validated = avisoSchema.partial().parse(body);
@@ -115,7 +115,7 @@ export async function DELETE(
     const existing = await prisma.aviso.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Aviso não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     await prisma.aviso.delete({ where: { id } });
 

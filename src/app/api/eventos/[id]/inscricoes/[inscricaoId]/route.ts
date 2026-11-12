@@ -24,7 +24,7 @@ export async function PATCH(
     });
     if (!existing) return NextResponse.json({ error: 'Inscrição não encontrada' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
@@ -95,7 +95,7 @@ export async function DELETE(
     const existing = await prisma.inscricao.findUnique({ where: { id: inscricaoId } });
     if (!existing) return NextResponse.json({ error: 'Inscrição não encontrada' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     await prisma.inscricao.delete({ where: { id: inscricaoId } });
 

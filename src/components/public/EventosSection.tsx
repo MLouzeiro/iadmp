@@ -13,6 +13,7 @@ interface Evento {
   dataInicio: string;
   dataEvento: string;
   dataFim?: string;
+  exibirContagemRegressiva?: boolean;
   inscricoesAbremEm?: string | null;
   inscricoesFechamEm?: string | null;
   aceitaInscricoes?: boolean;
@@ -102,6 +103,8 @@ export default function EventosSection({ organizacaoId }: { organizacaoId?: stri
                   <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
                     <CountdownBadge
                       dataEvento={ev.dataEvento}
+                      dataFim={ev.dataFim}
+                      exibirContagemRegressiva={ev.exibirContagemRegressiva}
                       inscricoesAbremEm={ev.inscricoesAbremEm}
                       inscricoesFechamEm={ev.inscricoesFechamEm}
                       aceitaInscricoes={ev.aceitaInscricoes}

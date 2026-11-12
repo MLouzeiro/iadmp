@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const organizacaoId = searchParams.get('organizacaoId');
     const congregacaoId = searchParams.get('congregacaoId');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.mode !== 'ALL') {
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.requestedOrgId) {
       where.organizacaoId = scope.requestedOrgId;
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (search) {
       where.OR = [
         { nome: { contains: search, mode: 'insensitive' } },
@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
         telefone: validated.telefone || null,
         whatsapp: validated.whatsapp || null,
         dataNascimento: validated.dataNascimento ? parseDataDateOnly(validated.dataNascimento) : null,
+        autorizaMensagens: validated.autorizaMensagens ?? false,
         endereco: validated.endereco || null,
         status: validated.status || 'ATIVO',
         observacoes: validated.observacoes || null,

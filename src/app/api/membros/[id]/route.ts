@@ -30,7 +30,7 @@ export async function GET(
     if (!membro) {
       return NextResponse.json({ error: 'Membro não encontrado' }, { status: 404 });
     }
-    await assertOrgAccess(user.id, membro.organizacaoId, request);
+    await assertOrgAccess(user.id, membro.organizacaoId, request, membro.congregacaoId);
     return NextResponse.json(membro);
   } catch (error: any) {
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -53,13 +53,14 @@ export async function PUT(
     const existing = await prisma.membro.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Membro não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
     const body = await request.json();
     const data: Record<string, unknown> = {};
     if (body.nome !== undefined) data.nome = body.nome;
     if (body.email !== undefined) data.email = body.email;
     if (body.telefone !== undefined) data.telefone = body.telefone;
+    if (body.autorizaMensagens !== undefined) data.autorizaMensagens = body.autorizaMensagens === true;
     if (body.whatsapp !== undefined) data.whatsapp = body.whatsapp;
     if (body.dataNascimento !== undefined) {
       data.dataNascimento = body.dataNascimento ? parseDataDateOnly(body.dataNascimento) : null;
@@ -115,7 +116,7 @@ export async function DELETE(
     const existing = await prisma.membro.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Membro não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await prisma.membro.delete({ where: { id } });
 
     await writeAudit({

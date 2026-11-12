@@ -6,6 +6,7 @@ import { writeAudit } from '@/lib/audit';
 import {
   resolveOrgScope,
   resolveTargetOrgId,
+  resolveCongregacaoId,
   ORG_FORBIDDEN,
   ORG_REQUIRED,
   orgForbiddenResponse,
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (!incluirInativos) where.ativo = true;
 
     const ministerios = await prisma.ministerio.findMany({
@@ -55,10 +57,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = ministerioSchema.parse(body);
     const organizacaoId = await resolveTargetOrgId(user, body.organizacaoId);
+    const congregacaoId = await resolveCongregacaoId(organizacaoId, { congregacaoId: body.congregacaoId });
 
     const ministerio = await prisma.ministerio.create({
       data: {
         organizacaoId,
+        congregacaoId,
         nome: validated.nome,
         descricao: validated.descricao || null,
         responsavel: validated.responsavel || null,

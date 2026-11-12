@@ -26,6 +26,7 @@ interface Evento {
   imagemUrl: string | null;
   orcamentoPrevisto: string | number | null;
   publicarNoSite: boolean;
+  exibirContagemRegressiva?: boolean;
   aceitaInscricoes?: boolean;
   limiteInscricoes?: number | null;
   taxaInscricao?: string | number | null;
@@ -62,6 +63,7 @@ export default function EventosAdminPage() {
     status: 'PLANEJADO',
     orcamentoPrevisto: '',
     publicarNoSite: true,
+    exibirContagemRegressiva: true,
     aceitaInscricoes: false,
     limiteInscricoes: '',
     taxaInscricao: '',
@@ -90,7 +92,7 @@ export default function EventosAdminPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', dataInicio: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', dataInicio: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, exibirContagemRegressiva: true, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
     setModalOpen(true);
   };
 
@@ -111,6 +113,7 @@ export default function EventosAdminPage() {
       status: e.status,
       orcamentoPrevisto: e.orcamentoPrevisto !== null ? String(e.orcamentoPrevisto) : '',
       publicarNoSite: e.publicarNoSite,
+      exibirContagemRegressiva: e.exibirContagemRegressiva ?? true,
       aceitaInscricoes: e.aceitaInscricoes ?? false,
       limiteInscricoes: e.limiteInscricoes != null ? String(e.limiteInscricoes) : '',
       taxaInscricao: e.taxaInscricao != null ? String(e.taxaInscricao) : '',
@@ -166,6 +169,7 @@ export default function EventosAdminPage() {
       nomeRecebedor: form.nomeRecebedor || undefined,
       cidadeRecebedor: form.cidadeRecebedor || undefined,
       publicarNoSite: form.publicarNoSite,
+      exibirContagemRegressiva: form.exibirContagemRegressiva,
     };
 
     const res = await fetch(editando ? `/api/eventos/${editando.id}` : '/api/eventos', {
@@ -229,6 +233,7 @@ export default function EventosAdminPage() {
     },
     { name: 'orcamentoPrevisto', label: 'Orçamento previsto (R$)', type: 'number', value: form.orcamentoPrevisto, min: 0, step: 0.01 },
     { name: 'publicarNoSite', label: 'Publicar no site', type: 'checkbox', value: form.publicarNoSite, placeholder: 'Exibir no site público' },
+    { name: 'exibirContagemRegressiva', label: 'Exibir contagem regressiva', type: 'checkbox', value: form.exibirContagemRegressiva ?? true, placeholder: 'Mostrar dias, horas, minutos e segundos no site' },
     { name: 'aceitaInscricoes', label: 'Aceita inscrições', type: 'checkbox', value: form.aceitaInscricoes, placeholder: 'Abrir inscrições para este evento' },
     ...(form.aceitaInscricoes
       ? [

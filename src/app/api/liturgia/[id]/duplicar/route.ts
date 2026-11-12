@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { assertOrgAccess } from '@/lib/tenant';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!existing) return NextResponse.json({ error: 'Liturgia original não encontrada' }, { status: 404 });
 
     const podeDuplicar = await canManageOrganization(user.id, existing.organizacaoId);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     if (!podeDuplicar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     const body = await request.json().catch(() => ({}));
@@ -29,6 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         data: new Date(novaData),
         horarioInicio: existing.horarioInicio,
         horarioFimPrevisto: existing.horarioFimPrevisto,
+        exibirContagemRegressiva: existing.exibirContagemRegressiva,
         tipoCulto: existing.tipoCulto,
         tema: novoTema,
         dirigente: existing.dirigente,
@@ -68,6 +71,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('POST /api/liturgia/[id]/duplicar error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
