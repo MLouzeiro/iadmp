@@ -626,11 +626,12 @@ export interface IndicadorLiderDetalhe {
  * preletores), liturgias REALIZADA (pregador / responsavel / dirigente) e
  * pregações PUBLICADA (pregadorNome).
  */
-export async function indicadoresLideranca(organizacaoIds: string[]) {
+export async function indicadoresLideranca(organizacaoIds: string[], congregacaoId?: string | null) {
   const where: Record<string, unknown> = {};
   if (organizacaoIds.length > 0) {
     where.organizacaoId = { in: organizacaoIds };
   }
+  if (congregacaoId) where.congregacaoId = congregacaoId;
 
   const liderancas = await prisma.lideranca.findMany({
     where,
@@ -672,7 +673,7 @@ export async function indicadoresLideranca(organizacaoIds: string[]) {
       where: { ...where, status: 'REALIZADA', data: janela },
       select: { pregador: true, responsavel: true, dirigente: true },
     }),
-    prisma.pregacao.findMany({
+    congregacaoId ? Promise.resolve([]) : prisma.pregacao.findMany({
       where: { ...where, status: 'PUBLICADA', data: janela },
       select: { pregadorNome: true },
     }),
@@ -720,6 +721,7 @@ export async function indicadoresLideranca(organizacaoIds: string[]) {
 
 export interface FiltrosLiderancaDetalhada {
   organizacaoIds: string[];
+  congregacaoId?: string | null;
   cargo?: string;
   ministerioId?: string;
   situacao?: 'ativos' | 'encerrados' | 'todos';
@@ -767,6 +769,7 @@ export async function indicadoresLiderancaDetalhada(filtros: FiltrosLiderancaDet
   if (filtros.organizacaoIds.length > 0) {
     where.organizacaoId = { in: filtros.organizacaoIds };
   }
+  if (filtros.congregacaoId) where.congregacaoId = filtros.congregacaoId;
   if (filtros.cargo) where.cargo = { contains: filtros.cargo, mode: 'insensitive' };
   if (filtros.ministerioId) where.ministerioId = filtros.ministerioId;
   if (filtros.situacao === 'ativos') where.ativo = true;
@@ -790,6 +793,7 @@ export async function indicadoresLiderancaDetalhada(filtros: FiltrosLiderancaDet
   if (organizacaoIds && organizacaoIds.length > 0) {
     baseWhere.organizacaoId = { in: organizacaoIds };
   }
+  if (filtros.congregacaoId) baseWhere.congregacaoId = filtros.congregacaoId;
 
   const hoje = new Date();
 
@@ -802,12 +806,14 @@ export async function indicadoresLiderancaDetalhada(filtros: FiltrosLiderancaDet
       where: { ...baseWhere, status: 'REALIZADA' },
       select: { id: true, data: true, pregador: true, responsavel: true, dirigente: true },
     }),
-    prisma.pregacao.findMany({
+    filtros.congregacaoId ? Promise.resolve([]) : prisma.pregacao.findMany({
       where: { ...baseWhere, status: 'PUBLICADA' },
       select: { id: true, titulo: true, data: true, pregadorNome: true },
     }),
     prisma.eventoOrganizador.findMany({
-      where: { ...baseWhere },
+      where: filtros.congregacaoId
+        ? { evento: { congregacaoId: filtros.congregacaoId } }
+        : { ...baseWhere },
       include: { lideranca: { select: { id: true } } },
     }),
   ]);

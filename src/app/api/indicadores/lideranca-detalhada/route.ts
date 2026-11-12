@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
 
     const filtros = {
       organizacaoIds,
+      congregacaoId: scope.congregacaoId,
       cargo: cargo || undefined,
       ministerioId: ministerioId || undefined,
       situacao: situacaoValida,

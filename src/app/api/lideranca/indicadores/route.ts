@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
         ? []
         : scope.orgIds;
 
-    const dados = await indicadoresLideranca(organizacaoIds);
+    const dados = await indicadoresLideranca(organizacaoIds, scope.congregacaoId);
     return NextResponse.json(dados);
   } catch (error: unknown) {
     const err = error as { message?: string };
