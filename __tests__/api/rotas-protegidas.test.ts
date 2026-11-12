@@ -167,6 +167,10 @@ describe('rotas agora protegidas por sessao', () => {
 });
 
 describe('PUT /api/configuracoes - escopo de organizacao', () => {
+  beforeEach(() => {
+    mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'Master', role: 'SUPER_ADMIN' });
+  });
+
   it('resolve a organizacao automaticamente quando o corpo nao envia organizacaoId', async () => {
     const res = await configPUT(
       jsonRequest('http://localhost/api/configuracoes', 'PUT', { nomeIgreja: 'Nova Igreja' })

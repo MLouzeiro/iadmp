@@ -48,6 +48,7 @@ export async function GET(request?: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar configurações compartilhadas da igreja' }, { status: 403 });
     const podeEditar = await hasPermission(user.id, 'configuracoes', 'editar');
     if (!podeEditar) {
       return NextResponse.json({ error: 'Sem permissão para editar configurações' }, { status: 403 });

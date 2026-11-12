@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar a página institucional compartilhada' }, { status: 403 });
     const canManage = await hasPermission(user.id, 'configuracoes', 'editar');
     if (!canManage && user.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Sem permissão para editar site público' }, { status: 403 });

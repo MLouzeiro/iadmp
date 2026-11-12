@@ -33,6 +33,7 @@ export async function PUT(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar categorias compartilhadas' }, { status: 403 });
     const podeEditar = await hasPermission(user.id, 'financeiro', 'editar');
     if (!podeEditar) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
@@ -77,6 +78,7 @@ export async function DELETE(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar categorias compartilhadas' }, { status: 403 });
     const podeExcluir = await hasPermission(user.id, 'financeiro', 'editar');
     if (!podeExcluir) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 

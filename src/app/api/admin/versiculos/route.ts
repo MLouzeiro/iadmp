@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar versículos compartilhados' }, { status: 403 });
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar versículos' }, { status: 403 });
 

@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar banners compartilhados' }, { status: 403 });
     const podeCriar = await hasPermission(user.id, 'banners', 'criar');
     if (!podeCriar) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 

@@ -35,6 +35,7 @@ export async function PUT(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar banners compartilhados' }, { status: 403 });
     const podeEditar = await hasPermission(user.id, 'banners', 'editar');
     if (!podeEditar) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
@@ -88,6 +89,7 @@ export async function DELETE(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar banners compartilhados' }, { status: 403 });
     const podeExcluir = await hasPermission(user.id, 'banners', 'excluir');
     if (!podeExcluir) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 

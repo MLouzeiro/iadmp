@@ -29,6 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar canais compartilhados' }, { status: 403 });
     const { id } = await params;
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'gerenciar_canais');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para gerenciar canais' }, { status: 403 });
@@ -87,6 +88,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar canais compartilhados' }, { status: 403 });
     const { id } = await params;
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'excluir');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para excluir canais' }, { status: 403 });

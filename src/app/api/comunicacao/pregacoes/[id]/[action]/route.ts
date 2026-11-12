@@ -8,6 +8,7 @@ export async function POST(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar pregações compartilhadas' }, { status: 403 });
     const { id, action } = await params;
 
     const existing = await prisma.pregacao.findUnique({ where: { id } });

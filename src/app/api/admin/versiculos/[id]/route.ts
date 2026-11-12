@@ -34,6 +34,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar versículos compartilhados' }, { status: 403 });
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'editar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para editar versículos' }, { status: 403 });
 
@@ -75,6 +76,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar versículos compartilhados' }, { status: 403 });
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'excluir');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para excluir versículos' }, { status: 403 });
 
