@@ -33,7 +33,7 @@ function buildWhatsappUrl(value: string | null | undefined) {
   return digits ? `https://wa.me/${digits}` : null;
 }
 
-export default function PortalShell({ children }: { children: React.ReactNode }) {
+export default function PortalShell({ children, slug }: { children: React.ReactNode; slug?: string }) {
   const pathname = usePathname();
   const { tema, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -47,8 +47,8 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     const controller = new AbortController();
 
     Promise.all([
-      fetch('/api/public/footer-info', { signal: controller.signal }).then((res) => (res.ok ? res.json() : null)),
-      fetch('/api/public/congregacoes', { signal: controller.signal }).then((res) => (res.ok ? res.json() : null)),
+      fetch(`/api/public/footer-info${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`, { signal: controller.signal }).then((res) => (res.ok ? res.json() : null)),
+      slug ? Promise.resolve(null) : fetch('/api/public/congregacoes', { signal: controller.signal }).then((res) => (res.ok ? res.json() : null)),
     ])
       .then(([footer, congregacoesData]) => {
         setFooterInfo(footer && typeof footer === 'object' ? footer : null);
@@ -62,7 +62,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       });
 
     return () => controller.abort();
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -122,7 +122,12 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     footerInfo?.rodapeYoutube ? { href: footerInfo.rodapeYoutube, label: 'YouTube', Icon: Video } : null,
   ].filter(Boolean) as { href: string; label: string; Icon: typeof Camera }[];
 
-  const filteredNav = PORTAL_NAV.filter((item) =>
+  const shellHref = (href: string) => slug ? `/igreja/${slug}${href === '/' ? '' : href}` : href;
+  const isNavActive = (href: string) => href === '/'
+    ? pathname === shellHref('/')
+    : isPortalNavActive(pathname, shellHref(href));
+  const shellNav = slug ? PORTAL_NAV.filter((item) => item.href !== '/sobre') : PORTAL_NAV;
+  const filteredNav = shellNav.filter((item) =>
     item.label.toLowerCase().includes(query.trim().toLowerCase())
   );
 
@@ -168,7 +173,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
 
         <div className={styles.navbar}>
           <div className={`${ui.container} ${styles.navInner}`}>
-            <Link href="/" className={styles.brand} aria-label={`${brandTitle} — página inicial`}>
+            <Link href={shellHref('/')} className={styles.brand} aria-label={`${brandTitle} — página inicial`}>
               <span className={styles.brandMark}>IA</span>
               <span className={styles.brandText}>
                 <span className={styles.brandName}>
@@ -180,11 +185,11 @@ export default function PortalShell({ children }: { children: React.ReactNode })
             </Link>
 
             <nav className={styles.navLinks} aria-label="Navegação principal">
-              {PORTAL_NAV.map((item) => (
+              {shellNav.map((item) => (
                 <Link
                   key={item.href}
-                  href={item.href}
-                  className={`${styles.navLink} ${isPortalNavActive(pathname, item.href) ? styles.navLinkActive : ''}`}
+                  href={shellHref(item.href)}
+                  className={`${styles.navLink} ${isNavActive(item.href) ? styles.navLinkActive : ''}`}
                 >
                   {item.label}
                 </Link>
@@ -208,7 +213,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
               >
                 {tema === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
               </button>
-              <Link href="/contato" className={`${ui.btn} ${ui.btnGhost} ${styles.hideSm}`}>
+              <Link href={shellHref('/contato')} className={`${ui.btn} ${ui.btnGhost} ${styles.hideSm}`}>
                 Agendar visita
               </Link>
               <Link href="/admin/login" className={`${ui.btn} ${ui.btnPrimary}`}>
@@ -246,11 +251,11 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           </button>
         </div>
         <nav className={styles.drawerNav} aria-label="Navegação mobile">
-          {PORTAL_NAV.map((item) => (
+          {shellNav.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
-              className={`${styles.drawerLink} ${isPortalNavActive(pathname, item.href) ? styles.drawerLinkActive : ''}`}
+              href={shellHref(item.href)}
+              className={`${styles.drawerLink} ${isNavActive(item.href) ? styles.drawerLinkActive : ''}`}
               onClick={() => setMenuOpen(false)}
             >
               {item.label}
@@ -259,7 +264,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           ))}
         </nav>
         <div className={styles.drawerFoot}>
-          <Link href="/contato" className={`${ui.btn} ${ui.btnPrimary} ${ui.btnBlock}`} onClick={() => setMenuOpen(false)}>
+          <Link href={shellHref('/contato')} className={`${ui.btn} ${ui.btnPrimary} ${ui.btnBlock}`} onClick={() => setMenuOpen(false)}>
             <CalendarDays aria-hidden="true" />
             Agendar uma visita
           </Link>
@@ -303,7 +308,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
               <span className={styles.searchLabel}>{query ? 'Resultados' : 'Acesso rápido'}</span>
               {filteredNav.length > 0 ? (
                 filteredNav.map((item) => (
-                  <Link key={item.href} href={item.href} className={styles.searchItem} onClick={() => setSearchOpen(false)}>
+                  <Link key={item.href} href={shellHref(item.href)} className={styles.searchItem} onClick={() => setSearchOpen(false)}>
                     <span>{item.label}</span>
                     <ArrowRight aria-hidden="true" />
                   </Link>
@@ -322,7 +327,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
         <div className={ui.container}>
           <div className={styles.footerGrid}>
             <div>
-              <Link href="/" className={styles.footerBrand}>
+              <Link href={shellHref('/')} className={styles.footerBrand}>
                 <span className={styles.brandMark}>IA</span>
                 <span>
                   <span className={styles.footerBrandName}>{brandTitle}</span>
@@ -344,8 +349,8 @@ export default function PortalShell({ children }: { children: React.ReactNode })
             <div>
               <h4 className={styles.footerTitle}>Navegação</h4>
               <div className={styles.footerLinks}>
-                {PORTAL_NAV.map((item) => (
-                  <Link key={item.href} href={item.href}>
+                {shellNav.map((item) => (
+                  <Link key={item.href} href={shellHref(item.href)}>
                     {item.label}
                   </Link>
                 ))}
@@ -355,11 +360,11 @@ export default function PortalShell({ children }: { children: React.ReactNode })
             <div>
               <h4 className={styles.footerTitle}>Programações</h4>
               <div className={styles.footerLinks}>
-                <Link href="/eventos">Agenda da igreja</Link>
-                <Link href="/pregacoes">Pregações</Link>
-                <Link href="/galeria">Galeria</Link>
-                <Link href="/lideranca">Liderança</Link>
-                {congregacoes[0]?.slug && <Link href={`/igreja/${congregacoes[0].slug}`}>Portal da congregação</Link>}
+                <Link href={shellHref('/eventos')}>Agenda da igreja</Link>
+                <Link href={shellHref('/pregacoes')}>Pregações</Link>
+                <Link href={shellHref('/galeria')}>Galeria</Link>
+                <Link href={shellHref('/lideranca')}>Liderança</Link>
+                {!slug && congregacoes[0]?.slug && <Link href={`/igreja/${congregacoes[0].slug}`}>Portal da congregação</Link>}
               </div>
             </div>
 
@@ -368,7 +373,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
               <p className={styles.footerText}>
                 Acompanhe a agenda, as mensagens e os momentos da nossa igreja.
               </p>
-              <Link href="/eventos" className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${styles.footerAction}`}>
+              <Link href={shellHref('/eventos')} className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${styles.footerAction}`}>
                 Ver programações
                 <ArrowRight aria-hidden="true" />
               </Link>
@@ -398,8 +403,8 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           <div className={styles.footerBottom}>
             <span>© {currentYear} {nomeIgreja}. Todos os direitos reservados.</span>
             <span className={styles.footerBottomLinks}>
-              <Link href="/sobre">A Igreja</Link>
-              <Link href="/contato">Contato</Link>
+              <Link href={shellHref(slug ? '/' : '/sobre')}>{slug ? 'Início' : 'A Igreja'}</Link>
+              <Link href={shellHref('/contato')}>Contato</Link>
               <Link href="/admin/login">Painel</Link>
             </span>
           </div>

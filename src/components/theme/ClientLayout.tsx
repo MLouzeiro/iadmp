@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { SessionProvider } from 'next-auth/react';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -9,17 +9,19 @@ import '@/components/public/site/novosite.css';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const params = useParams<{ slug?: string }>();
   const isLoginPage = pathname === '/admin/login' || pathname === '/login';
   const isAdmin = pathname.startsWith('/admin');
   const isIgreja = pathname.startsWith('/igreja');
-  const isPortalPublico = !isAdmin && !isIgreja && !isLoginPage;
+  const isPortalPublico = !isAdmin && !isLoginPage;
+  const churchSlug = isIgreja ? params.slug : undefined;
 
   return (
     <SessionProvider>
-      <ThemeProvider>
+      <ThemeProvider key={churchSlug || 'global'} slug={churchSlug}>
         <ToastProvider>
           {isPortalPublico ? (
-            <PortalShell>{children}</PortalShell>
+            <PortalShell slug={churchSlug}>{children}</PortalShell>
           ) : (
             <main suppressHydrationWarning>{children}</main>
           )}
