@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IADMPMA — Demonstração Interativa do Sistema</title>
+<meta name="description" content="Mockup interativo: veja como funciona o site público, o painel administrativo e como gerar/compartilhar links." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127760;</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root,
+[data-theme="dark"] {
+  --color-primary: #c9a84c;
+  --color-primary-variant: #e0c068;
+  --color-secondary: #d4a843;
+  --color-accent: #b8922e;
+  --bg-primary: #0a1628;
+  --bg-secondary: #0d1f35;
+  --bg-card: rgba(13, 31, 53, 0.8);
+  --bg-card-hover: rgba(20, 45, 75, 0.9);
+  --bg-nav: rgba(10, 22, 40, 0.95);
+  --bg-hero: #070e1a;
+  --bg-input: rgba(255, 255, 255, 0.05);
+  --border-color: rgba(201, 168, 76, 0.12);
+  --border-hover: rgba(201, 168, 76, 0.3);
+  --text-primary: #f0ece2;
+  --text-secondary: #c8c2b6;
+  --text-muted: #8a8578;
+  --text-accent: #c9a84c;
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 0 30px rgba(201, 168, 76, 0.08);
+  --overlay-dark: rgba(7, 14, 26, 0.85);
+  --gradient-gold: linear-gradient(135deg, #c9a84c, #a67c1a);
+  --gradient-gold-soft: linear-gradient(135deg, rgba(201, 168, 76, 0.15), rgba(166, 124, 26, 0.05));
+  --gradient-dark: linear-gradient(180deg, #0a1628 0%, #0d1f35 100%);
+  --radius-lg: 1rem;
+  --radius-md: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-xl: 1.5rem;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+h1, h2, h3, h4 { font-family: 'Playfair Display', serif; line-height: 1.25; }
+button { font-family: 'Montserrat', sans-serif; cursor: pointer; }
+a { color: var(--color-primary); text-decoration: none; }
+
+/* ============ HEADER ============ */
+.top {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg-nav);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  padding: 0.7rem 1.2rem;
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.brand .logo {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--gradient-gold);
+  display: grid; place-items: center;
+  color: #0a1628; font-weight: 800; font-family: 'Playfair Display', serif;
+  flex-shrink: 0;
+}
+.brand h1 { font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+.brand p { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.modes { display: flex; gap: 0.4rem; margin-left: auto; flex-wrap: wrap; }
+.mode-btn {
+  border: 1px solid var(--border-color);
+  background: transparent; color: var(--text-secondary);
+  padding: 0.5rem 0.95rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+  transition: var(--transition); display: inline-flex; align-items: center; gap: 0.4rem;
+}
+.mode-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+.mode-btn.on {
+  background: var(--gradient-gold); color: #0a1628; border-color: transparent;
+  box-shadow: 0 4px 14px rgba(201, 168, 76, 0.35);
+}
+
+/* ============ LAYOUT ============ */
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 1.1rem;
+  max-width: 1500px; margin: 0 auto; padding: 1.1rem;
+}
+@media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } }
+.mode-panel { display: none; }
+.mode-panel.on { display: block; animation: fadein .35s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none;} }
+
+/* ============ HELP RAIL ============ */
+.rail { position: sticky; top: 76px; align-self: start; display: flex; flex-direction: column; gap: 0.9rem; }
+@media (max-width: 1100px) { .rail { position: static; } }
+.rail-card {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 1.05rem 1.1rem; box-shadow: var(--shadow-card);
+}
+.rail-card h3 {
+  font-size: 0.95rem; color: var(--text-accent); margin-bottom: 0.55rem;
+  display: flex; align-items: center; gap: 0.45rem;
+}
+.rail-card p, .rail-card li { font-size: 0.83rem; color: var(--text-secondary); }
+.rail-card ol, .rail-card ul { padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.rail-card .step-hl {
+  background: var(--gradient-gold-soft); border: 1px dashed var(--border-hover);
+  border-radius: var(--radius-sm); padding: 0.5rem 0.65rem; margin-top: 0.55rem;
+  font-size: 0.8rem; color: var(--text-primary);
+}
+.rail-card code {
+  background: rgba(0,0,0,.35); padding: 0.1rem 0.35rem; border-radius: 4px;
+  font-size: 0.76rem; color: var(--color-primary-variant); word-break: break-all;
+}
+.badge-demo {
+  display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; background: rgba(251,191,36,.15); color: var(--warn);
+  border: 1px solid rgba(251,191,36,.4); border-radius: 999px; padding: .1rem .5rem;
+  vertical-align: middle;
+}
+
+/* ============ BROWSER ============ */
+.browser {
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-card);
+}
+.b-chrome {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: #081120; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.dots { display: flex; gap: 6px; }
+.dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.dots i:nth-child(1){ background:#ff5f57;} .dots i:nth-child(2){ background:#febc2e;} .dots i:nth-child(3){ background:#28c840;}
+.b-nav { display: flex; gap: 0.3rem; }
+.b-nav button {
+  width: 30px; height: 28px; border-radius: 6px; border: 1px solid var(--border-color);
+  background: transparent; color: var(--text-muted); font-size: 0.85rem; transition: var(--transition);
+}
+.b-nav button:hover:not(:disabled) { border-color: var(--border-hover); color: var(--color-primary); }
+.b-nav button:disabled { opacity: .3; cursor: default; }
+.urlbar {
+  flex: 1; min-width: 220px; display: flex; align-items: center; gap: 0.45rem;
+  background: rgba(0,0,0,.4); border: 1px solid var(--border-color);
+  border-radius: 999px; padding: 0.32rem 0.45rem 0.32rem 0.85rem;
+  transition: var(--transition);
+}
+.urlbar:hover { border-color: var(--border-hover); }
+.urlbar .lock { color: var(--ok); font-size: 0.75rem; }
+.urlbar .url {
+  flex: 1; font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; font-family: Consolas, monospace;
+}
+.icon-btn {
+  border: none; background: var(--gradient-gold); color: #0a1628;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: .04em;
+  padding: 0.32rem 0.7rem; border-radius: 999px; transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap;
+}
+.icon-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.icon-btn.ghost { background: transparent; color: var(--color-primary); border: 1px solid var(--border-hover); }
+
+/* ============ SITE SIMULADO ============ */
+.sim {
+  background: var(--bg-hero); min-height: 540px; max-height: 72vh; overflow-y: auto;
+  position: relative; scroll-behavior: smooth;
+}
+.sim::-webkit-scrollbar { width: 9px; }
+.sim::-webkit-scrollbar-thumb { background: rgba(201,168,76,.3); border-radius: 9px; }
+.sim::-webkit-scrollbar-track { background: rgba(0,0,0,.25); }
+
+.s-topbar {
+  background: #050b15; color: var(--text-muted); font-size: 0.68rem;
+  padding: 0.35rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.s-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.75rem 1.2rem; background: var(--bg-nav); position: sticky; top: 0; z-index: 5;
+  border-bottom: 1px solid var(--border-color);
+}
+.s-logo { display: flex; align-items: center; gap: 0.6rem; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 0.95rem; }
+.s-logo .mark {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--gradient-gold);
+  display: grid; place-items: center; color: #0a1628; font-size: 0.95rem;
+}
+.s-nav { display: flex; gap: 0.15rem; flex-wrap: wrap; }
+.s-nav button {
+  background: transparent; border: none; color: var(--text-secondary);
+  font-size: 0.74rem; font-weight: 600; padding: 0.45rem 0.6rem; border-radius: 6px;
+  transition: var(--transition); text-transform: uppercase; letter-spacing: .04em;
+}
+.s-nav button:hover { color: var(--color-primary); background: rgba(201,168,76,.08); }
+.s-nav button.on { color: #0a1628; background: var(--gradient-gold); }
+.s-burger { display: none; background: none; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; padding: .3rem .55rem; }
+@media (max-width: 760px) {
+  .s-nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-secondary); flex-direction: column; padding: .5rem; border-bottom: 1px solid var(--border-color); }
+  .s-nav.open { display: flex; }
+  .s-burger { display: block; }
+}
+
+.s-hero {
+  padding: 3rem 1.5rem 2.6rem; text-align: center; position: relative;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(201,168,76,.14), transparent 55%),
+    radial-gradient(ellipse at 85% 85%, rgba(180,60,60,.1), transparent 50%),
+    linear-gradient(180deg, #0b1830, #070e1a);
+}
+.s-hero .kicker { font-size: 0.7rem; letter-spacing: .28em; text-transform: uppercase; color: var(--color-primary); font-weight: 600; }
+.s-hero h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); margin: 0.5rem auto 0.6rem; max-width: 700px; color: var(--text-primary); }
+.s-hero p { color: var(--text-secondary); max-width: 560px; margin: 0 auto 1.2rem; font-size: 0.88rem; }
+.s-cta { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.7rem 1.5rem; border-radius: var(--radius-sm); border: none;
+  font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  transition: var(--transition);
+}
+.btn-gold { background: var(--gradient-gold); color: #0a1628; box-shadow: 0 6px 18px rgba(201,168,76,.3); }
+.btn-gold:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.btn-line { background: transparent; color: var(--text-primary); border: 1px solid var(--border-hover); }
+.btn-line:hover { background: rgba(201,168,76,.1); }
+.btn-sm { padding: .45rem .95rem; font-size: .68rem; }
+
+.s-section { padding: 1.9rem 1.4rem; border-top: 1px solid rgba(201,168,76,.07); }
+.s-section.alt { background: rgba(13,31,53,.5); }
+.s-section h3 { font-size: 1.25rem; text-align: center; margin-bottom: 0.35rem; color: var(--text-primary); }
+.s-section .sub { text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1.3rem; }
+.grid { display: grid; gap: 0.9rem; }
+.grid.c3 { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+.grid.c4 { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 1rem; transition: var(--transition);
+}
+.card:hover { background: var(--bg-card-hover); border-color: var(--border-hover); transform: translateY(-3px); box-shadow: var(--shadow-glow); }
+.card h4 { font-size: 0.98rem; margin-bottom: 0.3rem; color: var(--text-primary); }
+.card p { font-size: 0.78rem; color: var(--text-secondary); }
+.chip {
+  display: inline-block; font-size: 0.64rem; font-weight: 700; padding: 0.14rem 0.55rem;
+  border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+}
+.chip.gold { background: rgba(201,168,76,.15); color: var(--color-primary); border: 1px solid rgba(201,168,76,.4); }
+.chip.green { background: rgba(74,222,128,.12); color: var(--ok); border: 1px solid rgba(74,222,128,.4); }
+.chip.red { background: rgba(248,113,113,.12); color: var(--danger); border: 1px solid rgba(248,113,113,.4); }
+.chip.gray { background: rgba(255,255,255,.06); color: var(--text-muted); border: 1px solid var(--border-color); }
+.meta { display: flex; gap: 0.7rem; flex-wrap: wrap; font-size: 0.72rem; color: var(--text-muted); margin: 0.5rem 0 0.7rem; }
+
+.pillar { text-align: center; padding: 1.2rem 0.8rem; }
+.pillar .ico { font-size: 1.7rem; margin-bottom: 0.45rem; display: block; }
+.pillar h4 { font-size: 0.95rem; color: var(--color-primary); }
+.pillar p { font-size: 0.75rem; }
+
+.empty {
+  text-align: center; color: var(--text-muted); font-size: 0.82rem;
+  border: 1px dashed var(--border-color); border-radius: var(--radius-lg);
+  padding: 1.6rem 1rem; background: rgba(0,0,0,.18);
+}
+.empty b { color: var(--text-secondary); }
+
+.s-footer { background: #050b15; border-top: 1px solid var(--border-color); padding: 1.5rem 1.4rem 1.2rem; font-size: 0.76rem; color: var(--text-muted); }
+.s-footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1.1rem; margin-bottom: 1rem; }
+.s-footer h5 { color: var(--color-primary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 0.45rem; font-family: 'Montserrat', sans-serif; }
+.s-footer .base { border-top: 1px solid rgba(201,168,76,.12); padding-top: 0.8rem; text-align: center; font-size: 0.7rem; }
+
+/* forms */
+.form { display: flex; flex-direction: column; gap: 0.7rem; max-width: 480px; margin: 0 auto; text-align: left; }
+.form label { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+.form input, .form select, .form textarea {
+  width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
+  color: var(--text-primary); border-radius: var(--radius-sm);
+  padding: 0.62rem 0.8rem; font-size: 0.85rem; font-family: 'Montserrat', sans-serif;
+  transition: var(--transition);
+}
+.form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(201,168,76,.15); }
+.form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+@media (max-width: 520px){ .form .row { grid-template-columns: 1fr; } }
+.success-box {
+  background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.4);
+  color: var(--ok); border-radius: var(--radius-md); padding: 0.85rem 1rem;
+  font-size: 0.83rem; text-align: center; animation: fadein .3s ease;
+}
+.gal-tile { aspect-ratio: 4/3; border-radius: var(--radius-md); border: 1px solid var(--border-color); position: relative; overflow: hidden; }
+.gal-tile span { position: absolute; bottom: 0; left: 0; right: 0; padding: .4rem .6rem; font-size: .68rem; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; }
+
+/* highlight pulse for teaching */
+.pulse { position: relative; }
+.pulse::after {
+  content: ''; position: absolute; inset: -5px; border-radius: inherit;
+  border: 2px solid var(--color-primary); animation: pulse 1.6s ease-out infinite; pointer-events: none;
+}
+@keyframes pulse { 0% { opacity: 1; transform: scale(.98);} 70% { opacity: 0; transform: scale(1.05);} 100% { opacity: 0;} }
+
+/* ============ LINKS ============ */
+.section-head { margin-bottom: 1rem; }
+.section-head h2 { font-size: 1.45rem; color: var(--text-primary); }
+.section-head p { color: var(--text-secondary); font-size: 0.87rem; max-width: 720px; }
+.link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; }
+.link-card {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+  padding: 1.05rem; display: flex; flex-direction: column; gap: 0.6rem; transition: var(--transition);
+}
+.link-card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-glow); }
+.link-card.hl { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(201,168,76,.18); }
+.link-card .lc-head { display: flex; align-items: center; gap: 0.55rem; }
+.link-card .lc-ico {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--gradient-gold-soft);
+  border: 1px solid var(--border-color); display: grid; place-items: center; font-size: 1.1rem; flex-shrink: 0;
+}
+.link-card h4 { font-size: 0.95rem; }
+.link-card .lc-desc { font-size: 0.76rem; color: var(--text-muted); }
+.url-row {
+  display: flex; gap: 0.45rem; align-items: stretch;
+  background: rgba(0,0,0,.35); border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm); padding: 0.4rem 0.4rem 0.4rem 0.7rem;
+}
+.url-row code {
+  flex: 1; font-size: 0.73rem; color: var(--color-primary-variant); word-break: break-all;
+  align-self: center; font-family: Consolas, monospace;
+}
+.copy-btn {
+  border: none; background: var(--gradient-gold); color: #0a1628;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  padding: 0.42rem 0.85rem; border-radius: 6px; transition: var(--transition); white-space: nowrap;
+}
+.copy-btn:hover { filter: brightness(1.1); }
+.copy-btn.done { background: var(--ok); }
+.howto {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+  padding: 1.2rem; margin-bottom: 1.2rem;
+}
+.howto h3 { color: var(--text-accent); font-size: 1.05rem; margin-bottom: 0.8rem; display:flex; gap:.5rem; align-items:center;}
+.howto ol { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.howto li { font-size: 0.85rem; color: var(--text-secondary); }
+.howto li b { color: var(--text-primary); }
+.howto .mini {
+  display: inline-block; background: rgba(0,0,0,.35); border: 1px dashed var(--border-hover);
+  border-radius: 6px; padding: 0.15rem 0.5rem; font-size: 0.76rem; color: var(--color-primary-variant);
+  font-family: Consolas, monospace;
+}
+.flow-steps { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.7rem; }
+.flow-step {
+  display: flex; gap: 0.7rem; align-items: flex-start;
+  background: rgba(0,0,0,.2); border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); padding: 0.7rem 0.85rem;
+}
+.flow-step .n {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--gradient-gold);
+  color: #0a1628; font-weight: 800; font-size: 0.78rem; display: grid; place-items: center; flex-shrink: 0;
+}
+.flow-step p { font-size: 0.81rem; color: var(--text-secondary); }
+.flow-step p b { color: var(--text-primary); }
+
+/* ============ ADMIN ============ */
+.admin-shell {
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-card);
+  min-height: 620px; display: flex; flex-direction: column;
+}
+.admin-top {
+  background: #081120; border-bottom: 1px solid var(--border-color);
+  padding: 0.55rem 0.9rem; display: flex; align-items: center; gap: 0.7rem;
+}
+.admin-top .tag { font-size: 0.66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #0a1628; background: var(--gradient-gold); padding: .18rem .6rem; border-radius: 999px; }
+.admin-top .who { margin-left: auto; font-size: 0.74rem; color: var(--text-muted); display: flex; gap: .7rem; align-items: center;}
+.admin-body { display: flex; flex: 1; min-height: 0; }
+.admin-side {
+  width: 210px; background: rgba(0,0,0,.28); border-right: 1px solid var(--border-color);
+  padding: 0.8rem 0.6rem; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto;
+}
+.admin-side .grp { font-size: 0.62rem; text-transform: uppercase; letter-spacing: .12em; color: var(--text-muted); margin: 0.7rem 0.5rem 0.25rem; }
+.admin-side button {
+  display: flex; align-items: center; gap: 0.55rem; text-align: left;
+  background: transparent; border: none; color: var(--text-secondary);
+  font-size: 0.79rem; font-weight: 500; padding: 0.5rem 0.6rem; border-radius: 8px;
+  transition: var(--transition); width: 100%;
+}
+.admin-side button:hover { background: rgba(201,168,76,.08); color: var(--text-primary); }
+.admin-side button.on { background: var(--gradient-gold); color: #0a1628; font-weight: 700; }
+@media (max-width: 700px) { .admin-side { width: 64px; } .admin-side button span.lbl, .admin-side .grp { display: none; } }
+.admin-main { flex: 1; padding: 1.2rem 1.3rem; overflow-y: auto; min-width: 0; }
+.admin-main h2 { font-size: 1.25rem; margin-bottom: 0.2rem; }
+.admin-main .ah { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8rem; margin-bottom: 1.2rem; }
+.stat {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+  padding: 0.85rem 0.9rem;
+}
+.stat b { font-size: 1.5rem; font-family: 'Playfair Display', serif; color: var(--color-primary); display: block; }
+.stat span { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.tbl th { text-align: left; font-size: 0.66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border-color); }
+.tbl td { padding: 0.6rem 0.6rem; border-bottom: 1px solid rgba(201,168,76,.06); color: var(--text-secondary); }
+.tbl tr:hover td { background: rgba(201,168,76,.04); }
+.tbl .act { color: var(--color-primary); font-weight: 600; cursor: pointer; background: none; border: none; font-size: .78rem; }
+.tbl .act:hover { text-decoration: underline; }
+
+.login-wrap {
+  flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 620px;
+}
+@media (max-width: 800px) { .login-wrap { grid-template-columns: 1fr; } .login-side { display: none; } }
+.login-side {
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(201,168,76,.18), transparent 55%),
+    linear-gradient(160deg, #0b1830, #060c17);
+  display: flex; flex-direction: column; justify-content: center; padding: 2.2rem; gap: .8rem;
+  border-right: 1px solid var(--border-color);
+}
+.login-side h2 { font-size: 1.7rem; }
+.login-side p { font-size: 0.85rem; color: var(--text-secondary); max-width: 330px; }
+.login-form { display: flex; flex-direction: column; justify-content: center; padding: 2rem 1.8rem; gap: 0.85rem; }
+.login-form h3 { font-size: 1.2rem; }
+.login-form .hint { font-size: 0.74rem; color: var(--text-muted); }
+
+.wizard-dots { display: flex; gap: 0.4rem; margin: 0.9rem 0 1.1rem; }
+.wizard-dots i { height: 5px; flex: 1; border-radius: 99px; background: rgba(255,255,255,.09); }
+.wizard-dots i.on { background: var(--gradient-gold); }
+.check-row {
+  display: flex; gap: 0.7rem; align-items: flex-start; background: var(--gradient-gold-soft);
+  border: 1px dashed var(--border-hover); border-radius: var(--radius-md); padding: 0.85rem 0.95rem;
+}
+.check-row input { margin-top: 0.25rem; width: 17px; height: 17px; accent-color: var(--color-primary); }
+.check-row .cr-t { font-size: 0.84rem; color: var(--text-primary); font-weight: 600; }
+.check-row .cr-d { font-size: 0.75rem; color: var(--text-secondary); }
+
+.result-link {
+  background: rgba(74,222,128,.07); border: 1px solid rgba(74,222,128,.35);
+  border-radius: var(--radius-lg); padding: 1rem; margin-top: 1rem;
+}
+.result-link .rl-t { font-size: 0.8rem; color: var(--ok); font-weight: 700; margin-bottom: 0.5rem; display: flex; gap: .4rem; align-items: center; }
+
+/* ============ MAPA ============ */
+.mapa { display: flex; flex-direction: column; gap: 1.2rem; }
+.diagram {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+  padding: 1.4rem 1.2rem; overflow-x: auto;
+}
+.d-row { display: flex; align-items: stretch; gap: 0.8rem; justify-content: center; min-width: 640px; }
+.d-box {
+  flex: 1; max-width: 250px; border-radius: var(--radius-md); padding: 1rem 0.9rem;
+  text-align: center; border: 1px solid var(--border-color); background: rgba(0,0,0,.25);
+}
+.d-box b { display: block; font-size: 0.9rem; margin-bottom: 0.3rem; color: var(--text-primary); font-family: 'Playfair Display', serif; }
+.d-box span { font-size: 0.74rem; color: var(--text-muted); }
+.d-box.gold { background: var(--gradient-gold-soft); border-color: var(--border-hover); }
+.d-box.green { background: rgba(74,222,128,.07); border-color: rgba(74,222,128,.35); }
+.d-arrow { display: grid; place-items: center; color: var(--color-primary); font-size: 1.4rem; min-width: 46px; }
+.d-caption { text-align: center; font-size: 0.74rem; color: var(--text-muted); margin-top: 0.8rem; }
+
+.role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.role {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem;
+}
+.role h4 { font-size: 0.98rem; color: var(--color-primary); margin-bottom: 0.4rem; }
+.role p { font-size: 0.79rem; color: var(--text-secondary); }
+.role ul { margin-top: 0.5rem; padding-left: 1.1rem; font-size: 0.78rem; color: var(--text-secondary); display:flex; flex-direction:column; gap:.3rem; }
+
+.faq details {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); margin-bottom: 0.6rem; overflow: hidden;
+}
+.faq summary {
+  padding: 0.85rem 1rem; cursor: pointer; font-size: 0.87rem; font-weight: 600;
+  color: var(--text-primary); list-style: none; display: flex; justify-content: space-between; gap: 1rem;
+}
+.faq summary::after { content: '+'; color: var(--color-primary); font-size: 1.1rem; }
+.faq details[open] summary::after { content: '–'; }
+.faq details p { padding: 0 1rem 0.95rem; font-size: 0.82rem; color: var(--text-secondary); }
+
+/* ============ TOAST ============ */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--gradient-gold); color: #0a1628; font-weight: 700; font-size: 0.83rem;
+  padding: 0.75rem 1.4rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  opacity: 0; pointer-events: none; transition: all .35s cubic-bezier(.4,0,.2,1); z-index: 999;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.footer-note {
+  text-align: center; padding: 1.4rem 1rem 2rem; color: var(--text-muted); font-size: 0.74rem;
+}
+.footer-note a { color: var(--color-primary); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">I</div>
+    <div>
+      <h1>IADMPMA — Demonstração Interativa</h1>
+      <p>Guia visual para leigos: site público, links e painel</p>
+    </div>
+  </div>
+  <nav class="modes" id="modes">
+    <button class="mode-btn on" data-mode="site">🌐 Site público</button>
+    <button class="mode-btn" data-mode="links">🔗 Gerar links</button>
+    <button class="mode-btn" data-mode="admin">🛠️ Painel</button>
+    <button class="mode-btn" data-mode="mapa">🧭 Como funciona</button>
+  </nav>
+</header>
+
+<div class="wrap">
+  <!-- ================= MODO 1: SITE PÚBLICO ================= -->
+  <section class="mode-panel on" id="panel-site">
+    <div class="browser">
+      <div class="b-chrome">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="b-nav">
+          <button id="btnBack" title="Voltar">←</button>
+          <button id="btnFwd" title="Avançar">→</button>
+          <button id="btnHome" title="Início">⌂</button>
+        </div>
+        <div class="urlbar pulse" id="urlbar">
+          <span class="lock">🔒</span>
+          <span class="url" id="urlText">https://iadmp-ma.vercel.app/</span>
+          <button class="icon-btn" id="btnCopyUrl">📋 Copiar</button>
+        </div>
+      </div>
+      <div class="sim" id="sim"><!-- páginas renderizadas via JS --></div>
+    </div>
+  </section>
+
+  <!-- ================= MODO 2: LINKS ================= -->
+  <section class="mode-panel" id="panel-links">
+    <div class="section-head">
+      <h2>🔗 Gerar e compartilhar links</h2>
+      <p>Todo link do site começa com <b>https://iadmp-ma.vercel.app</b>. Clique em <b>Copiar</b> e cole onde quiser (WhatsApp, Instagram, cartão de visitas). Estes são os endereços reais do sistema:</p>
+    </div>
+
+    <div class="howto">
+      <h3>✋ O básico em 3 passos (para quem nunca fez)</h3>
+      <ol>
+        <li><b>Escolha o link</b> que faz sentido (site, congregação, evento...). Cada cartão abaixo tem um botão <span class="mini">📋 Copiar</span>.</li>
+        <li><b>Clique em Copiar</b> — o texto do endereço fica guardado no computador/celular (aparece um aviso "Link copiado").</li>
+        <li><b>Abra o WhatsApp</b> (ou Instagram, e-mail) e <b>cole</b>: toque e segure no campo da mensagem → <b>Colar</b> → Enviar. Pronto!</li>
+      </ol>
+      <div class="step-hl" style="margin-top:.8rem">💡 <b>Dica de ouro:</b> qualquer página que você abrir no navegador tem um endereço no topo. Selecionando esse endereço e copiando, você compartilha <b>exatamente aquela página</b> — sem precisar de sistema nenhum.</div>
+    </div>
+
+    <div class="link-grid" id="linkGrid"><!-- cartões de links via JS --></div>
+
+    <div class="howto" style="margin-top:1.2rem">
+      <h3>🎯 Como gerar o link de um evento (passo a passo)</h3>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="n">1</div><p>Entre no painel: <span class="mini">iadmp-ma.vercel.app/admin/login</span> com seu e-mail e senha.</p></div>
+        <div class="flow-step"><div class="n">2</div><p>No menu lateral, clique em <b>Eventos</b> → crie o evento com <b>Novo evento</b> (título, data, local).</p></div>
+        <div class="flow-step"><div class="n">3</div><p>Na hora de publicar, <b>marque “Publicar no site”</b> e salve. O evento aparece na página pública.</p></div>
+        <div class="flow-step"><div class="n">4</div><p>Abra o evento na lista → o link de inscrição aparece pronto para <b>Copiar</b> — ou copie o endereço da barra do navegador.</p></div>
+      </div>
+      <p style="margin-top:.8rem; font-size:.82rem; color:var(--text-secondary)">👉 <a href="#" data-goto-mode="admin">Teste agora no painel simulado →</a></p>
+    </div>
+
+    <div class="howto">
+      <h3>🌐 As abas/páginas públicas (o que o público vê)</h3>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="n">🏠</div><p><b>Home</b> — vitrine: banners, sobre, eventos, avisos, programação de cultos, congregações.</p></div>
+        <div class="flow-step"><div class="n">📅</div><p><b>Eventos</b> — lista + ficha com <b>formulário de inscrição</b> e vagas (o inscrito gera QR Code).</p></div>
+        <div class="flow-step"><div class="n">🎙️</div><p><b>Pregações</b> — mensagens publicadas com título, pregador e link para ouvir/assistir.</p></div>
+        <div class="flow-step"><div class="n">🖼️</div><p><b>Galeria</b> — fotos dos cultos e eventos.</p></div>
+        <div class="flow-step"><div class="n">⚖️</div><p><b>Liderança</b> — pastores e líderes com foto e cargo.</p></div>
+        <div class="flow-step"><div class="n">✉️</div><p><b>Contato</b> — formulário + WhatsApp, endereço e redes sociais.</p></div>
+        <div class="flow-step"><div class="n">⛪</div><p><b>Cada congregação tem o seu próprio site</b> em <span class="mini">/igreja/[nome]</span> — com cores próprias. Veja no modo 🌐 Site público.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODO 3: PAINEL ================= -->
+  <section class="mode-panel" id="panel-admin">
+    <div class="admin-shell" id="adminShell"><!-- render via JS --></div>
+  </section>
+
+  <!-- ================= MODO 4: MAPA ================= -->
+  <section class="mode-panel" id="panel-mapa">
+    <div class="mapa">
+      <div class="section-head">
+        <h2>🧭 Como o sistema funciona (visão simples)</h2>
+        <p>Em duas frases: <b>quem gere o conteúdo entra pelo painel</b> e <b>o público vê tudo no site, sem login</b>. O sistema liga os dois automaticamente.</p>
+      </div>
+
+      <div class="diagram">
+        <div class="d-row">
+          <div class="d-box gold"><b>🛠️ Painel /admin</b><span>Você entra com e-mail e senha, cadastra eventos, avisos, fotos, pregações...</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box"><b>💾 Banco de dados</b><span>Guarda tudo com segurança (Neon/PostgreSQL), organizado por congregação.</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box green"><b>🌐 Site público</b><span>Mostra o conteúdo na hora para qualquer pessoa — sem senha.</span></div>
+        </div>
+        <p class="d-caption">Você publica uma vez → aparece no site da sua congregação E nas páginas que você compartilhar.</p>
+      </div>
+
+      <div class="diagram">
+        <div class="d-row">
+          <div class="d-box"><b>⛪ Sede</b><span>iadmp-ma.vercel.app</span></div>
+          <div class="d-box"><b>⛪ Central</b><span>/igreja/iadmp-central</span></div>
+          <div class="d-box"><b>⛪ Vila Sarney</b><span>/igreja/iadmp-vilasarney</span></div>
+        </div>
+        <p class="d-caption">Multi-igreja: cada congregação tem link e cores próprios — tudo administrado no mesmo painel.</p>
+      </div>
+
+      <div class="role-grid">
+        <div class="role">
+          <h4>👤 Visitante (o público)</h4>
+          <p>Não precisa de senha. Só acessa os links compartilhados.</p>
+          <ul>
+            <li>Vê eventos e se inscreve (recebe QR Code)</li>
+            <li>Assiste pregações e vê a galeria</li>
+            <li>Manda mensagem pelo formulário de contato</li>
+          </ul>
+        </div>
+        <div class="role">
+          <h4>🧑‍💼 Secretaria / Líder</h4>
+          <p>Entra no painel com o próprio login e cuida do dia a dia.</p>
+          <ul>
+            <li>Cria eventos, avisos e publica fotos</li>
+            <li>Atualiza programação e liturgia</li>
+            <li>Não mexe em usuários nem em configurações gerais</li>
+          </ul>
+        </div>
+        <div class="role">
+          <h4>👑 SUPER_ADMIN</h4>
+          <p>Acesso total a tudo e a todas as congregações.</p>
+          <ul>
+            <li>Gerencia usuários, perfis e permissões</li>
+            <li>Cria/edita congregações e identidade visual</li>
+            <li>Vê relatórios e auditoria</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="faq">
+        <h3 style="font-size:1.05rem; color:var(--text-accent); margin-bottom:.7rem">❓ Perguntas de quem está começando</h3>
+        <details open>
+          <summary>Preciso instalar alguma coisa?</summary>
+          <p>Não. Tudo roda na internet. Você só precisa de um navegador (Chrome, Edge, Safari) e do seu login do painel.</p>
+        </details>
+        <details>
+          <summary>Como eu sei o link da minha congregação?</summary>
+          <p>Abra a aba <b>🔗 Gerar links</b> — os links reais estão prontos lá com botão de copiar. No painel, o endereço da sua congregação também aparece em Configurações.</p>
+        </details>
+        <details>
+          <summary>O visitante precisa criar conta para se inscrever num evento?</summary>
+          <p>Não. Ele abre o link do evento, preenche nome e WhatsApp e pronto — o sistema gera um QR Code de confirmação para ele.</p>
+        </details>
+        <details>
+          <summary>Esqueci minha senha, e agora?</summary>
+          <p>Peça a um SUPER_ADMIN do painel para redefinir sua senha na aba Usuários (ele clica em Editar → Gerar nova senha).</p>
+        </details>
+        <details>
+          <summary>Consigo ver como ficou antes de publicar?</summary>
+          <p>Sim: enquanto o evento/aviso não estiver com “publicar no site” marcado, ele só aparece no painel. Assim que você marca e salva, ele fica visível imediatamente.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RAIL DE AJUDA ================= -->
+  <aside class="rail" id="rail"><!-- atualizado via JS --></aside>
+</div>
+
+<p class="footer-note">
+  Mockup oficial do sistema <b>IADMPMA</b> · site real: <a href="https://iadmp-ma.vercel.app" target="_blank" rel="noopener">iadmp-ma.vercel.app</a>
+  · <a href="https://iadmp-ma.vercel.app/admin/login" target="_blank" rel="noopener">Painel</a>
+</p>
+
+<div id="toast">✅ Link copiado!</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const BASE = "https://iadmp-ma.vercel.app";
+
+  /* ================== ESTADO ================== */
+  const S = {
+    mode: "site",
+    page: "home",
+    church: null,           // null = portal geral; slug = /igreja/[slug]
+    hist: [],
+    fwd: [],
+    admin: { view: "login", wizard: 0, eventPublished: false },
+    inscrito: false,
+    contatoEnviado: false
+  };
+
+  const CHURCHES = {
+    "iadmp-sede":       { nome: "IADMP - Sede",      curto: "Sede",       cor: "#c9a84c", sub: "Av. Este - São Luís/MA" },
+    "iadmp-central":    { nome: "IADMP - Central",    curto: "Central",    cor: "#4ea36e", sub: "Igreja principal" },
+    "iadmp-vilasarney": { nome: "IADMP - Vila Sarney", curto: "Vila Sarney", cor: "#d4603e", sub: "Nosso coração na Vila" }
+  };
+
+  /* ================== HELPERS ================== */
+  const $ = (sel, ctx) => (ctx || document).querySelector(sel);
+  const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
+
+  function toast(msg) {
+    const t = $("#toast");
+    t.innerHTML = "✅ " + (msg || "Link copiado!");
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function copyText(text, btn) {
+    const done = () => {
+      toast("Link copiado! Agora é só colar no WhatsApp.");
+      if (btn) {
+        const old = btn.innerHTML;
+        btn.innerHTML = "✓ Copiado";
+        btn.classList.add("done");
+        setTimeout(() => { btn.innerHTML = old; btn.classList.remove("done"); }, 1800);
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); cb(); } catch (e) { prompt("Copie manualmente:", text); }
+    document.body.removeChild(ta);
+  }
+
+  /* ================== URLS ================== */
+  function pageUrl() {
+    if (S.page === "church-home" || S.page === "church-sub") {
+      let u = BASE + "/igreja/" + S.church;
+      if (S.churchSub === "eventos") u += "/eventos";
+      if (S.churchSub === "pregacoes") u += "/pregacoes";
+      if (S.churchSub === "lideranca") u += "/lideranca";
+      if (S.churchSub === "galeria") u += "/galeria";
+      if (S.churchSub === "contato") u += "/contato";
+      return u;
+    }
+    const map = {
+      home: "/", sobre: "/sobre", eventos: "/eventos", "evento-demo": "/eventos/demo-jovens",
+      pregacoes: "/pregacoes", "pregacao-demo": "/pregacoes/o-amor-que-transforma",
+      galeria: "/galeria", lideranca: "/lideranca", contato: "/contato"
+    };
+    return BASE + (map[S.page] || "/");
+  }
+
+  /* ================== NAVEGAÇÃO ================== */
+  function nav(page, opts) {
+    opts = opts || {};
+    S.hist.push({ page: S.page, church: S.church, churchSub: S.churchSub });
+    S.fwd = [];
+    if (opts.church !== undefined) S.church = opts.church;
+    if (opts.churchSub !== undefined) S.churchSub = opts.churchSub;
+    S.page = page;
+    if (page === "evento-demo") S.inscrito = false;
+    if (page === "contato") S.contatoEnviado = false;
+    renderSite();
+    $("#sim").scrollTop = 0;
+  }
+  function goHist(stackFrom, stackTo) {
+    if (!stackFrom.length) return;
+    stackTo.push({ page: S.page, church: S.church, churchSub: S.churchSub });
+    const st = stackFrom.pop();
+    S.page = st.page; S.church = st.church; S.churchSub = st.churchSub;
+    renderSite();
+  }
+
+  /* ================== SITE SIMULADO ================== */
+  function navBar(active) {
+    const portal = !S.church;
+    const item = (id, label) =>
+      `<button data-nav="${portal ? id : 'church:' + id}" class="${active === id ? 'on' : ''}">${label}</button>`;
+    const burger = `<button class="s-burger" id="burgerBtn">☰</button>`;
+    if (portal) {
+      return `<nav class="s-nav" id="sNav">
+        ${item("home","Início")} ${item("sobre","Sobre")} ${item("eventos","Eventos")}
+        ${item("pregacoes","Pregações")} ${item("galeria","Galeria")}
+        ${item("lideranca","Liderança")} ${item("contato","Contato")}
+      </nav>${burger}`;
+    }
+    return `<nav class="s-nav" id="sNav">
+      ${item("home","Início")} ${item("eventos","Eventos")} ${item("pregacoes","Pregações")}
+      ${item("lideranca","Liderança")} ${item("galeria","Galeria")} ${item("contato","Contato")}
+    </nav>${burger}`;
+  }
+
+  function header(active) {
+    const c = S.church ? CHURCHES[S.church] : null;
+    const nome = c ? c.nome : "IADMP — Assembleia de Deus";
+    const mark = c ? c.curto.charAt(0) : "I";
+    return `
+      <div class="s-topbar">
+        <span>📍 ${c ? c.sub : "Av. Este — São Luís / MA"}</span>
+        <span>📞 (98) 3000-0000 &nbsp;·&nbsp; ✉️ contato@iadmpma.com.br</span>
+      </div>
+      <div class="s-header">
+        <div class="s-logo"><span class="mark">${mark}</span> ${nome}</div>
+        ${navBar(active)}
+      </div>`;
+  }
+
+  function footer() {
+    const c = S.church ? CHURCHES[S.church] : null;
+    return `
+      <div class="s-section">
+        <div class="grid c4">
+          <div class="pillar"><span class="ico">⛪</span><h4>Cultos</h4><p>Dom 09h e 18h30<br>Qua 19h · Sex 19h</p></div>
+          <div class="pillar"><span class="ico">🎶</span><h4>Ministérios</h4><p>Adoração, Kids,<br>Jovens e Casais</p></div>
+          <div class="pillar"><span class="ico">💝</span><h4>Dízimos</h4><p>PIX e presencial<br>com recibos no painel</p></div>
+          <div class="pillar"><span class="ico">🤝</span><h4>Participe</h4><p>Oportunidades de<br>servir na igreja</p></div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <div class="cols">
+          <div><h5>Endereço</h5>${c ? c.sub : "Av. Este - N 78a, Cidade Operária, São Luís/MA"}</div>
+          <div><h5>Contato</h5>(98) 3000-0000<br>contato@iadmpma.com.br</div>
+          <div><h5>Horários</h5>Dom 09h / 18h30 · Qua e Sex 19h</div>
+          <div><h5>Redes</h5>Instagram · Facebook · YouTube</div>
+        </div>
+        <div class="base">© 2026 ${c ? c.nome : "IADMPMA"} — Feito com ❤️ pelo Sistema IADMPMA</div>
+      </div>`;
+  }
+
+  function sectionTitle(t, s) {
+    return `<h3>${t}</h3><div class="sub">${s || ""}</div>`;
+  }
+
+  function renderHome() {
+    return `${header("home")}
+      <div class="s-hero">
+        <div class="kicker">Assembleia de Deus · Ministério da Promessa</div>
+        <h2>Um lugar para a sua família crescer na fé</h2>
+        <p>Cultos, eventos, pregações e comunidade — tudo em um só lugar. Veja o que está acontecendo na nossa igreja.</p>
+        <div class="s-cta">
+          <button class="btn btn-gold" data-nav="eventos">📅 Ver eventos</button>
+          <button class="btn btn-line" data-nav="pregacoes">🎙️ Pregações</button>
+        </div>
+      </div>
+
+      <div class="s-section alt">
+        ${sectionTitle("Nossos Pilares", "O que nos guia")}
+        <div class="grid c4">
+          <div class="card pillar"><span class="ico">📖</span><h4>Palavra</h4><p>Ensino bíblico para toda a família</p></div>
+          <div class="card pillar"><span class="ico">❤️</span><h4>Amor</h4><p>Comunidade que acolhe de verdade</p></div>
+          <div class="card pillar"><span class="ico">🔥</span><h4>Adoração</h4><p>Cultos com presença de Deus</p></div>
+          <div class="card pillar"><span class="ico">🕊️</span><h4>Serviço</h4><p>Impacto na cidade e além</p></div>
+        </div>
+      </div>
+
+      <div class="s-section">
+        ${sectionTitle("Eventos & Avisos", "Participe com a gente")}
+        <div class="grid c3">
+          <div class="card">
+            <span class="chip gold">Inscrições abertas</span>
+            <h4 style="margin-top:.5rem">Congresso de Jovens</h4>
+            <div class="meta">📅 15/11/2026 · 19h &nbsp; 📍 Templo Sede</div>
+            <p>Três noites de renovo com convidados especiais. Vagas limitadas.</p>
+            <div style="margin-top:.7rem"><button class="btn btn-gold btn-sm" data-nav="evento-demo">Inscrever-se</button></div>
+          </div>
+          <div class="card">
+            <span class="chip red">Aviso</span>
+            <h4 style="margin-top:.5rem">Culto de Oração da Sede</h4>
+            <div class="meta">📅 Toda quinta · 19h30</div>
+            <p>Traga sua família e seus pedidos de oração. Orquestra nos domingos.</p>
+          </div>
+          <div class="card">
+            <span class="chip green">Novo</span>
+            <h4 style="margin-top:.5rem">Escola de Líderes</h4>
+            <div class="meta">📅 Início 06/12 · 10h</div>
+            <p>Inscrições pelo formulário de contato ou na secretaria.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="s-section alt">
+        ${sectionTitle("Nossas Congregações", "Cada uma com seu próprio site e link")}
+        <div class="grid c3">
+          ${Object.keys(CHURCHES).map(slug => {
+            const c = CHURCHES[slug];
+            return `<div class="card" style="text-align:center">
+              <div style="width:52px;height:52px;border-radius:50%;background:${c.cor};margin:0 auto .6rem;display:grid;place-items:center;color:#0a1628;font-weight:800;font-family:'Playfair Display',serif">${c.curto.charAt(0)}</div>
+              <h4>${c.nome}</h4><p>${c.sub}</p>
+              <div style="margin-top:.7rem"><button class="btn btn-line btn-sm" data-church="${slug}">Visitar site →</button></div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="empty" style="margin-top:1rem">💡 Cada botão acima abre o site da congregação com <b>cores e conteúdo próprios</b> — no sistema real, o link é <span class="mini">/igreja/[slug]</span></div>
+      </div>
+
+      ${footer()}`;
+  }
+
+  function renderSobre() {
+    return `${header("sobre")}
+      <div class="s-hero">
+        <div class="kicker">Nossa história</div>
+        <h2>Sobre nós</h2>
+        <p>Uma igreja com raízes profundas e visão para o futuro, servindo a cidade de São Luís com amor.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3">
+          <div class="card"><h4>📜 Desde o começo</h4><p>Fomos plantados com o sonho de formar discípulos e alcançar famílias com o evangelho.</p></div>
+          <div class="card"><h4>👨‍👩‍👧‍👦 Família</h4><p>Programas para todas as idades: Kids, adolescentes, jovens, casais e idosos.</p></div>
+          <div class="card"><h4>🌍 Missões</h4><p>Apresentamos o evangelho dentro e fora da cidade, com ações sociais e plantação de igrejas.</p></div>
+        </div>
+      </div>
+      <div class="s-section alt">
+        ${sectionTitle("Perguntas frequentes", "Dúvidas de quem está chegando")}
+        <div class="faq" style="max-width:640px;margin:0 auto">
+          <details><summary>Preciso me cadastrar para participar?</summary><p>Não! Venha como está. Se quiser se cadastrar como membro, fale com a secretaria.</p></details>
+          <details><summary>Tem estacionamento?</summary><p>Sim, temos estacionamento próprio com voluntários orientando.</p></details>
+          <details><summary>Como faço para me inscrever em eventos?</summary><p>Na aba Eventos, clique em Inscrever-se e preencha o formulário — você receberá um QR Code.</p></details>
+        </div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderEventos() {
+    return `${header("eventos")}
+      <div class="s-hero">
+        <div class="kicker">Agenda</div>
+        <h2>Eventos</h2>
+        <p>Confira as próximas datas e garanta sua vaga.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3">
+          <div class="card">
+            <span class="chip gold">Inscrições abertas</span>
+            <h4 style="margin-top:.5rem">Congresso de Jovens</h4>
+            <div class="meta">📅 15/11/2026 · 19h00<br>📍 Templo Sede — Av. Este<br>🎤 Pr. convidado</div>
+            <p>3 noites de adoração e palavra. Restam <b>45 vagas</b>.</p>
+            <div style="margin-top:.7rem"><button class="btn btn-gold btn-sm" data-nav="evento-demo">Ver ficha e inscrever</button></div>
+          </div>
+          <div class="card">
+            <span class="chip gray">Gratuito</span>
+            <h4 style="margin-top:.5rem">Noite de Louvor</h4>
+            <div class="meta">📅 06/12/2026 · 19h30<br>📍 Templo Central</div>
+            <p>Uma noite inteira de gratidão com banda convidada.</p>
+            <div style="margin-top:.7rem"><button class="btn btn-line btn-sm" data-nav="evento-demo">Ver ficha</button></div>
+          </div>
+          <div class="card">
+            <span class="chip gray">Encerrado</span>
+            <h4 style="margin-top:.5rem">Retiro de Casais <span class="badge-demo">exemplo</span></h4>
+            <div class="meta">📅 10/10/2026 · Encerrado</div>
+            <p>Evento já realizado — a página pública fica com as fotos e resultados.</p>
+          </div>
+        </div>
+        <div class="empty" style="margin-top:1.1rem">ℹ️ Esta é a <b>lista de eventos públicos</b>. O painel é quem publica aqui — veja o passo a passo na aba <b>🔗 Gerar links</b>.</div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderEventoDemo() {
+    return `${header("eventos")}
+      <div class="s-section" style="border-top:none">
+        <button class="btn btn-line btn-sm" data-nav="eventos" style="margin-bottom:1rem">← Voltar aos eventos</button>
+        <div class="card" style="max-width:760px;margin:0 auto">
+          <span class="chip gold">Inscrições abertas</span>
+          <h4 style="font-size:1.35rem;margin:.6rem 0 .3rem">Congresso de Jovens 2026</h4>
+          <div class="meta">📅 15/11/2026 às 19h00 &nbsp;·&nbsp; 📍 Templo Sede — Av. Este, São Luís/MA &nbsp;·&nbsp; 🎤 Pr. convidado</div>
+          <p style="font-size:.85rem;color:var(--text-secondary)">Três noites de renovo com adoração intensa, palavra profilética e acolhimento. Confirmação de presença com QR Code na entrada.</p>
+          <div class="meta" style="margin-top:.8rem"><span class="chip green">45 vagas restantes</span> <span class="chip gray">Gratuito</span></div>
+
+          <hr style="border:none;border-top:1px solid var(--border-color);margin:1.1rem 0">
+
+          ${S.inscrito ? `
+            <div class="success-box">
+              ✅ <b>Inscrição confirmada!</b><br>
+              Enviamos os dados para o WhatsApp informado. Apresente este QR Code na entrada:<br>
+              <span style="display:inline-block;margin-top:.7rem;background:#fff;color:#0a1628;font-weight:800;padding:.6rem 1.1rem;border-radius:8px;letter-spacing:.15em">■■ ■ ■■■ ■ ■■</span>
+            </div>` : `
+            <h4 style="font-size:1rem;margin-bottom:.7rem">📝 Inscreva-se (só leva 30 segundos)</h4>
+            <form class="form" id="formInscricao">
+              <div><label>Nome completo</label><input required placeholder="Seu nome" /></div>
+              <div class="row">
+                <div><label>WhatsApp</label><input required placeholder="(98) 9 0000-0000" /></div>
+                <div><label>E-mail</label><input type="email" required placeholder="voce@email.com" /></div>
+              </div>
+              <div><label>Idade</label><input type="number" min="0" placeholder="Ex.: 17" /></div>
+              <button class="btn btn-gold" type="submit">Confirmar inscrição →</button>
+              <p style="font-size:.7rem;color:var(--text-muted);text-align:center">🔒 Seus dados são usados apenas para este evento.</p>
+            </form>`}
+        </div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderPregacoes() {
+    const items = [
+      { t: "O amor que transforma", p: "Pr. João Batista", d: "12/10/2026", s: "o-amor-que-transforma", tag: "Série: Amor" },
+      { t: "Fé que move montanhas", p: "Pr. Carlos Mendes", d: "05/10/2026", s: "fe-que-move-montanhas", tag: "Domingo" },
+      { t: "Família sob a promessa", p: "Pr. João Batista", d: "28/09/2026", s: "familia-sob-a-promessa", tag: "Série: Família" }
+    ];
+    return `${header("pregacoes")}
+      <div class="s-hero">
+        <div class="kicker">Mensagens</div>
+        <h2>Pregações</h2>
+        <p>Assista e ouça novamente as mensagens pregadas.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3">
+          ${items.map(i => `
+            <div class="card">
+              <span class="chip gold">${i.tag}</span>
+              <h4 style="margin-top:.5rem">${i.t}</h4>
+              <div class="meta">🎤 ${i.p} · 📅 ${i.d}</div>
+              <button class="btn btn-line btn-sm" data-nav="pregacao-demo">▶ Assistir</button>
+            </div>`).join("")}
+        </div>
+        <div class="empty" style="margin-top:1.1rem">▶️ Cada pregação publicada no painel (<b>Comunicação → Pregações</b>) aparece aqui com link de ouro/YouTube.</div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderPregacaoDemo() {
+    return `${header("pregacoes")}
+      <div class="s-section" style="border-top:none">
+        <button class="btn btn-line btn-sm" data-nav="pregacoes" style="margin-bottom:1rem">← Voltar</button>
+        <div class="card" style="max-width:760px;margin:0 auto">
+          <span class="chip gold">Série: Amor</span>
+          <h4 style="font-size:1.3rem;margin:.6rem 0 .3rem">O amor que transforma</h4>
+          <div class="meta">🎤 Pr. João Batista · 📅 12/10/2026 · ⏱️ 48 min</div>
+          <div style="aspect-ratio:16/9;border-radius:var(--radius-md);background:linear-gradient(135deg,#12233d,#0a1628);border:1px solid var(--border-color);display:grid;place-items:center;margin:1rem 0;font-size:2.6rem;cursor:pointer" title="▶">▶️</div>
+          <p style="font-size:.85rem;color:var(--text-secondary)">Uma mensagem sobre o amor de Deus que alcança qualquer situação. Com versículos de Romanos 8 e 1 Coríntios 13.</p>
+          <div style="margin-top:.9rem;display:flex;gap:.6rem;flex-wrap:wrap">
+            <button class="btn btn-gold btn-sm">▶ Assistir</button>
+            <button class="btn btn-line btn-sm" data-copy-demo>🔗 Copiar link desta pregação</button>
+          </div>
+        </div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderGaleria() {
+    const cores = ["#3b2f63","#5a2d3a","#274b48","#63452a","#2d3a63","#4b2741"];
+    const nomes = ["Culto de domingo","Batismo nas águas","Congresso 2026","Escola Kids","Noite de louvor","Ação social"];
+    return `${header("galeria")}
+      <div class="s-hero">
+        <div class="kicker">Momentos</div>
+        <h2>Galeria</h2>
+        <p>Fotos dos nossos cultos e eventos.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3">
+          ${nomes.map((n,i)=>`<div class="gal-tile" style="background:linear-gradient(135deg, ${cores[i]}, #0a1628)"><span>📷 ${n}</span></div>`).join("")}
+        </div>
+        <div class="empty" style="margin-top:1.1rem">🖼️ Fotos enviadas pelo painel (<b>Galeria</b>) aparecem aqui — quem quiser só passa o dedo e dá zoom.</div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderLideranca() {
+    const lids = [
+      ["Pr. João Batista","Pastor principal","👨‍💼"],
+      ["Pr. Carlos Mendes","Pastor de homens","👨‍🏫"],
+      ["Prª. Ana Beatriz","Pastora de mulheres","👩‍🏫"],
+      ["Diác. Paulo Souza","Diácono","🧑‍💼"],
+      ["Renata Alves","Líder de louvor","🎶"],
+      ["Marcos Ribeiro","Líder de jovens","🔥"]
+    ];
+    return `${header("lideranca")}
+      <div class="s-hero">
+        <div class="kicker">Quem conduz</div>
+        <h2>Liderança</h2>
+        <p>Conheça os pastores e líderes que servem à nossa comunidade.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3">
+          ${lids.map(l=>`
+            <div class="card" style="text-align:center">
+              <div style="width:64px;height:64px;border-radius:50%;background:var(--gradient-gold-soft);border:1px solid var(--border-hover);display:grid;place-items:center;font-size:1.7rem;margin:0 auto .6rem">${l[2]}</div>
+              <h4>${l[0]}</h4><p>${l[1]}</p>
+            </div>`).join("")}
+        </div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderContato() {
+    return `${header("contato")}
+      <div class="s-hero">
+        <div class="kicker">Fale conosco</div>
+        <h2>Contato</h2>
+        <p>Tire dúvidas, ore conosco ou venha nos visitar.</p>
+      </div>
+      <div class="s-section">
+        <div class="grid c3" style="margin-bottom:1.3rem">
+          <div class="card" style="text-align:center"><h4>💬 WhatsApp</h4><p>(98) 3000-0000</p></div>
+          <div class="card" style="text-align:center"><h4>✉️ E-mail</h4><p>contato@iadmpma.com.br</p></div>
+          <div class="card" style="text-align:center"><h4>📍 Endereço</h4><p>Av. Este 78a — São Luís/MA</p></div>
+        </div>
+        ${S.contatoEnviado ? `
+          <div class="success-box" style="max-width:480px;margin:0 auto">✅ <b>Mensagem enviada!</b><br>Nossa secretaria responderá em breve.</div>` : `
+          <form class="form" id="formContato">
+            <div><label>Seu nome</label><input required placeholder="Como podemos te chamar?" /></div>
+            <div><label>WhatsApp ou e-mail</label><input required placeholder="Para respondermos" /></div>
+            <div><label>Mensagem</label><textarea rows="4" required placeholder="Escreva sua mensagem..."></textarea></div>
+            <button class="btn btn-gold" type="submit">Enviar mensagem →</button>
+          </form>`}
+      </div>
+      ${footer()}`;
+  }
+
+  /* ---------- páginas da congregação ---------- */
+  function renderChurch() {
+    const c = CHURCHES[S.church];
+    const sub = S.churchSub;
+    const subHead = (t, s) => `
+      <div class="s-hero"><div class="kicker">${c.nome}</div><h2>${t}</h2><p>${s}</p></div>`;
+
+    if (sub === "eventos") {
+      return header("eventos") + subHead("Eventos da congregação","Acontecimentos da nossa casa.") + `
+        <div class="s-section"><div class="grid c3">
+          <div class="card"><span class="chip gold">Inscrições abertas</span><h4 style="margin-top:.5rem">Conferência de Jovens</h4><div class="meta">📅 22/11/2026 · 19h</div><p>Vagas limitadas para esta casa.</p></div>
+          <div class="card"><span class="chip gray">Gratuito</span><h4 style="margin-top:.5rem">Culto Especial de Famílias</h4><div class="meta">📅 30/11/2026 · 18h</div></div>
+        </div>
+        <div class="empty" style="margin-top:1rem">➡️ Aqui os eventos são <b>filtrados pela congregação</b>: só aparecem os da ${c.curto}.</div></div>` + footer();
+    }
+    if (sub === "pregacoes") {
+      return header("pregacoes") + subHead("Pregações","Mensagens desta congregação.") + `
+        <div class="s-section"><div class="grid c3">
+          <div class="card"><h4>Deus é fiel</h4><div class="meta">🎤 Pastor local · 05/10/2026</div><button class="btn btn-line btn-sm">▶ Assistir</button></div>
+          <div class="card"><h4>Caminhando na promessa</h4><div class="meta">🎤 Pastor local · 28/09/2026</div><button class="btn btn-line btn-sm">▶ Assistir</button></div>
+        </div></div>` + footer();
+    }
+    if (sub === "lideranca") {
+      return header("lideranca") + subHead("Liderança","Quem serve nesta congregação.") + `
+        <div class="s-section"><div class="grid c3">
+          <div class="card" style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:var(--gradient-gold-soft);border:1px solid var(--border-hover);display:grid;place-items:center;font-size:1.7rem;margin:0 auto .6rem">👨‍💼</div><h4>Pr. local</h4><p>Pastor responsável</p></div>
+          <div class="card" style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:var(--gradient-gold-soft);border:1px solid var(--border-hover);display:grid;place-items:center;font-size:1.7rem;margin:0 auto .6rem">🎶</div><h4>Líder de louvor</h4><p>Ministério de adoração</p></div>
+        </div></div>` + footer();
+    }
+    if (sub === "galeria") {
+      return header("galeria") + subHead("Galeria","Momentos desta casa.") + `
+        <div class="s-section"><div class="grid c3">
+          ${["Culto de domingo","Ação social","Noite de louvor"].map((n,i)=>`<div class="gal-tile" style="background:linear-gradient(135deg, ${["#26443a","#4a3b26","#3b2f63"][i]}, ${c.cor}55)"><span>📷 ${n}</span></div>`).join("")}
+        </div></div>` + footer();
+    }
+    if (sub === "contato") {
+      return header("contato") + subHead("Contato","Fale com a ${c.curto}.") + `
+        <div class="s-section"><div class="grid c3">
+          <div class="card" style="text-align:center"><h4>💬 WhatsApp</h4><p>(98) 3000-0000</p></div>
+          <div class="card" style="text-align:center"><h4>📍 Endereço</h4><p>${c.sub}</p></div>
+          <div class="card" style="text-align:center"><h4>✉️ E-mail</h4><p>contato@iadmpma.com.br</p></div>
+        </div></div>` + footer();
+    }
+
+    /* home da congregação — tema próprio */
+    return `${header("home")}
+      <div class="s-hero" style="background:radial-gradient(ellipse at 25% 15%, ${c.cor}33, transparent 55%), radial-gradient(ellipse at 80% 80%, ${c.cor}22, transparent 50%), linear-gradient(180deg,#0b1830,#070e1a)">
+        <div class="kicker" style="color:${c.cor}">Congregação própria · cor própria</div>
+        <h2>${c.nome}</h2>
+        <p>${c.sub}. Este site tem identidade visual e conteúdo exclusivos desta congregação.</p>
+        <div class="s-cta">
+          <button class="btn btn-gold" data-church-nav="eventos">📅 Eventos</button>
+          <button class="btn btn-line" data-church-nav="contato">✉️ Contato</button>
+        </div>
+      </div>
+      <div class="s-section alt">
+        ${sectionTitle("Programação", "Cultos desta casa")}
+        <div class="grid c4">
+          <div class="pillar"><span class="ico">🌅</span><h4>Domingo</h4><p>09h · 18h30</p></div>
+          <div class="pillar"><span class="ico">📖</span><h4>Quarta</h4><p>19h — Culto de ensino</p></div>
+          <div class="pillar"><span class="ico">🔥</span><h4>Sexta</h4><p>19h — Jejum e oração</p></div>
+          <div class="pillar"><span class="ico">⛪</span><h4>Domingo</h4><p>Escola aos 10h</p></div>
+        </div>
+      </div>
+      <div class="s-section">
+        ${sectionTitle("Últimas mensagens", "Pregações desta congregação")}
+        <div class="grid c3">
+          <div class="card"><h4>Deus é fiel</h4><div class="meta">🎤 Pastor local</div><button class="btn btn-line btn-sm" data-church-nav="pregacoes">▶ Ver todas</button></div>
+          <div class="card"><h4>Caminhando na promessa</h4><div class="meta">🎤 Pastor local</div></div>
+        </div>
+      </div>
+      ${footer()}`;
+  }
+
+  function renderSite() {
+    const sim = $("#sim");
+    let html = "";
+    if (S.page === "church-home" || S.page === "church-sub") html = renderChurch();
+    else {
+      const r = {
+        home: renderHome, sobre: renderSobre, eventos: renderEventos,
+        "evento-demo": renderEventoDemo, pregacoes: renderPregacoes,
+        "pregacao-demo": renderPregacaoDemo, galeria: renderGaleria,
+        lideranca: renderLideranca, contato: renderContato
+      }[S.page] || renderHome;
+      html = r();
+    }
+    sim.innerHTML = html;
+    $("#urlText").textContent = pageUrl();
+    $("#btnBack").disabled = !S.hist.length;
+    $("#btnFwd").disabled = !S.fwd.length;
+    bindSim();
+    renderRail();
+  }
+
+  function bindSim() {
+    const sim = $("#sim");
+    $$("#sim [data-nav]").forEach(b => b.addEventListener("click", e => {
+      e.preventDefault();
+      const t = b.getAttribute("data-nav");
+      if (t.startsWith("church:")) {
+        const sub = t.split(":")[1];
+        if (S.church) {
+          S.hist.push({ page: S.page, church: S.church, churchSub: S.churchSub });
+          S.fwd = [];
+          if (sub === "home") { S.page = "church-home"; S.churchSub = null; }
+          else { S.page = "church-sub"; S.churchSub = sub; }
+          renderSite();
+          $("#sim").scrollTop = 0;
+        }
+      } else nav(t);
+    }));
+    $$("#sim [data-church]").forEach(b => b.addEventListener("click", () => {
+      nav("church-home", { church: b.getAttribute("data-church"), churchSub: null });
+    }));
+    $$("#sim [data-church-nav]").forEach(b => b.addEventListener("click", () => {
+      const sub = b.getAttribute("data-church-nav");
+      S.hist.push({ page: S.page, church: S.church, churchSub: S.churchSub });
+      S.fwd = [];
+      S.page = "church-sub"; S.churchSub = sub;
+      renderSite(); sim.scrollTop = 0;
+    }));
+    const f1 = $("#formInscricao", sim);
+    if (f1) f1.addEventListener("submit", e => { e.preventDefault(); S.inscrito = true; renderSite(); toast("Inscrição realizada com sucesso!"); });
+    const f2 = $("#formContato", sim);
+    if (f2) f2.addEventListener("submit", e => { e.preventDefault(); S.contatoEnviado = true; renderSite(); toast("Mensagem enviada!"); });
+    $$("[data-copy-demo]", sim).forEach(b => b.addEventListener("click", () => copyText(pageUrl(), null)));
+    const bg = $("#burgerBtn", sim);
+    if (bg) bg.addEventListener("click", () => $("#sNav", sim).classList.toggle("open"));
+  }
+
+  /* ================== RAIL DE AJUDA ================== */
+  function railCard(title, icon, body) {
+    return `<div class="rail-card"><h3>${icon} ${title}</h3>${body}</div>`;
+  }
+
+  const SITE_HELP = {
+    home: ["O que você está vendo", "🏠",
+      `<p>Esta é a <b>home do portal</b> — a primeira impressão do visitante.</p>
+       <div class="step-hl">🔍 Repare na barra de endereço acima: <b>ela É o link</b>. Clique em <b>📋 Copiar</b> e cole no WhatsApp para alguém abrir esta mesma página.</div>`],
+    sobre: ["Página institucional", "📖",
+      `<p>História e FAQ da igreja. Editável pelo painel em <b>Configurações → Site</b>.</p>`],
+    eventos: ["Lista de eventos", "📅",
+      `<p>Só eventos marcados como <b>“Publicar no site”</b> no painel aparecem aqui.</p>
+       <div class="step-hl">Clique em <b>Ver ficha e inscrever</b> para ver como o visitante se cadastra.</div>`],
+    "evento-demo": ["Ficha + inscrição", "📝",
+      `<p>Este é o link <b>mais compartilhado</b> da igreja: leva direto ao formulário.</p>
+       <div class="step-hl">Preencha o formulário para ver o <b>QR Code de confirmação</b> que o inscrito recebe.</div>
+       <p style="margin-top:.5rem">🔗 No sistema real, cada evento tem um link único: <code>${BASE}/eventos/&lt;id-do-evento&gt;</code></p>`],
+    pregacoes: ["Pregações publicadas", "🎙️",
+      `<p>Mensagens cadastradas em <b>Comunicação → Pregações</b> no painel.</p>`],
+    "pregacao-demo": ["Detalhe da pregação", "▶️",
+      `<p>Link fixo para compartilhar uma mensagem específica.</p>
+       <div class="step-hl">Use o botão <b>🔗 Copiar link</b> para compartilhar só esta pregação.</div>`],
+    galeria: ["Galeria de fotos", "🖼️",
+      `<p>As fotos enviadas em <b>Galeria</b> no painel aparecem aqui automaticamente.</p>`],
+    lideranca: ["Liderança", "⚖️",
+      `<p>Cadastrada em <b>Pessoas → Liderança</b>. Mostra foto, nome e cargo.</p>`],
+    contato: ["Formulário de contato", "✉️",
+      `<p>Mensagens chegam na secretaria sem o visitante precisar de conta.</p>
+       <div class="step-hl">Teste: preencha e clique em <b>Enviar</b>.</div>`],
+    "church-home": ["Site da congregação", "⛪",
+      `<p>Repare na <b>cor diferente</b> e no endereço <code>/igreja/...</code> — cada congregação tem site próprio com identidade própria.</p>
+       <div class="step-hl">Navegue pelas abas dele (Eventos, Pregações...) e copie o link igual.</div>`],
+    "church-sub": ["Subpágina da congregação", "⛪",
+      `<p>Conteúdo <b>filtrado só desta congregação</b> — publicado pelo líder da casa no mesmo painel.</p>`]
+  };
+
+  function renderRail() {
+    const rail = $("#rail");
+    if (S.mode === "site") {
+      const h = SITE_HELP[S.page] || SITE_HELP.home;
+      rail.innerHTML =
+        railCard(h[0], h[1], h[2]) +
+        railCard("Como abrir de verdade", "🌐",
+          `<div class="url-row" style="margin-bottom:.6rem"><code>${pageUrl()}</code></div>
+           <button class="copy-btn" id="railCopy" style="width:100%">📋 Copiar este link</button>
+           <p style="margin-top:.6rem;font-size:.76rem">Abra num navegador real para ver o site ao vivo.</p>`) +
+        railCard("Navegue pelo exemplo", "🎮",
+          `<ul>
+            <li>Use o menu dentro da página fake</li>
+            <li>← → na barra do navegador falsa</li>
+            <li>Na home, clique em <b>Visitar site</b> de uma congregação</li>
+           </ul>`);
+      const rc = $("#railCopy");
+      if (rc) rc.addEventListener("click", () => copyText(pageUrl(), rc));
+    } else if (S.mode === "links") {
+      rail.innerHTML =
+        railCard("Resumo do passo a passo", "✋",
+          `<ol>
+            <li>Escolha o cartão de link</li>
+            <li>Clique em <b>Copiar</b></li>
+            <li>Cole no WhatsApp/Instagram</li>
+           </ol>
+           <div class="step-hl">Link quebrado? Confira se digitou tudo minúsculo, sem espaço no fim.</div>`) +
+        railCard("Endereço raiz", "🌐",
+          `<div class="url-row"><code>${BASE}</code></div>
+           <p style="margin-top:.5rem">Todo link do sistema começa assim.</p>`) +
+        railCard("Prefere ver funcionando?", "🎮",
+          `<p>Volte na aba <b>🌐 Site público</b> e navege — a barra de endereço mostra o link de cada página.</p>`);
+    } else if (S.mode === "admin") {
+      rail.innerHTML = adminRail();
+      const rc = $("#railCopy");
+      if (rc) rc.addEventListener("click", () => copyText(rc.dataset.url, rc));
+      const goLinks = $("#railGoLinks");
+      if (goLinks) goLinks.addEventListener("click", e => { e.preventDefault(); setMode("links"); });
+    } else {
+      rail.innerHTML =
+        railCard("Leu e não entendeu?", "🧑‍🏫",
+          `<p>É só seguir o diagrama da esquerda, da esquerda para a direita:</p>
+           <div class="step-hl"><b>Painel → Banco → Site</b>. Quem publica entra pelo painel; quem lê entra pelo site.</div>`) +
+        railCard("Próximo passo", "🚀",
+          `<ol>
+            <li>Pratique na aba <b>🌐 Site público</b></li>
+            <li>Copie links na aba <b>🔗 Gerar links</b></li>
+            <li>Experimente o painel na aba <b>🛠️ Painel</b></li>
+           </ol>`);
+    }
+  }
+
+  /* ================== LINKS ================== */
+  const LINKS = [
+    { ico: "🏠", t: "Site principal (portal)", d: "Home geral com todos os conteúdos e a lista das congregações.", url: BASE + "/" },
+    { ico: "🔐", t: "Painel administrativo", d: "Onde os líderes entram com e-mail e senha para publicar.", url: BASE + "/admin/login" },
+    ...Object.keys(CHURCHES).map(slug => ({
+      ico: "⛪", t: "Site — " + CHURCHES[slug].nome,
+      d: "Site exclusivo desta congregação, com cores próprias.",
+      url: BASE + "/igreja/" + slug
+    })),
+    { ico: "📅", t: "Eventos (lista pública)", d: "Todos os eventos publicados, com botão de inscrição.", url: BASE + "/eventos" },
+    { ico: "📝", t: "Link de um evento", d: "Formato do link de inscrição. O trecho <id> aparece sozinho quando você cria o evento no painel.", url: BASE + "/eventos/<id-do-evento>", generic: true },
+    { ico: "🎙️", t: "Pregações (lista)", d: "Mensagens publicadas no painel de Comunicação.", url: BASE + "/pregacoes" },
+    { ico: "🖼️", t: "Galeria de fotos", d: "Fotos dos cultos e eventos.", url: BASE + "/galeria" },
+    { ico: "⚖️", t: "Liderança", d: "Pastores e líderes.", url: BASE + "/lideranca" },
+    { ico: "✉️", t: "Contato", d: "Formulário e canais de atendimento.", url: BASE + "/contato" }
+  ];
+
+  function renderLinks() {
+    const g = $("#linkGrid");
+    g.innerHTML = LINKS.map((l, i) => `
+      <div class="link-card" id="lc-${i}">
+        <div class="lc-head">
+          <div class="lc-ico">${l.ico}</div>
+          <div><h4>${l.t}</h4><div class="lc-desc">${l.d}</div></div>
+        </div>
+        <div class="url-row">
+          <code>${l.url}</code>
+          <button class="copy-btn" data-url="${l.url.replace(/"/g, "&quot;")}" ${l.generic ? 'title="Formato — substitua pelo id real"' : ""}>📋 Copiar</button>
+        </div>
+      </div>`).join("");
+    $$("#linkGrid .copy-btn").forEach(b =>
+      b.addEventListener("click", () => copyText(b.dataset.url, b)));
+  }
+
+  /* ================== ADMIN ================== */
+  const ADMIN_NAV = [
+    ["grp", "Visão"], ["item", "📊", "Painel", "dash"], ["item", "📈", "Centro de Gestão", "gestao"], ["rel", "📑", "Relatórios"],
+    ["grp", "Pessoas"], ["item", "👥", "Membros", "membros"], ["item", "⚖️", "Liderança", "lideranca"], ["item", "🔐", "Usuários", "usuarios"],
+    ["grp", "Operação"], ["item", "📅", "Eventos", "eventos"], ["item", "🕯️", "Liturgia", "liturgia"], ["item", "💰", "Financeiro", "financeiro"],
+    ["item", "📣", "Avisos", "avisos"], ["item", "🖼️", "Galeria", "galeria"], ["item", "⛪", "Congregações", "orgs"],
+    ["grp", "Comunicação"], ["item", "🎙️", "Pregações", "pregacoes"], ["item", "📢", "Canais", "canais"], ["item", "📖", "Versículos", "versiculos"],
+    ["grp", "Configurações"], ["item", "⚙️", "Geral", "config"], ["item", "🎨", "Aparência", "aparencia"], ["item", "🏠", "Site / Home", "sitecfg"]
+  ];
+
+  function adminRail() {
+    const a = S.admin;
+    if (a.view === "login") {
+      return railCard("Entrando no painel", "🔐",
+        `<ol>
+           <li>Digite e-mail e senha</li>
+           <li>Clique em <b>Entrar</b> (esta demo não pede senha real)</li>
+           <li>Você cai no Painel (dashboard)</li>
+         </ol>
+         <div class="step-hl">No sistema real, cada usuário recebe login próprio e <b>só vê o que seu perfil permite</b>.</div>`) +
+        railCard("Esqueceu a senha?", "🤔",
+          `<p>Peça a um SUPER_ADMIN redefinir em <b>Usuários → Editar</b>.</p>`);
+    }
+    if (a.wizard > 0) {
+      return railCard("Criando um evento", "📅",
+        `<ol>
+           <li>Preencha <b>título, data e local</b></li>
+           <li>Marque <b>“Publicar no site”</b> (o mais importante!)</li>
+           <li>Salve → o link de inscrição é gerado</li>
+         </ol>
+         <div class="step-hl">Sem a marcação do passo 2, o evento fica <b>só no painel</b> — o público não vê.</div>`) +
+        railCard("Depois de publicar", "🔗",
+        `<p>Copie o link e mande no grupo. <a href="#" id="railGoLinks">Ver os links →</a></p>`);
+    }
+    return railCard("Você está no painel", "🛠️",
+      `<p>Menu à esquerda = todos os módulos. Clique em <b>📅 Eventos</b> para praticar o fluxo completo de publicação.</p>
+       <div class="step-hl">Fluxo: <b>Cadastrar → Marcar “publicar no site” → Salvar → Copiar link</b>.</div>`) +
+      railCard("Segurança em 3 pontos", "🔒",
+      `<ul>
+         <li>Senha criptografada (ninguém vê)</li>
+         <li>Cargo define o que você pode fazer</li>
+         <li>Toda ação sensível fica na auditoria</li>
+       </ul>`) +
+      railCard("Quer ver o resultado?", "🌐",
+      `<p>O que você publica aqui aparece no site público na hora.</p>
+       <div class="url-row" style="margin-top:.5rem"><code>${BASE}/eventos</code></div>`);
+  }
+
+  function renderAdmin() {
+    const shell = $("#adminShell");
+    const a = S.admin;
+
+    if (a.view === "login") {
+      shell.innerHTML = `
+        <div class="admin-top"><span class="tag">Painel</span><div class="who">iadmp-ma.vercel.app/admin/login</div></div>
+        <div class="login-wrap">
+          <div class="login-side">
+            <div style="font-size:2rem">⛪</div>
+            <h2>Sistema IADMPMA</h2>
+            <p>Gestão da igreja em um lugar só: membros, eventos, liturgia, comunicação, financeiro e o site público.</p>
+            <div class="flow-steps" style="margin-top:.6rem">
+              <div class="flow-step"><div class="n">1</div><p>Entre com <b>seu e-mail e senha</b></p></div>
+              <div class="flow-step"><div class="n">2</div><p>Publique eventos, avisos e fotos</p></div>
+              <div class="flow-step"><div class="n">3</div><p>Compartilhe os <b>links</b> com o público</p></div>
+            </div>
+          </div>
+          <form class="login-form" id="formLogin">
+            <h3>Entrar</h3>
+            <p class="hint">Demo interativa — clique em Entrar para explorar.</p>
+            <div class="form" style="max-width:none">
+              <div><label>E-mail</label><input type="email" value="lider@iadmpma.com.br" required /></div>
+              <div><label>Senha</label><input type="password" value="demonstracao" required /></div>
+              <button class="btn btn-gold" type="submit">Entrar no painel →</button>
+            </div>
+            <p class="hint" style="text-align:center">🔒 No sistema real, a senha é verificada com criptografia e o acesso inativo é bloqueado.</p>
+          </form>
+        </div>`;
+      $("#formLogin").addEventListener("submit", e => {
+        e.preventDefault(); a.view = "dash"; renderAdmin(); renderRail(); toast("Bem-vindo ao painel!");
+      });
+      return;
+    }
+
+    const side = ADMIN_NAV.map(n => {
+      if (n[0] === "grp") return `<div class="grp">${n[1]}</div>`;
+      const on = a.view === n[3] || (a.view === "wizard" && n[3] === "eventos") ? "on" : "";
+      return `<button class="${on}" data-admin="${n[3]}">${n[1]} <span class="lbl">${n[2]}</span></button>`;
+    }).join("");
+
+    let main = "";
+    if (a.view === "dash") {
+      main = `
+        <h2>Dashboard</h2><div class="ah">Visão geral da congregação selecionada</div>
+        <div class="stat-grid">
+          <div class="stat"><b>342</b><span>Membros</span></div>
+          <div class="stat"><b>6</b><span>Eventos ativos</span></div>
+          <div class="stat"><b>18</b><span>Pregações</span></div>
+          <div class="stat"><b>5</b><span>Avisos no site</span></div>
+        </div>
+        <div class="card">
+          <h4>⚡ Acesso rápido</h4>
+          <p style="margin:.4rem 0 .8rem">Comece por aqui — é o fluxo que mais se usa:</p>
+          <button class="btn btn-gold btn-sm" data-admin="eventos">📅 Ir para Eventos</button>
+          <button class="btn btn-line btn-sm" data-admin="avisos" style="margin-left:.5rem">📣 Publicar aviso</button>
+        </div>`;
+    } else if (a.view === "eventos") {
+      main = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+          <div><h2>Eventos</h2><div class="ah">Gerencie e publique eventos no site</div></div>
+          <button class="btn btn-gold btn-sm" data-admin="wizard">+ Novo evento</button>
+        </div>
+        <div class="card" style="padding:0;overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Evento</th><th>Data</th><th>Status</th><th>No site?</th><th>Ação</th></tr></thead>
+            <tbody>
+              <tr><td>Congresso de Jovens</td><td>15/11/2026</td><td><span class="chip green">Publicado</span></td><td>✅ Sim</td><td><button class="act" data-open-event>Ver link ↗</button></td></tr>
+              <tr><td>Noite de Louvor</td><td>06/12/2026</td><td><span class="chip green">Publicado</span></td><td>✅ Sim</td><td><button class="act" data-open-event>Ver link ↗</button></td></tr>
+              <tr><td>Retiro de Casais</td><td>20/12/2026</td><td><span class="chip gray">Rascunho</span></td><td>❌ Não</td><td><button class="act" data-admin="wizard">Editar ✎</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty" style="margin-top:1rem">💡 “No site? = <b>Publicar no site</b> marcado. Rascunho <b>não aparece</b> para o público.</div>`;
+    } else if (a.view === "wizard") {
+      const w = a.wizard;
+      const dots = `<div class="wizard-dots"><i class="${w>=1?'on':''}"></i><i class="${w>=2?'on':''}"></i><i class="${w>=3?'on':''}"></i></div>`;
+      if (w === 1) {
+        main = `
+          <h2>Novo evento</h2><div class="ah">Passo 1 de 3 — Dados principais</div>${dots}
+          <div class="card">
+            <div class="form" style="max-width:640px">
+              <div><label>Título do evento</label><input id="wTitulo" placeholder="Ex.: Congresso de Jovens 2026" value="Vigília de Natal" /></div>
+              <div class="row">
+                <div><label>Data</label><input type="date" value="2026-12-24" /></div>
+                <div><label>Horário</label><input type="time" value="19:00" /></div>
+              </div>
+              <div><label>Local</label><input value="Templo Sede — Av. Este" /></div>
+              <div><label>Descrição</label><textarea rows="3" placeholder="Conte do que se trata...">Noite de gratidão e adoração com toda a família.</textarea></div>
+              <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+                <button class="btn btn-gold btn-sm" data-w="2">Avançar →</button>
+                <button class="btn btn-line btn-sm" data-admin="eventos">Cancelar</button>
+              </div>
+            </div>
+          </div>`;
+      } else if (w === 2) {
+        main = `
+          <h2>Novo evento</h2><div class="ah">Passo 2 de 3 — Inscrições</div>${dots}
+          <div class="card">
+            <div class="form" style="max-width:640px">
+              <div class="check-row">
+                <input type="checkbox" checked id="wInsc" />
+                <div><div class="cr-t">Aceitar inscrições pelo site</div><div class="cr-d">Cria o formulário público e o QR Code de confirmação.</div></div>
+              </div>
+              <div class="row">
+                <div><label>Limite de vagas</label><input type="number" value="150" /></div>
+                <div><label>Inscrições até</label><input type="date" value="2026-12-23" /></div>
+              </div>
+              <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+                <button class="btn btn-gold btn-sm" data-w="3">Avançar →</button>
+                <button class="btn btn-line btn-sm" data-w="1">← Voltar</button>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        main = `
+          <h2>Novo evento</h2><div class="ah">Passo 3 de 3 — Publicar</div>${dots}
+          <div class="card">
+            <div class="form" style="max-width:640px">
+              <div class="check-row pulse">
+                <input type="checkbox" checked id="wPub" />
+                <div><div class="cr-t">☑ Publicar no site (obrigatório para o público ver!)</div><div class="cr-d">Marca esta opção = o evento aparece na home e na lista de eventos imediatamente.</div></div>
+              </div>
+              <div class="form" style="max-width:none;flex-direction:row;gap:.6rem;flex-wrap:wrap">
+                <button class="btn btn-gold btn-sm" data-w="save">💾 Salvar e publicar</button>
+                <button class="btn btn-line btn-sm" data-w="2">← Voltar</button>
+              </div>
+            </div>
+          </div>`;
+      }
+    } else if (a.view === "published") {
+      main = `
+        <h2>🎉 Evento publicado!</h2><div class="ah">Pronto — agora é só compartilhar o link</div>
+        <div class="success-box" style="text-align:left;max-width:640px">
+          ✅ <b>Vigília de Natal</b> foi publicado e já está visível para todo mundo na página pública.
+        </div>
+        <div class="result-link" style="max-width:640px">
+          <div class="rl-t">🔗 Link de inscrição gerado:</div>
+          <div class="url-row">
+            <code>${BASE}/eventos/vigilia-natal-2026</code>
+            <button class="copy-btn" data-copy-admin="${BASE}/eventos/vigilia-natal-2026">📋 Copiar</button>
+          </div>
+          <div style="display:flex;gap:.6rem;margin-top:.8rem;flex-wrap:wrap">
+            <button class="btn btn-line btn-sm" data-see-site>🌐 Ver como o público vê</button>
+            <button class="btn btn-gold btn-sm" data-admin="eventos">Voltar à lista</button>
+          </div>
+        </div>
+        <div class="flow-steps" style="max-width:640px;margin-top:1rem">
+          <div class="flow-step"><div class="n">✓</div><p><b>Próximo:</b> cole o link no grupo do WhatsApp e no Instagram da igreja.</p></div>
+          <div class="flow-step"><div class="n">✓</div><p><b>Inscritos:</b> aparecem em Eventos → “Ver inscrições”, com QR Code para conferir na entrada.</p></div>
+        </div>`;
+    } else {
+      const titulos = {
+        gestao: ["Centro de Gestão", "Indicadores e auditoria das ações"],
+        rel: ["Relatórios", "Exportação de dados para a diretoria"],
+        membros: ["Membros", "Cadastro, batismos e situação"],
+        lideranca: ["Liderança", "Líderes, ministérios e indicadores de desempenho"],
+        usuarios: ["Usuários", "Logins, perfis e permissões (SUPER_ADMIN)"],
+        liturgia: ["Liturgia", "Programações, músicas, modelos e modo culto"],
+        financeiro: ["Financeiro", "Dízimos, ofertas e categorias"],
+        avisos: ["Avisos", "Comunicados que aparecem na home"],
+        galeria: ["Galeria", "Fotos de cultos e eventos"],
+        orgs: ["Congregações", "Cada igreja com slug, tema e site próprio"],
+        pregacoes: ["Pregações", "Mensagens com link de ouro/YouTube"],
+        canais: ["Canais oficiais", "WhatsApp, Instagram, YouTube do ministério"],
+        versiculos: ["Versículos", "Palavra do dia do site"],
+        config: ["Configurações gerais", "Identidade, contato e organização"],
+        aparencia: ["Aparência", "Paletas de cor e tema claro/escuro"],
+        sitecfg: ["Site / Home", "Seções, banners e rodapé do site público"]
+      };
+      const t = titulos[a.view] || ["Módulo", ""];
+      main = `
+        <h2>${t[0]}</h2><div class="ah">${t[1]}</div>
+        <div class="card">
+          <div class="empty" style="border-style:solid;background:transparent">
+            🧩 <b>Módulo ${t[0]}</b> — nesta demonstração ele está representado por este painel.<br/>
+            No sistema real você veria aqui a lista completa com botões <b>Novo / Editar / Excluir</b>, tudo protegido por perfil de acesso.
+          </div>
+          <div style="margin-top:1rem"><button class="btn btn-gold btn-sm" data-admin="eventos">Ir para o fluxo de Eventos (exemplo completo)</button></div>
+        </div>`;
+    }
+
+    shell.innerHTML = `
+      <div class="admin-top">
+        <span class="tag">Painel</span>
+        <span style="font-size:.75rem;color:var(--text-muted)">⛪ IADMP - Sede</span>
+        <div class="who"><span>🧑‍💼 Líder Demo</span><button class="btn btn-line btn-sm" data-logout style="padding:.3rem .7rem;font-size:.65rem">Sair</button></div>
+      </div>
+      <div class="admin-body">
+        <nav class="admin-side">${side}</nav>
+        <div class="admin-main">${main}</div>
+      </div>`;
+
+    $$("[data-admin]", shell).forEach(b => b.addEventListener("click", () => {
+      const v = b.getAttribute("data-admin");
+      S.admin.view = v;
+      S.admin.wizard = v === "wizard" ? (S.admin.wizard || 1) : 0;
+      renderAdmin(); renderRail();
+      $(".admin-main", shell)?.scrollTo?.(0, 0);
+    }));
+    $$("[data-w]", shell).forEach(b => b.addEventListener("click", () => {
+      const v = b.getAttribute("data-w");
+      if (v === "save") { S.admin.view = "published"; S.admin.wizard = 0; toast("Evento publicado no site!"); }
+      else S.admin.wizard = parseInt(v, 10);
+      renderAdmin(); renderRail();
+    }));
+    $$("[data-copy-admin]", shell).forEach(b => b.addEventListener("click", () => copyText(b.getAttribute("data-copy-admin"), b)));
+    $$("[data-open-event]", shell).forEach(b => b.addEventListener("click", () => setMode("links", "lc-6")));
+    const ss = $("[data-see-site]", shell);
+    if (ss) ss.addEventListener("click", () => { setMode("site"); nav("evento-demo"); });
+    const lo = $("[data-logout]", shell);
+    if (lo) lo.addEventListener("click", () => { S.admin.view = "login"; S.admin.wizard = 0; renderAdmin(); renderRail(); toast("Sessão encerrada."); });
+  }
+
+  /* ================== MODOS ================== */
+  function setMode(mode, highlight) {
+    S.mode = mode;
+    $$(".mode-btn").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+    $$(".mode-panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + mode));
+    if (mode === "links") renderLinks();
+    if (mode === "admin") renderAdmin();
+    renderRail();
+    if (highlight) {
+      const el = document.getElementById(highlight);
+      if (el) { el.classList.add("hl"); el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el.classList.remove("hl"), 3200); }
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ================== EVENTOS GLOBAIS ================== */
+  $$(".mode-btn").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $$("[data-goto-mode]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); setMode(a.dataset.gotoMode); }));
+  $("#btnBack").addEventListener("click", () => goHist(S.hist, S.fwd));
+  $("#btnFwd").addEventListener("click", () => goHist(S.fwd, S.hist));
+    $("#btnHome").addEventListener("click", () => nav("home", { church: null, churchSub: null }));
+  $("#btnCopyUrl").addEventListener("click", () => copyText(pageUrl(), $("#btnCopyUrl")));
+  $("#urlbar").addEventListener("click", e => { if (e.target === $("#urlText") || e.target.classList.contains("lock")) copyText(pageUrl()); });
+
+  /* ================== INÍCIO ================== */
+  renderSite();
+  renderLinks();
+  renderAdmin();
+  renderRail();
+})();
+</script>
+</body>
+</html>
