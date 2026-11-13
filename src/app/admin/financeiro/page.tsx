@@ -82,8 +82,10 @@ export default function FinanceiroPage() {
     fornecedor: '',
     categoriaFinanceiraId: '',
     observacoes: '',
+    eventoId: '',
   });
   const [cats, setCats] = useState<{ id: string; nome: string; genero: string; ativo?: boolean }[]>([]);
+  const [eventos, setEventos] = useState<{ id: string; nome: string }[]>([]);
   const [rel, setRel] = useState<RelatorioFinanceiro | null>(null);
 
   const fetchLancamentos = useCallback(() => {
@@ -102,6 +104,7 @@ export default function FinanceiroPage() {
       .catch(() => setRel(null));
   }, []);
   useEffect(() => { fetch('/api/financeiro/categorias').then(r => r.json()).then(d => setCats(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/eventos').then(r => r.json()).then(d => setEventos(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
 
   const entradas = lancamentos.filter((l) => l.generoMovimentacao === 'ENTRADA').reduce((s, l) => s + (typeof l.valor === 'string' ? parseFloat(l.valor) : l.valor), 0);
   const saidas = lancamentos.filter((l) => l.generoMovimentacao === 'SAIDA').reduce((s, l) => s + (typeof l.valor === 'string' ? parseFloat(l.valor) : l.valor), 0);
@@ -109,7 +112,7 @@ export default function FinanceiroPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', descricao: '', valor: '', tipo: 'ENTRADA', categoria: 'DIZIMO', data: '', responsavel: '', fornecedor: '', observacoes: '', categoriaFinanceiraId: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', descricao: '', valor: '', tipo: 'ENTRADA', categoria: 'DIZIMO', data: '', responsavel: '', fornecedor: '', observacoes: '', categoriaFinanceiraId: '', eventoId: '' });
     setModalOpen(true);
   };
 
@@ -126,6 +129,7 @@ export default function FinanceiroPage() {
       fornecedor: l.fornecedor || '',
       observacoes: l.observacoes || '',
       categoriaFinanceiraId: (l as { categoriaFinanceiraId?: string }).categoriaFinanceiraId || '',
+      eventoId: (l as unknown as { eventoId?: string }).eventoId || '',
     });
     setModalOpen(true);
   };
@@ -133,6 +137,10 @@ export default function FinanceiroPage() {
   const salvar = async () => {
     if (!form.descricao.trim() || !form.valor) {
       toast('Preencha descrição e valor.', 'warn');
+      return;
+    }
+    if (form.categoria === 'INSCRICAO' && !editando && !form.eventoId) {
+      toast('Lançamentos de inscrição exigem o evento vinculado.', 'warn');
       return;
     }
     const payload = {
@@ -145,6 +153,7 @@ export default function FinanceiroPage() {
       fornecedor: form.fornecedor || undefined,
       observacoes: form.observacoes || undefined,
       categoriaFinanceiraId: form.categoriaFinanceiraId || undefined,
+      eventoId: form.eventoId || undefined,
     };
 
     const res = await fetch(editando ? `/api/financeiro/${editando.id}` : '/api/financeiro', {
@@ -196,6 +205,15 @@ export default function FinanceiroPage() {
       ],
     },
     { name: 'categoria', label: 'Categoria', type: 'select', value: form.categoria, options: CATEGORIAS },
+    ...((form.categoria === 'INSCRICAO' && !editando) ? [{
+      name: 'eventoId',
+      label: 'Evento (recebimentos por inscrição)',
+      type: 'select' as const,
+      value: form.eventoId,
+      required: true,
+      options: [{ value: '', label: 'Selecione o evento...' }, ...eventos.map((e) => ({ value: e.id, label: e.nome }))],
+      full: true,
+    }] : []),
     { name: 'categoriaFinanceiraId', label: 'Categoria detalhada', type: 'select', value: form.categoriaFinanceiraId, options: [{ value: '', label: 'Nenhuma' }, ...cats.filter(c => c.ativo !== false).map(c => ({ value: c.id, label: c.nome }))], full: true },
     { name: 'data', label: 'Data', type: 'date', value: form.data },
     { name: 'responsavel', label: 'Responsável', value: form.responsavel },

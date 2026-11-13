@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
+import { registrarPagamento, PagamentoError } from '@/lib/pagamentos';
 import {
   assertOrgAccess,
   ORG_FORBIDDEN,
@@ -40,16 +41,21 @@ export async function PATCH(
       data.dataCheckIn = body.checkIn ? new Date() : null;
     }
 
-    // Confirmação de pagamento via PIX: marca pagamento como PAGO e inscrição CONFIRMADA
+    // Confirmação de pagamento via PIX: quita o pagamento pendente pelo fluxo
+    // central (registrarPagamento), que cria o lançamento ENTRADA no livro-razão.
+    // Idempotente: segunda confirmação não cria lançamento nem soma valorPago.
     if (body.confirmarPagamento) {
       const pendente = existing.pagamentos.find((p) => p.status !== 'PAGO' && p.status !== 'ESTORNADO');
       if (pendente) {
-        await prisma.pagamento.update({
-          where: { id: pendente.id },
-          data: { status: 'PAGO', dataPagamento: new Date() },
+        await registrarPagamento({
+          inscricaoId: existing.id,
+          pagamentoExistenteId: pendente.id,
+          createdById: user.id,
+          organizacaoId: existing.organizacaoId,
+          congregacaoId: existing.congregacaoId,
+          dataPagamento: new Date(),
         });
       }
-      data.valorPago = existing.valorPrevisto ?? existing.valorPago;
       data.status = 'CONFIRMADA';
     }
 
@@ -74,10 +80,13 @@ export async function PATCH(
     });
 
     return NextResponse.json(inscricao);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error: unknown) {
+    if (error instanceof Error && error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (error instanceof Error && error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (error instanceof PagamentoError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof Error && error.message === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao atualizar inscrição' }, { status: 500 });
   }
 }

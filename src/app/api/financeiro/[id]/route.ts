@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { parseDataDateOnly } from '@/lib/datas';
+import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -61,6 +62,7 @@ export async function PUT(
     if (body.observacoes !== undefined) data.observacoes = body.observacoes || null;
     if (body.categoriaFinanceiraId !== undefined) data.categoriaFinanceiraId = body.categoriaFinanceiraId || null;
     if (body.data !== undefined) data.quando = body.data ? parseDataDateOnly(body.data) : new Date();
+    if (body.eventoId !== undefined) data.eventoId = body.eventoId === '' ? null : body.eventoId;
     if (body.congregacaoId !== undefined || body.congregacao !== undefined) {
       data.congregacaoId = await resolveCongregacaoId(existing.organizacaoId, {
         congregacaoId: body.congregacaoId,
@@ -68,10 +70,40 @@ export async function PUT(
       });
     }
 
-    const lancamento = await prisma.eventoFinanceiro.update({
-      where: { id },
-      data,
-      include: { congregacao: { select: { id: true, nome: true } } },
+    const novoEventoId = (data.eventoId as string | null | undefined) ?? existing.eventoId;
+    const eventoAfetado = novoEventoId && novoEventoId !== existing.eventoId;
+
+    // Livro-razão único: INSCRICAO manual em evento com recebimentos automáticos
+    // duplicaria a receita.
+    if (
+      eventoAfetado &&
+      novoEventoId &&
+      ((data.categoria as string | undefined) ?? existing.categoria) === 'INSCRICAO'
+    ) {
+      const recebidos = await prisma.pagamento.count({
+        where: { status: 'PAGO', inscricao: { eventoId: novoEventoId } },
+      });
+      if (recebidos > 0) {
+        return NextResponse.json(
+          { error: 'Já existem recebimentos automáticos deste evento (inscrições). Registre novos recebimentos na tela de inscrições do evento.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const lancamento = await prisma.$transaction(async (tx) => {
+      const atualizado = await tx.eventoFinanceiro.update({
+        where: { id },
+        data,
+        include: { congregacao: { select: { id: true, nome: true } } },
+      });
+
+      if (eventoAfetado) {
+        if (existing.eventoId) await atualizarTotaisEvento(tx, existing.eventoId);
+        if (novoEventoId) await atualizarTotaisEvento(tx, novoEventoId);
+      }
+
+      return atualizado;
     });
 
     await writeAudit({
@@ -109,7 +141,10 @@ export async function DELETE(
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
-    await prisma.eventoFinanceiro.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.eventoFinanceiro.delete({ where: { id } });
+      if (existing.eventoId) await atualizarTotaisEvento(tx, existing.eventoId);
+    });
 
     await writeAudit({
       userId: user.id,

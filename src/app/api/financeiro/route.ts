@@ -4,6 +4,7 @@ import { financeiroSchema } from '@/lib/validations';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { parseDataDateOnly } from '@/lib/datas';
+import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
 import {
   resolveOrgScope,
   resolveTargetOrgId,
@@ -70,21 +71,52 @@ export async function POST(request: NextRequest) {
       congregacao: body.congregacao,
     });
 
-    const lancamento = await prisma.eventoFinanceiro.create({
-      data: {
-        organizacaoId,
-        congregacaoId,
-        descricao: validated.descricao,
-        valor: validated.valor,
-        quando: validated.data ? parseDataDateOnly(validated.data) : new Date(),
-        generoMovimentacao: validated.tipo,
-        categoria: (validated.categoria as 'DIZIMO' | 'OFERTA' | 'DOACAO' | 'INSCRICAO' | 'DESPESA' | 'OUTRO') || 'OUTRO',
-        fornecedor: validated.fornecedor || null,
-        responsavel: validated.responsavel || null,
-        observacoes: validated.observacoes || null,
-        categoriaFinanceiraId: validated.categoriaFinanceiraId || null,
-      },
-      include: { congregacao: { select: { id: true, nome: true } } },
+    let eventoId: string | null = null;
+    if (validated.eventoId && validated.eventoId !== '') {
+      const evento = await prisma.evento.findUnique({ where: { id: validated.eventoId }, select: { id: true, organizacaoId: true } });
+      if (!evento) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
+      if (evento.organizacaoId !== organizacaoId) {
+        return NextResponse.json({ error: 'Evento pertence a outra organização' }, { status: 400 });
+      }
+      eventoId = evento.id;
+    }
+
+    // Livro-razão único: INSCRICAO manual em evento com recebimentos automáticos
+    // duplicaria a receita (o recebimento por inscrição já lança EventoFinanceiro).
+    if (eventoId && validated.categoria === 'INSCRICAO') {
+      const recebidos = await prisma.pagamento.count({
+        where: { status: 'PAGO', inscricao: { eventoId } },
+      });
+      if (recebidos > 0) {
+        return NextResponse.json(
+          { error: 'Já existem recebimentos automáticos deste evento (inscrições). Registre novos recebimentos na tela de inscrições do evento.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const lancamento = await prisma.$transaction(async (tx) => {
+      const criado = await tx.eventoFinanceiro.create({
+        data: {
+          organizacaoId,
+          congregacaoId,
+          descricao: validated.descricao,
+          valor: validated.valor,
+          quando: validated.data ? parseDataDateOnly(validated.data) : new Date(),
+          generoMovimentacao: validated.tipo,
+          categoria: (validated.categoria as 'DIZIMO' | 'OFERTA' | 'DOACAO' | 'INSCRICAO' | 'DESPESA' | 'OUTRO') || 'OUTRO',
+          fornecedor: validated.fornecedor || null,
+          responsavel: validated.responsavel || null,
+          observacoes: validated.observacoes || null,
+          categoriaFinanceiraId: validated.categoriaFinanceiraId || null,
+          eventoId,
+        },
+        include: { congregacao: { select: { id: true, nome: true } } },
+      });
+
+      if (eventoId) await atualizarTotaisEvento(tx, eventoId);
+
+      return criado;
     });
 
     await writeAudit({

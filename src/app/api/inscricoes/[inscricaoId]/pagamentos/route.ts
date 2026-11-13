@@ -4,6 +4,7 @@ import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { pagamentoInscricaoSchema } from '@/lib/validations';
 import { parseDataDateOnly } from '@/lib/datas';
+import { registrarPagamento, PagamentoError } from '@/lib/pagamentos';
 import { getEscopo, garantirPertence, congregacaoIdParaCriar, organizacaoIdParaCriar, type EscopoSessao } from '@/lib/escopo';
 
 const DENIED = 'FORBIDDEN';
@@ -91,64 +92,22 @@ export async function POST(
     const body = await request.json();
     const validated = pagamentoInscricaoSchema.parse(body);
 
-    const valor = validated.valor;
-    const dataPagamento = validated.data ? parseDataDateOnly(validated.data) : new Date();
-    const congregacaoId = congregacaoIdParaCriar(escopo, inscricao.congregacaoId);
-    const organizacaoId = organizacaoIdParaCriar(escopo, inscricao.organizacaoId);
-    const descricao = `Inscrição — ${inscricao.evento.nome} — ${inscricao.nome}`;
-
     if (inscricao.status === 'CANCELADA') {
       return NextResponse.json({ error: 'Inscrição cancelada; não é possível registrar pagamento' }, { status: 400 });
     }
 
-    // Regime de CAIXA: o recebimento gera lançamento no livro-razão na data do pagamento.
-    const lancamento = await prisma.eventoFinanceiro.create({
-      data: {
-        organizacaoId,
-        congregacaoId,
-        descricao,
-        valor,
-        quando: dataPagamento,
-        generoMovimentacao: 'ENTRADA',
-        categoria: 'INSCRICAO',
-        eventoId: inscricao.eventoId,
-        responsavel: inscricao.nome,
-        observacoes: validated.observacoes || null,
-      },
-    });
+    const congregacaoId = congregacaoIdParaCriar(escopo, inscricao.congregacaoId);
+    const organizacaoId = organizacaoIdParaCriar(escopo, inscricao.organizacaoId);
 
-    const pagamento = await prisma.pagamento.create({
-      data: {
-        organizacaoId,
-        congregacaoId,
-        inscricaoId: inscricao.id,
-        eventoFinanceiroId: lancamento.id,
-        descricao,
-        valor,
-        forma: validated.forma || 'DINHEIRO',
-        status: 'PAGO',
-        dataPagamento,
-        observacoes: validated.observacoes || null,
-        createdById: user.id,
-      },
-    });
-
-    const totalPago = Number(inscricao.valorPago || 0) + valor;
-    const previsto = inscricao.valorPrevisto != null ? Number(inscricao.valorPrevisto) : valor;
-    const quitada = totalPago >= previsto;
-
-    const atualizada = await prisma.inscricao.update({
-      where: { id: inscricao.id },
-      data: {
-        valorPago: { increment: valor },
-        ...(quitada && inscricao.status !== 'CONFIRMADA' && inscricao.status !== 'REALIZADA'
-          ? { status: 'CONFIRMADA' }
-          : {}),
-      },
-      include: {
-        membro: { select: { id: true, nome: true } },
-        pagamentos: { select: { id: true, valor: true, forma: true, status: true, dataPagamento: true } },
-      },
+    const resultado = await registrarPagamento({
+      inscricaoId: inscricao.id,
+      createdById: user.id,
+      organizacaoId,
+      congregacaoId,
+      valor: validated.valor,
+      forma: validated.forma,
+      dataPagamento: validated.data ? parseDataDateOnly(validated.data) : new Date(),
+      observacoes: validated.observacoes || null,
     });
 
     await writeAudit({
@@ -156,15 +115,24 @@ export async function POST(
       organizacaoId,
       acao: 'CREATE',
       entidade: 'Pagamento',
-      entidadeId: pagamento.id,
-      detalhes: { inscricaoId: inscricao.id, eventoFinanceiroId: lancamento.id, valor, forma: validated.forma || 'DINHEIRO' },
+      entidadeId: resultado.pagamento.id,
+      detalhes: {
+        inscricaoId: inscricao.id,
+        eventoFinanceiroId: resultado.lancamento?.id ?? null,
+        valor: resultado.pagamento.valor,
+        forma: resultado.pagamento.forma,
+        idempotente: resultado.idempotente,
+      },
       req: request,
     });
 
-    return NextResponse.json(atualizada, { status: 201 });
+    return NextResponse.json(resultado.inscricao, { status: 201 });
   } catch (error: unknown) {
     if (error instanceof Error && error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error instanceof Error && error?.message === DENIED) return NextResponse.json({ error: 'Registro fora do seu escopo de congregação' }, { status: 403 });
+    if (error instanceof PagamentoError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof Error && error.name === 'ZodError') {
       const issues = (error as { issues?: { message: string }[] }).issues;
       const msg = issues?.[0]?.message || 'Dados inválidos';

@@ -157,6 +157,7 @@ export const financeiroSchema = z.object({
   responsavel: z.string().optional(),
   observacoes: z.string().optional(),
   categoriaFinanceiraId: z.string().optional(),
+  eventoId: z.string().optional(),
 });
 
 export const inscricaoPublicaSchema = z.object({
