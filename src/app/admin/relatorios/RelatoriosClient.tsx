@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Download, Filter, FileText, Users, Calendar, BarChart3, ChevronDown, ChevronUp, Eye, Printer, Search, AlertTriangle, Shield, RefreshCw } from 'lucide-react';
+import { Download, Filter, FileText, Users, Calendar, BarChart3, ChevronDown, ChevronUp, Eye, Printer, Search, AlertTriangle, Shield, RefreshCw, DollarSign, TrendingUp, TrendingDown, Wallet, UserPlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { formatarDataBR } from '@/lib/datas';
+import ChartBars from '@/components/ui/ChartBars';
 import styles from '@/components/ui/form.module.css';
 
 interface IndicadorLiderDetalhado {
@@ -43,11 +44,12 @@ interface IndicadoresLiderancaDetalhadaResult {
   lideres: IndicadorLiderDetalhado[];
 }
 
-type AbaRelatorio = 'lideranca' | 'eventos' | 'auditoria';
+type AbaRelatorio = 'lideranca' | 'eventos' | 'financeiro' | 'auditoria';
 
 const ABAS: { id: AbaRelatorio; label: string; icon: React.ElementType }[] = [
   { id: 'lideranca', label: 'Liderança', icon: Users },
   { id: 'eventos', label: 'Eventos', icon: Calendar },
+  { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
   { id: 'auditoria', label: 'Auditoria', icon: BarChart3 },
 ];
 
@@ -293,12 +295,187 @@ export default function RelatoriosClient() {
         </div>
       )}
 
+      {aba === 'financeiro' && <FinanceiroAba />}
+
       {aba === 'auditoria' && (
         <AuditDashboard toast={toast} />
       )}
     </div>
   );
 }
+
+interface RelatorioFinanceiro {
+  periodo: { tipo: string; label: string; inicio: string; fim: string };
+  kpis: { entradas: number; saidas: number; saldo: number; novosMembros: number | null };
+  porMes: { mes: string; label: string; entradas: number; saidas: number }[];
+  porCategoria: { categoria: string; entradas: number; saidas: number }[];
+}
+
+const CATEGORIA_LABEL: Record<string, string> = {
+  DIZIMO: 'Dízimo',
+  OFERTA: 'Oferta',
+  DOACAO: 'Doação',
+  INSCRICAO: 'Inscrição',
+  DESPESA: 'Despesa',
+  OUTRO: 'Outro',
+};
+
+const money = (v: number) =>
+  (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const FinanceiroAba: React.FC = () => {
+  const { toast } = useToast();
+  const [periodo, setPeriodo] = useState('30');
+  const [data, setData] = useState<RelatorioFinanceiro | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchRelatorio = useCallback(async (p: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/financeiro/relatorios?periodo=${p}`);
+      if (res.ok) {
+        setData(await res.json());
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast(d.error || 'Erro ao gerar relatório financeiro', 'err');
+      }
+    } catch {
+      toast('Erro de conexão', 'err');
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchRelatorio(periodo);
+  }, [periodo, fetchRelatorio]);
+
+  const exportarCSV = () => {
+    if (!data) return;
+    const csv = [
+      ['Mês', 'Entradas', 'Saídas', 'Saldo'].join(','),
+      ...data.porMes.map((m) =>
+        [m.label, m.entradas.toFixed(2), m.saidas.toFixed(2), (m.entradas - m.saidas).toFixed(2)].join(',')
+      ),
+    ].join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `financeiro-${data.periodo.tipo}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const maxCategoria = data
+    ? Math.max(1, ...data.porCategoria.map((c) => c.entradas + c.saidas))
+    : 1;
+  const mesesComMovimento = data?.porMes.filter((m) => m.entradas > 0 || m.saidas > 0) ?? [];
+  const mediaEntradas = mesesComMovimento.length
+    ? mesesComMovimento.reduce((s, m) => s + m.entradas, 0) / mesesComMovimento.length
+    : 0;
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: '1.5rem', padding: '1rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Período (regime de caixa)</label>
+          <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} style={{ width: '100%', padding: '0.5rem', background: 'var(--bg-input)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)' }}>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="trimestre">Trimestre atual</option>
+            <option value="ano">Ano atual</option>
+          </select>
+        </div>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem' }}>
+          <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={() => fetchRelatorio(periodo)} disabled={loading}>Atualizar</Button>
+          <Button size="sm" icon={<Download size={14} />} onClick={exportarCSV} disabled={!data}>Exportar CSV</Button>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        {[
+          { label: 'Arrecadação', valor: money(data?.kpis.entradas ?? 0), icon: <TrendingUp size={20} /> },
+          { label: 'Despesas', valor: money(data?.kpis.saidas ?? 0), icon: <TrendingDown size={20} /> },
+          { label: 'Saldo', valor: money(data?.kpis.saldo ?? 0), icon: <Wallet size={20} /> },
+          ...(data?.kpis.novosMembros != null
+            ? [{ label: 'Novos membros', valor: String(data.kpis.novosMembros), icon: <UserPlus size={20} /> }]
+            : []),
+        ].map((item, i) => (
+          <div key={i} style={{ padding: '1rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', borderLeft: '3px solid var(--color-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+              <span style={{ color: 'var(--color-primary)' }}>{item.icon}</span>
+              <p style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: 'var(--text-muted)', margin: 0 }}>{item.label}</p>
+            </div>
+            <p style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>{item.valor}</p>
+          </div>
+        ))}
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Carregando relatório financeiro...</div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+          <div style={{ padding: '1.25rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Arrecadação por mês</h3>
+              <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 600, background: 'rgba(200,150,12,0.15)', color: 'var(--color-primary)' }}>
+                {data?.periodo.label ?? ''}
+              </span>
+            </div>
+            <ChartBars
+              data={(data?.porMes ?? []).map((m) => ({ label: m.label, value: m.entradas, value2: m.saidas }))}
+              formatValue={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)))}
+              formatValue2={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)))}
+              legend={{ primary: 'Entradas', secondary: 'Saídas' }}
+            />
+            <p style={{ marginTop: '0.75rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+              Média mensal de entradas: {money(mediaEntradas)}
+            </p>
+          </div>
+
+          <div style={{ padding: '1.25rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+            <h3 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', color: 'var(--text-primary)' }}>Composição por categoria</h3>
+            {!data || data.porCategoria.length === 0 ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                Nenhuma movimentação no período.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                {data.porCategoria.map((c) => {
+                  const total = c.entradas + c.saidas;
+                  const pct = Math.round((total / maxCategoria) * 100);
+                  return (
+                    <div key={c.categoria}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>{CATEGORIA_LABEL[c.categoria] ?? c.categoria}</strong>
+                        <span style={{ color: 'var(--text-muted)' }}>
+                          {c.entradas > 0 && `+${money(c.entradas)}`}
+                          {c.entradas > 0 && c.saidas > 0 && ' · '}
+                          {c.saidas > 0 && `−${money(c.saidas)}`}
+                        </span>
+                      </div>
+                      <div style={{ height: '8px', borderRadius: '4px', background: 'var(--bg-input)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${pct}%`,
+                            height: '100%',
+                            borderRadius: '4px',
+                            background: c.entradas >= c.saidas ? 'var(--gradient-gold, var(--color-primary))' : 'var(--color-danger)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AuditDashboard: React.FC<{ toast: (msg: string, type: 'ok' | 'err' | 'warn') => void }> = ({ toast }) => {
   const [registros, setRegistros] = useState<any[]>([]);

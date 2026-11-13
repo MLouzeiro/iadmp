@@ -42,6 +42,7 @@ export async function GET(
       where,
       include: {
         membro: { select: { id: true, nome: true } },
+        congregacao: { select: { id: true, nome: true } },
         pagamentos: {
           select: { id: true, valor: true, forma: true, status: true, dataPagamento: true },
           orderBy: { createdAt: 'desc' },

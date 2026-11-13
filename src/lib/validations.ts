@@ -166,6 +166,13 @@ export const inscricaoPublicaSchema = z.object({
   observacoes: z.string().max(500).optional().or(z.literal('')),
 });
 
+export const pagamentoInscricaoSchema = z.object({
+  valor: z.number().min(0.01, 'Valor deve ser maior que zero'),
+  forma: z.enum(['DINHEIRO', 'PIX', 'CARTAO', 'TRANSFERENCIA', 'BOLETO', 'OUTRO']).optional(),
+  data: z.string().optional(),
+  observacoes: z.string().max(500).optional().or(z.literal('')),
+});
+
 export const inscricaoAdminSchema = z.object({
   nome: z.string().min(2, 'Nome muito curto').max(120),
   email: z.string().email('E-mail inválido').optional().or(z.literal('')),

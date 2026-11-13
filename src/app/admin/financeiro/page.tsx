@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, DollarSign, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
+import { Plus, Pencil, Trash2, DollarSign, TrendingUp, TrendingDown, Wallet, FileText } from 'lucide-react';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
@@ -9,6 +9,7 @@ import Modal, { ModalField } from '@/components/ui/Modal';
 import EmptyState from '@/components/ui/EmptyState';
 import SearchBar from '@/components/ui/SearchBar';
 import { KpiCard, KpiGrid, TableWrap } from '@/components/ui/KpiCard';
+import ChartBars from '@/components/ui/ChartBars';
 import { useToast } from '@/components/ui/Toast';
 import CategoriasManager from '@/components/admin/CategoriasManager';
 import { Tag } from 'lucide-react';
@@ -47,6 +48,20 @@ function dataBR(iso: string) {
   return formatarDataBR(iso);
 }
 
+const CATEGORIA_LABEL: Record<string, string> = {
+  DIZIMO: 'Dízimo',
+  OFERTA: 'Oferta',
+  DOACAO: 'Doação',
+  INSCRICAO: 'Inscrição',
+  DESPESA: 'Despesa',
+  OUTRO: 'Outro',
+};
+
+interface RelatorioFinanceiro {
+  porMes: { mes: string; label: string; entradas: number; saidas: number }[];
+  porCategoria: { categoria: string; entradas: number; saidas: number }[];
+}
+
 export default function FinanceiroPage() {
   const { toast, confirm } = useToast();
   const { orgs, loading: orgsLoading, multiOrg } = useOrganizacoes();
@@ -69,6 +84,7 @@ export default function FinanceiroPage() {
     observacoes: '',
   });
   const [cats, setCats] = useState<{ id: string; nome: string; genero: string; ativo?: boolean }[]>([]);
+  const [rel, setRel] = useState<RelatorioFinanceiro | null>(null);
 
   const fetchLancamentos = useCallback(() => {
     fetch('/api/financeiro')
@@ -79,6 +95,12 @@ export default function FinanceiroPage() {
   }, []);
 
   useEffect(() => { fetchLancamentos(); }, [fetchLancamentos]);
+  useEffect(() => {
+    fetch('/api/financeiro/relatorios?periodo=ano')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setRel(d))
+      .catch(() => setRel(null));
+  }, []);
   useEffect(() => { fetch('/api/financeiro/categorias').then(r => r.json()).then(d => setCats(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
 
   const entradas = lancamentos.filter((l) => l.generoMovimentacao === 'ENTRADA').reduce((s, l) => s + (typeof l.valor === 'string' ? parseFloat(l.valor) : l.valor), 0);
@@ -197,7 +219,7 @@ export default function FinanceiroPage() {
       <PageHead
         title="Financeiro"
         subtitle="Livro-razão único · dízimo, oferta, doação, inscrição e despesa"
-        actions={<><Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Lançamento</Button><Button variant="secondary" icon={<Tag size={15} />} onClick={() => setCatsOpen(true)} size="sm">Categorias</Button></>}
+        actions={<><Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Lançamento</Button><Button variant="secondary" icon={<Tag size={15} />} onClick={() => setCatsOpen(true)} size="sm">Categorias</Button><a href="/admin/relatorios" style={{ textDecoration: 'none' }}><Button variant="secondary" icon={<FileText size={15} />} size="sm">Relatórios</Button></a></>}
       />
 
       <KpiGrid>
@@ -205,6 +227,55 @@ export default function FinanceiroPage() {
         <KpiCard label="Despesas" value={money(saidas)} icon={<TrendingDown size={22} />} />
         <KpiCard label="Saldo" value={money(saldo)} icon={<Wallet size={22} />} />
       </KpiGrid>
+
+      {rel && (rel.porMes.length > 0 || rel.porCategoria.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
+          <div style={{ padding: '1.25rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Entradas × Saídas por mês</h3>
+              <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 600, background: 'rgba(200,150,12,0.15)', color: 'var(--color-primary)' }}>Ano atual</span>
+            </div>
+            <ChartBars
+              data={rel.porMes.map((m) => ({ label: m.label, value: m.entradas, value2: m.saidas }))}
+              formatValue={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)))}
+              formatValue2={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)))}
+              legend={{ primary: 'Entradas', secondary: 'Saídas' }}
+            />
+          </div>
+          <div style={{ padding: '1.25rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+            <h3 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', color: 'var(--text-primary)' }}>Composição por categoria</h3>
+            {rel.porCategoria.length === 0 ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                Nenhuma movimentação no período.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                {(() => {
+                  const maxCat = Math.max(1, ...rel.porCategoria.map((c) => c.entradas + c.saidas));
+                  return rel.porCategoria.map((c) => {
+                    const pct = Math.round(((c.entradas + c.saidas) / maxCat) * 100);
+                    return (
+                      <div key={c.categoria}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
+                          <strong style={{ color: 'var(--text-primary)' }}>{CATEGORIA_LABEL[c.categoria] ?? c.categoria}</strong>
+                          <span style={{ color: 'var(--text-muted)' }}>
+                            {c.entradas > 0 && `+${money(c.entradas)}`}
+                            {c.entradas > 0 && c.saidas > 0 && ' · '}
+                            {c.saidas > 0 && `−${money(c.saidas)}`}
+                          </span>
+                        </div>
+                        <div style={{ height: '8px', borderRadius: '4px', background: 'var(--bg-input)', overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', borderRadius: '4px', background: c.entradas >= c.saidas ? 'var(--gradient-gold, var(--color-primary))' : 'var(--color-danger)' }} />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className={styles.toolbar} style={{ marginTop: '1.5rem' }}>
         <SearchBar value={search} onChange={setSearch} placeholder="Buscar lançamento..." />
