@@ -13,7 +13,7 @@ import {
   Play,
   UserRound,
 } from 'lucide-react';
-import { formatarDataCurta, formatarHora } from '@/lib/datas';
+import { formatarDataCurta, separarDataHora, temHorarioDefinido } from '@/lib/datas';
 import type {
   AvisoPublico,
   CongregacaoPublica,
@@ -43,7 +43,8 @@ function getDateValue(value: string | null | undefined) {
 function getDateParts(value: string | null | undefined) {
   const data = getDateValue(value);
   if (!data) return { dia: '--', mes: '---', completo: '' };
-  const completa = formatarDataCurta(data);
+  const { data: civil } = separarDataHora(data);
+  const completa = formatarDataCurta(civil ? `${civil}T00:00:00.000Z` : data);
   const partes = completa.split(' ');
   return {
     dia: partes[0] || '--',
@@ -53,8 +54,8 @@ function getDateParts(value: string | null | undefined) {
 }
 
 function getHora(value: string | null | undefined) {
-  const hora = formatarHora(value);
-  return hora && hora !== '00:00' ? hora : '';
+  if (!value || !temHorarioDefinido(value)) return '';
+  return separarDataHora(value).hora;
 }
 
 function getStatusLabel(status: string | null | undefined) {

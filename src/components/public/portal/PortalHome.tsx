@@ -14,7 +14,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
-import { formatarDataCurta, formatarHora } from '@/lib/datas';
+import { formatarDataCurta, separarDataHora, temHorarioDefinido } from '@/lib/datas';
 import type {
   AvisoPublico,
   ChurchInfoResponse,
@@ -166,25 +166,31 @@ export default function PortalHome({ slug }: { slug?: string }) {
   const proximo = proximaProgramacao
     ? {
         nome: proximaProgramacao.tipoCulto || proximaProgramacao.tema || 'Próxima programação',
-        data: proximaProgramacao.data,
+        data: proximaProgramacao.data.slice(0, 10),
         hora: proximaProgramacao.horarioInicio,
-        dataContagem: `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioInicio || '00:00'}:00-03:00`,
+        dataContagem: proximaProgramacao.horarioInicio
+          ? `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioInicio}:00-03:00`
+          : `${proximaProgramacao.data.slice(0, 10)}T00:00:00.000Z`,
         fimContagem: proximaProgramacao.horarioFimPrevisto ? `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioFimPrevisto}:00-03:00` : undefined,
         mostrarContagem: proximaProgramacao.exibirContagemRegressiva !== false,
         local: null,
         href: pageHref('/eventos'),
       }
     : proximoEvento
-      ? {
-          nome: proximoEvento.nome,
-          data: proximoEvento.dataEvento || proximoEvento.dataInicio,
-          hora: formatarHora(proximoEvento.dataEvento || proximoEvento.dataInicio),
-          dataContagem: proximoEvento.dataEvento || proximoEvento.dataInicio || '',
-          fimContagem: proximoEvento.dataFim,
-          mostrarContagem: proximoEvento.exibirContagemRegressiva !== false,
-          local: proximoEvento.local,
-          href: pageHref(`/eventos/${proximoEvento.id}`),
-        }
+      ? (() => {
+          const inicioISO = proximoEvento.dataEvento || proximoEvento.dataInicio || '';
+          const { data: dataCivil, hora } = separarDataHora(inicioISO);
+          return {
+            nome: proximoEvento.nome,
+            data: dataCivil,
+            hora: temHorarioDefinido(inicioISO) ? hora : null,
+            dataContagem: inicioISO,
+            fimContagem: proximoEvento.dataFim,
+            mostrarContagem: proximoEvento.exibirContagemRegressiva !== false,
+            local: proximoEvento.local,
+            href: pageHref(`/eventos/${proximoEvento.id}`),
+          };
+        })()
       : null;
 
   return (

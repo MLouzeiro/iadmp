@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
       exibirContagemRegressiva: l.exibirContagemRegressiva,
     }));
 
-    return NextResponse.json({ programacao });
+    return NextResponse.json({ programacao, agoraServidor: new Date().toISOString() });
   } catch (error) {
     console.error('GET /api/public/programacao error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });

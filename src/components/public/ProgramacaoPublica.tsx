@@ -32,6 +32,7 @@ function formatarDia(iso: string) {
  */
 export default function ProgramacaoPublica({ slug, organizacaoId }: { slug?: string; organizacaoId?: string }) {
   const [programacao, setProgramacao] = useState<ProgramacaoItem[]>([]);
+  const [agoraServidor, setAgoraServidor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -41,7 +42,10 @@ export default function ProgramacaoPublica({ slug, organizacaoId }: { slug?: str
     const qs = params.toString();
     fetch(`/api/public/programacao${qs ? `?${qs}` : ''}`)
       .then((r) => (r.ok ? r.json() : { programacao: [] }))
-      .then((d) => setProgramacao(Array.isArray(d.programacao) ? d.programacao : []))
+      .then((d) => {
+        setProgramacao(Array.isArray(d.programacao) ? d.programacao : []);
+        setAgoraServidor(d.agoraServidor || null);
+      })
       .catch(() => setProgramacao([]))
       .finally(() => setLoading(false));
   }, [slug, organizacaoId]);
@@ -76,7 +80,13 @@ export default function ProgramacaoPublica({ slug, organizacaoId }: { slug?: str
             )}
             <h3>{p.tipoCulto}</h3>
             {p.tema && <p className="pub-prog-tema">{p.tema}</p>}
-            {p.exibirContagemRegressiva && <CountdownCard dataEvento={`${p.data.slice(0, 10)}T${p.horarioInicio || '00:00'}:00-03:00`} dataFim={p.horarioFimPrevisto ? `${p.data.slice(0, 10)}T${p.horarioFimPrevisto}:00-03:00` : undefined} />}
+            {p.exibirContagemRegressiva && (
+              <CountdownCard
+                dataEvento={p.horarioInicio ? `${p.data.slice(0, 10)}T${p.horarioInicio}:00-03:00` : `${p.data.slice(0, 10)}T00:00:00.000Z`}
+                dataFim={p.horarioFimPrevisto ? `${p.data.slice(0, 10)}T${p.horarioFimPrevisto}:00-03:00` : undefined}
+                agoraServidor={agoraServidor}
+              />
+            )}
             {(p.pregador || p.dirigente) && (
               <span className="pub-prog-pessoa">
                 <Mic2 size={13} /> {p.pregador || p.dirigente}

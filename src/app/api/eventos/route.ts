@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { eventoSchema } from '@/lib/validations';
+import { eventoCreateSchema } from '@/lib/validations';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
-import { parseDataDateOnly } from '@/lib/datas';
+import { combinarDataHora, parseDataDateOnly } from '@/lib/datas';
 import {
   resolveOrgScope,
   resolveTargetOrgId,
@@ -51,10 +51,11 @@ export async function GET(request: NextRequest) {
       orderBy: { dataEvento: 'desc' },
     });
     return NextResponse.json(eventos);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (msg === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao buscar eventos' }, { status: 500 });
   }
 }
@@ -66,13 +67,19 @@ export async function POST(request: NextRequest) {
     if (!podeCriar) return NextResponse.json({ error: 'Sem permissão para criar eventos' }, { status: 403 });
 
     const body = await request.json();
-    const validated = eventoSchema.parse(body);
+    const validated = eventoCreateSchema.parse(body);
     const organizacaoId = await resolveTargetOrgId(user, body.organizacaoId);
 
     const congregacaoId = await resolveCongregacaoId(organizacaoId, {
       congregacaoId: body.congregacaoId,
       congregacao: body.congregacao,
     });
+
+    // dataEvento = instante exato de início (data + hora, Fortaleza); dataInicio sincronizada.
+    const inicioInstante = combinarDataHora(validated.dataEvento, validated.horaInicio);
+    const fimInstante = validated.dataFim
+      ? combinarDataHora(validated.dataFim, validated.horaFim || '23:59')
+      : null;
 
     const evento = await prisma.$transaction(async (tx) => {
       const created = await tx.evento.create({
@@ -81,9 +88,9 @@ export async function POST(request: NextRequest) {
           congregacaoId,
           nome: validated.nome,
           categoriaId: validated.categoriaId || null,
-          dataInicio: parseDataDateOnly(validated.dataInicio),
-          dataEvento: parseDataDateOnly(validated.dataEvento),
-          dataFim: validated.dataFim ? parseDataDateOnly(validated.dataFim) : null,
+          dataInicio: inicioInstante,
+          dataEvento: inicioInstante,
+          dataFim: fimInstante,
           inscricoesAbremEm: validated.inscricoesAbremEm ? parseDataDateOnly(validated.inscricoesAbremEm) : null,
           inscricoesFechamEm: validated.inscricoesFechamEm ? parseDataDateOnly(validated.inscricoesFechamEm) : null,
           tema: validated.tema || null,
@@ -137,15 +144,18 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(evento, { status: 201 });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
-    if (error?.message === ORG_REQUIRED) {
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (msg === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (msg === ORG_REQUIRED) {
       return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o do evento' }, { status: 400 });
     }
     if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
+      const issues = (error as unknown as { issues?: { message: string }[] }).issues;
+      const mensagem = issues?.[0]?.message || 'Dados inválidos';
+      return NextResponse.json({ error: mensagem }, { status: 400 });
     }
     return NextResponse.json({ error: 'Erro ao criar evento' }, { status: 500 });
   }

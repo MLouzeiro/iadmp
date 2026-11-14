@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       take: limit,
     });
 
-    return NextResponse.json({ eventos });
+    return NextResponse.json({ eventos, agoraServidor: new Date().toISOString() });
   } catch (error) {
     console.error('GET /api/public/eventos error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });

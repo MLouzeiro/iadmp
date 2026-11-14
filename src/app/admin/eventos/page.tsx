@@ -10,8 +10,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import SearchBar from '@/components/ui/SearchBar';
 import { useToast } from '@/components/ui/Toast';
 import InscricoesManager from '@/components/admin/InscricoesManager';
-import Tabs from '@/components/ui/Tabs';
-import { formatarDataBR } from '@/lib/datas';
+import { formatarDataHoraLista, separarDataHora, temHorarioDefinido } from '@/lib/datas';
 import { useOrganizacoes } from '@/hooks/useOrganizacoes';
 import styles from '@/components/ui/form.module.css';
 
@@ -20,6 +19,7 @@ interface Evento {
   nome: string;
   dataEvento: string;
   dataInicio: string | null;
+  dataFim?: string | null;
   status: string;
   tema: string | null;
   local: string | null;
@@ -36,10 +36,6 @@ interface Evento {
   cidadeRecebedor?: string | null;
 }
 
-function dataBR(iso: string) {
-  return formatarDataBR(iso);
-}
-
 export default function EventosAdminPage() {
   const { toast, confirm } = useToast();
   const { orgs, loading: orgsLoading, multiOrg } = useOrganizacoes();
@@ -52,7 +48,8 @@ export default function EventosAdminPage() {
     organizacaoId: '',
     nome: '',
     dataEvento: '',
-    dataInicio: '',
+    horaInicio: '',
+    horaFim: '',
     dataFim: '',
     inscricoesAbremEm: '',
     inscricoesFechamEm: '',
@@ -84,26 +81,27 @@ export default function EventosAdminPage() {
 
   useEffect(() => { fetchEventos(); }, [fetchEventos]);
 
-  useEffect(() => {
-    if (orgs.length === 1) {
-      setForm((f) => (f.organizacaoId ? f : { ...f, organizacaoId: orgs[0].id }));
-    }
-  }, [orgs]);
+  // Organização efetiva: a escolhida no form ou, em org única, a única disponível
+  // (derivado — sem setState em effect).
+  const organizacaoEfetiva = form.organizacaoId || (orgs.length === 1 ? orgs[0].id : '');
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', dataInicio: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, exibirContagemRegressiva: true, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', horaInicio: '', horaFim: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, exibirContagemRegressiva: true, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
     setModalOpen(true);
   };
 
   const openEditar = (e: Evento) => {
+    const inicio = separarDataHora(e.dataEvento);
+    const fim = e.dataFim ? separarDataHora(e.dataFim) : { data: '', hora: '' };
     setEditando(e);
     setForm({
       organizacaoId: (e as unknown as { organizacaoId?: string }).organizacaoId || (orgs.length === 1 ? orgs[0].id : ''),
       nome: e.nome,
-      dataEvento: e.dataEvento ? e.dataEvento.slice(0, 10) : '',
-      dataInicio: e.dataInicio ? e.dataInicio.slice(0, 10) : '',
-      dataFim: (e as unknown as { dataFim?: string }).dataFim ? (e as unknown as { dataFim: string }).dataFim.slice(0, 10) : '',
+      dataEvento: inicio.data,
+      horaInicio: temHorarioDefinido(e.dataEvento) ? inicio.hora : '',
+      horaFim: e.dataFim && temHorarioDefinido(e.dataFim) ? fim.hora : '',
+      dataFim: fim.data,
       inscricoesAbremEm: (e as unknown as { inscricoesAbremEm?: string }).inscricoesAbremEm ? (e as unknown as { inscricoesAbremEm: string }).inscricoesAbremEm.slice(0, 10) : '',
       inscricoesFechamEm: (e as unknown as { inscricoesFechamEm?: string }).inscricoesFechamEm ? (e as unknown as { inscricoesFechamEm: string }).inscricoesFechamEm.slice(0, 10) : '',
       diasDuracao: (e as unknown as { diasDuracao?: number }).diasDuracao != null ? String((e as unknown as { diasDuracao: number }).diasDuracao) : '',
@@ -134,6 +132,10 @@ export default function EventosAdminPage() {
       toast('Preencha nome e data do evento.', 'warn');
       return;
     }
+    if (!editando && !form.horaInicio) {
+      toast('Informe a hora de início do evento (necessária para a contagem exata).', 'warn');
+      return;
+    }
     if (multiOrg && !form.organizacaoId) {
       toast('Selecione a organiza\u00e7\u00e3o do evento.', 'warn');
       return;
@@ -148,11 +150,13 @@ export default function EventosAdminPage() {
     }
 
     const payload = {
-      organizacaoId: form.organizacaoId || undefined,
+      organizacaoId: organizacaoEfetiva || undefined,
       nome: form.nome,
       dataEvento: form.dataEvento,
-      dataInicio: form.dataInicio || undefined,
+      horaInicio: form.horaInicio || undefined,
+      dataInicio: form.dataEvento,
       dataFim: form.dataFim || undefined,
+      horaFim: form.horaFim || undefined,
       inscricoesAbremEm: form.inscricoesAbremEm || undefined,
       inscricoesFechamEm: form.inscricoesFechamEm || undefined,
       diasDuracao,
@@ -206,15 +210,20 @@ export default function EventosAdminPage() {
           name: 'organizacaoId',
           label: 'Organização',
           type: 'select' as const,
-          value: form.organizacaoId,
+          value: organizacaoEfetiva,
           required: true,
           options: orgs.map((o) => ({ value: o.id, label: o.nome })),
         }]
       : []),
     { name: 'nome', label: 'Nome', value: form.nome, required: true, full: true },
-    { name: 'dataEvento', label: 'Data do evento', type: 'date', value: form.dataEvento, required: true },
-    { name: 'dataInicio', label: 'Data de in\u00edcio', type: 'date', value: form.dataInicio },
-    { name: 'dataFim', label: 'Data fim', type: 'date', value: form.dataFim },
+    { name: 'dataEvento', label: 'Data', type: 'date', value: form.dataEvento, required: true },
+    {
+      name: 'horaInicio', label: 'Hora de in\u00edcio', type: 'time',
+      value: form.horaInicio, required: !editando,
+      placeholder: editando && !form.horaInicio ? 'Defina o horário para ativar a contagem exata' : undefined,
+    },
+    { name: 'dataFim', label: 'Data de t\u00e9rmino', type: 'date', value: form.dataFim },
+    { name: 'horaFim', label: 'Hora de t\u00e9rmino', type: 'time', value: form.horaFim },
     { name: 'diasDuracao', label: 'Dura\u00e7\u00e3o (dias)', type: 'number', value: form.diasDuracao, min: 1, placeholder: 'Auto se data fim preenchida' },
     { name: 'tema', label: 'Tema', value: form.tema },
     { name: 'local', label: 'Local', value: form.local },
@@ -291,14 +300,14 @@ export default function EventosAdminPage() {
                   background: 'var(--gradient-gold)', color: '#fff', display: 'grid', placeItems: 'center',
                   fontFamily: "var(--font-title)", fontSize: '1.15rem', flexShrink: 0,
                 }}>
-                  {new Date(e.dataEvento + 'T12:00:00').getDate()}
+                  {Number(e.dataEvento.slice(8, 10))}
                 </div>
                 <div className={styles.listItemInfo}>
                   <h4>{e.nome}</h4>
                   <p>
                     {e.tema || 'Sem tema'}
                     {' · '}{e.local || 'Sem local'}
-                    {' · '}{dataBR(e.dataEvento)}
+                    {' · '}{formatarDataHoraLista(e.dataEvento)}
                     {e.orcamentoPrevisto !== null && ` · orçamento ${Number(e.orcamentoPrevisto).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
                   </p>
                 </div>
@@ -341,7 +350,7 @@ export default function EventosAdminPage() {
         onClose={() => setModalOpen(false)}
         onSave={salvar}
         saveLabel={editando ? 'Salvar alterações' : 'Criar evento'}
-        uploadOrganizacaoId={form.organizacaoId}
+        uploadOrganizacaoId={organizacaoEfetiva}
       />
     </div>
   );

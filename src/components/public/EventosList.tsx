@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, MapPin, ArrowRight } from 'lucide-react';
+import { Calendar, MapPin } from 'lucide-react';
 import Badge, { statusBadgeVariant } from '@/components/ui/Badge';
 import EmptyState from '@/components/ui/EmptyState';
-import { formatarDataCurta } from '@/lib/datas';
+import { formatarDataCurta, separarDataHora } from '@/lib/datas';
 import { CountdownBadge } from '@/components/public/CountdownCard';
 
 interface Evento {
@@ -25,7 +25,8 @@ interface Evento {
 }
 
 function dataBR(iso: string) {
-  return formatarDataCurta(iso);
+  const { data } = separarDataHora(iso);
+  return formatarDataCurta(data ? `${data}T00:00:00.000Z` : iso);
 }
 
 export default function EventosList({ slug, limit = 24 }: { slug?: string; limit?: number }) {

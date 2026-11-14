@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
-import { parseDataDateOnly } from '@/lib/datas';
+import { combinarDataHora, parseDataDateOnly, separarDataHora } from '@/lib/datas';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -42,10 +42,11 @@ export async function GET(
     }
     await assertOrgAccess(user.id, evento.organizacaoId, request, evento.congregacaoId);
     return NextResponse.json(evento);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (msg === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao buscar evento' }, { status: 500 });
   }
 }
@@ -72,9 +73,26 @@ export async function PUT(
     const data: Record<string, unknown> = {};
     if (body.nome !== undefined) data.nome = body.nome;
     if (body.categoriaId !== undefined) data.categoriaId = body.categoriaId || null;
-    if (body.dataInicio !== undefined) data.dataInicio = parseDataDateOnly(body.dataInicio);
-    if (body.dataEvento !== undefined) data.dataEvento = parseDataDateOnly(body.dataEvento);
-    if (body.dataFim !== undefined) data.dataFim = body.dataFim ? parseDataDateOnly(body.dataFim) : null;
+    // dataEvento é instante exato de início (data + hora em Fortaleza); dataInicio sincronizada.
+    // Editar sem informar hora preserva a hora existente (eventos antigos ficam "sem hora definida").
+    if (body.dataEvento !== undefined || body.horaInicio !== undefined) {
+      const dataBase =
+        body.dataEvento !== undefined
+          ? String(body.dataEvento)
+          : separarDataHora(existing.dataEvento).data;
+      const horaBase =
+        body.horaInicio !== undefined && body.horaInicio !== ''
+          ? String(body.horaInicio)
+          : separarDataHora(existing.dataEvento).hora;
+      const inicioInstante = combinarDataHora(dataBase, horaBase);
+      data.dataEvento = inicioInstante;
+      data.dataInicio = inicioInstante;
+    } else if (body.dataInicio !== undefined) {
+      data.dataInicio = parseDataDateOnly(body.dataInicio);
+    }
+    if (body.dataFim !== undefined) {
+      data.dataFim = body.dataFim ? combinarDataHora(String(body.dataFim), body.horaFim || '23:59') : null;
+    }
     if (body.inscricoesAbremEm !== undefined) data.inscricoesAbremEm = body.inscricoesAbremEm ? parseDataDateOnly(body.inscricoesAbremEm) : null;
     if (body.inscricoesFechamEm !== undefined) data.inscricoesFechamEm = body.inscricoesFechamEm ? parseDataDateOnly(body.inscricoesFechamEm) : null;
     if (body.tema !== undefined) data.tema = body.tema;
@@ -100,6 +118,18 @@ export async function PUT(
         congregacaoId: body.congregacaoId,
         congregacao: body.congregacao,
       });
+    }
+
+    const paraMs = (v: unknown): number | null => {
+      if (!v) return null;
+      const d = v instanceof Date ? v : new Date(String(v));
+      return isNaN(d.getTime()) ? null : d.getTime();
+    };
+    const inicioFinalMs = paraMs(data.dataEvento ?? existing.dataEvento);
+    const fimFinalMs =
+      data.dataFim !== undefined ? paraMs(data.dataFim) : paraMs(existing.dataFim);
+    if (inicioFinalMs !== null && fimFinalMs !== null && fimFinalMs <= inicioFinalMs) {
+      return NextResponse.json({ error: 'O término deve ser posterior ao início do evento' }, { status: 400 });
     }
 
     const evento = await prisma.$transaction(async (tx) => {
@@ -140,10 +170,11 @@ export async function PUT(
     });
 
     return NextResponse.json(evento);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (msg === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao atualizar evento' }, { status: 500 });
   }
 }
@@ -175,10 +206,11 @@ export async function DELETE(
     });
 
     return NextResponse.json({ message: 'Evento excluído' });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (msg === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao excluir evento' }, { status: 500 });
   }
 }

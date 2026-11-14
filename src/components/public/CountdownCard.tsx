@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DoorOpen, DoorClosed, CheckCircle2, Hourglass } from 'lucide-react';
-import { diasAte, formatarContagem } from '@/lib/datas';
+import { diasAte, formatarContagem, formatarDataHoraInicio, temHorarioDefinido } from '@/lib/datas';
 import styles from './CountdownCard.module.css';
-import { calcularTempoRestante, type TempoRestante } from '@/lib/countdown';
+import { calcularTempoRestante, estadoContagem, type EstadoContagem } from '@/lib/countdown';
 
 export interface CountdownCardProps {
   dataEvento: string;
@@ -13,29 +13,50 @@ export interface CountdownCardProps {
   aceitaInscricoes?: boolean;
   dataFim?: string | null;
   exibirContagemRegressiva?: boolean;
+  /** ISO UTC do relógio do servidor — corrige computadores com a hora errada. */
+  agoraServidor?: string | null;
 }
 
-function dataEventoLocal(valor: string, fim = false) {
+/** Interpreta ISO completo (com fuso) ou meia-noite UTC como instante (Fortaleza). */
+function paraInstante(valor: string, fim = false): Date {
   const dia = valor.slice(0, 10);
   const temHorario = valor.length > 10 && !/T00:00:00(?:\.000)?Z$/.test(valor);
   if (temHorario) return new Date(valor);
   return new Date(`${dia}T${fim ? '23:59:59' : '00:00:00'}-03:00`);
 }
 
-function useContagem(dataEvento: string, dataFim?: string | null) {
+/**
+ * Relógio do cliente com correção pelo relógio do servidor (agoraServidor).
+ * Sempre recalcula por diferença de timestamps (Date.now() + offset) — nunca
+ * contador incremental — e refresca ao voltar o foco da aba (visibilitychange).
+ * Retorna null até o mount (o relógio só renderiza no cliente, sem erro de hidratação).
+ */
+function useRelogio(agoraServidor?: string | null): Date | null {
   const [agora, setAgora] = useState<Date | null>(null);
+  const offsetRef = useRef(0);
+
   useEffect(() => {
-    const atualizar = () => setAgora(new Date());
-    atualizar();
+    if (agoraServidor) {
+      const t = Date.parse(agoraServidor);
+      offsetRef.current = Number.isNaN(t) ? 0 : t - Date.now();
+    } else {
+      offsetRef.current = 0;
+    }
+    const atualizar = () => setAgora(new Date(Date.now() + offsetRef.current));
+    const primeiro = window.setTimeout(atualizar, 0);
     const timer = window.setInterval(atualizar, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  if (!agora || !dataEvento) return { tempo: null as TempoRestante | null, acontecendo: false, encerrado: false };
-  const inicio = dataEventoLocal(dataEvento);
-  const fim = dataFim ? dataEventoLocal(dataFim, true) : dataEventoLocal(dataEvento, true);
-  if (agora < inicio) return { tempo: calcularTempoRestante(inicio, agora), acontecendo: false, encerrado: false };
-  if (agora <= fim) return { tempo: null, acontecendo: true, encerrado: false };
-  return { tempo: null, acontecendo: false, encerrado: true };
+    const aoVoltarFoco = () => {
+      if (!document.hidden) atualizar();
+    };
+    document.addEventListener('visibilitychange', aoVoltarFoco);
+    return () => {
+      window.clearTimeout(primeiro);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', aoVoltarFoco);
+    };
+  }, [agoraServidor]);
+
+  return agora;
 }
 
 function Chip({
@@ -57,9 +78,11 @@ function Chip({
 
 /**
  * Contagens regressivas de um evento:
- * - Dias at\u00e9 o evento (dataEvento)
- * - Dias at\u00e9 a abertura das inscri\u00e7\u00f5es (inscricoesAbremEm)
- * - Dias at\u00e9 o fechamento das inscri\u00e7\u00f5es (inscricoesFechamEm)
+ * - Instante exato do início (dataEvento): dias, horas, minutos e segundos, por 1s.
+ * - "Acontecendo agora" do início até dataFim (ou até 3h depois, sem término).
+ * - "Sem hora definida" (meia-noite UTC): só os dias restantes e a data.
+ * - Chips de inscrições (abertura/fechamento).
+ * - Data e horário de início legíveis ("sábado, 21/11/2026 às 19:30").
  */
 export default function CountdownCard({
   dataEvento,
@@ -68,8 +91,9 @@ export default function CountdownCard({
   aceitaInscricoes = false,
   dataFim,
   exibirContagemRegressiva = true,
+  agoraServidor,
 }: CountdownCardProps) {
-  const contagem = useContagem(dataEvento, dataFim);
+  const agora = useRelogio(agoraServidor);
   const chips = useMemo(() => {
     const out: { key: string; icon: React.ReactNode; label: string; tone: 'neutral' | 'accent' | 'success' | 'danger' | 'warning' }[] = [];
 
@@ -106,22 +130,67 @@ export default function CountdownCard({
     return out;
   }, [inscricoesAbremEm, inscricoesFechamEm, aceitaInscricoes]);
 
-  const mostrarLive = exibirContagemRegressiva && !contagem.encerrado && Boolean(contagem.tempo || contagem.acontecendo);
-  if (chips.length === 0 && !mostrarLive) return null;
+  const temHorario = temHorarioDefinido(dataEvento);
+  const dataTexto = formatarDataHoraInicio(dataEvento);
+
+  let live: React.ReactNode = null;
+  let encerrado = false;
+
+  if (!agora) {
+    // Carregando: esqueleto — nunca "--".
+    live = <div className={styles.esqueleto} role="status" aria-label="Calculando contagem" />;
+  } else if (temHorario) {
+    const inicio = paraInstante(dataEvento);
+    const estado: { estado: EstadoContagem } = estadoContagem(
+      inicio,
+      dataFim ? paraInstante(dataFim, true) : undefined,
+      agora
+    );
+    if (estado.estado === 'FUTURO') {
+      const tempo = calcularTempoRestante(inicio, agora);
+      if (exibirContagemRegressiva && tempo) {
+        live = (
+          <div className={styles.liveCountdown} aria-live="off">
+            <strong>Começa em</strong>
+            <span className={styles.clockNumbers}>
+              {[tempo.dias, tempo.horas, tempo.minutos, tempo.segundos].map((n, index) => (
+                <span key={index}><b>{String(n).padStart(2, '0')}</b><small>{['dias', 'horas', 'min', 'seg'][index]}</small></span>
+              ))}
+            </span>
+          </div>
+        );
+      }
+    } else if (estado.estado === 'AGORA') {
+      live = (
+        <div className={styles.liveCountdown} aria-live="off">
+          <strong>Acontecendo agora</strong>
+        </div>
+      );
+    } else {
+      encerrado = true;
+    }
+  } else {
+    // Sem hora definida: só os dias restantes e a data.
+    const dias = diasAte(dataEvento);
+    if (dias !== null && dias >= 0) {
+      if (exibirContagemRegressiva) {
+        live = (
+          <div className={styles.liveCountdown} aria-live="off">
+            <strong>{dias > 1 ? `Faltam ${dias} dias` : dias === 1 ? 'Falta 1 dia' : 'É hoje'}</strong>
+          </div>
+        );
+      }
+    } else {
+      encerrado = true;
+    }
+  }
+
+  if (encerrado && chips.length === 0) return null;
 
   return (
     <div className={styles.card} aria-label="Contagens regressivas do evento">
-      {mostrarLive && (
-        <div className={styles.liveCountdown} aria-live="polite">
-          {contagem.acontecendo ? <strong>Acontecendo agora</strong> : contagem.tempo && (
-            <><strong>Começa em</strong><span className={styles.clockNumbers}>
-              {[contagem.tempo.dias, contagem.tempo.horas, contagem.tempo.minutos, contagem.tempo.segundos].map((n, index) => (
-                <span key={index}><b>{String(n).padStart(2, '0')}</b><small>{['dias', 'horas', 'min', 'seg'][index]}</small></span>
-              ))}
-            </span></>
-          )}
-        </div>
-      )}
+      {!encerrado && dataTexto && <p className={styles.dataInicio}>{dataTexto}</p>}
+      {live}
       {chips.filter((chip) => chip.key !== 'evento').map((c) => (
         <Chip key={c.key} icon={c.icon} label={c.label} tone={c.tone} />
       ))}

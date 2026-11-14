@@ -62,6 +62,12 @@ function idParams(id = 'id1') {
   return { params: Promise.resolve({ id }) };
 }
 
+function dataFutura(): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d.toISOString().slice(0, 10);
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'PASTOR' });
@@ -116,8 +122,9 @@ describe('isolamento de eventos por organizacao', () => {
     const res = await eventosPOST(
       jsonRequest('http://localhost/api/eventos', 'POST', {
         nome: 'Culto',
-        dataInicio: '2026-01-04',
-        dataEvento: '2026-01-04',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+        horaInicio: '19:00',
         organizacaoId: 'org-outra',
       })
     );
@@ -129,8 +136,9 @@ describe('isolamento de eventos por organizacao', () => {
     const res = await eventosPOST(
       jsonRequest('http://localhost/api/eventos', 'POST', {
         nome: 'Culto',
-        dataInicio: '2026-01-04',
-        dataEvento: '2026-01-04',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+        horaInicio: '19:00',
         organizacaoId: 'org-a',
       })
     );
@@ -142,15 +150,106 @@ describe('isolamento de eventos por organizacao', () => {
     );
   });
 
+  it('POST /api/eventos combina data + hora no instante de inicio (Fortaleza)', async () => {
+    const data = dataFutura();
+    await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', {
+        nome: 'Culto',
+        dataInicio: data,
+        dataEvento: data,
+        horaInicio: '19:30',
+        organizacaoId: 'org-a',
+      })
+    );
+    expect(prisma.evento.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          dataEvento: new Date(`${data}T22:30:00.000Z`),
+          dataInicio: new Date(`${data}T22:30:00.000Z`),
+        }),
+      })
+    );
+  });
+
+  it('POST /api/eventos recusa inicio no passado', async () => {
+    const res = await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', {
+        nome: 'Culto',
+        dataInicio: '2020-01-01',
+        dataEvento: '2020-01-01',
+        horaInicio: '19:00',
+      })
+    );
+    expect(res.status).toBe(400);
+    expect(prisma.evento.create).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/eventos exige hora de inicio', async () => {
+    const res = await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', {
+        nome: 'Culto',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+      })
+    );
+    expect(res.status).toBe(400);
+    expect(prisma.evento.create).not.toHaveBeenCalled();
+  });
+
   it('POST /api/eventos sem permissao retorna 403', async () => {
     mockPerm.mockResolvedValue(false);
     const res = await eventosPOST(
       jsonRequest('http://localhost/api/eventos', 'POST', {
         nome: 'Culto',
-        dataInicio: '2026-01-04',
-        dataEvento: '2026-01-04',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+        horaInicio: '19:00',
       })
     );
     expect(res.status).toBe(403);
+  });
+
+  it('PUT /api/eventos/[id] recusa termino anterior ao inicio', async () => {
+    mockFindUnique.mockResolvedValue({
+      id: 'id1',
+      organizacaoId: 'org-a',
+      dataEvento: new Date('2026-12-20T22:30:00.000Z'),
+      dataFim: null,
+    });
+    const res = await eventoPUT(
+      jsonRequest('http://localhost/api/eventos/id1', 'PUT', {
+        dataEvento: '2026-12-20',
+        horaInicio: '19:30',
+        dataFim: '2026-12-20',
+        horaFim: '18:00',
+      }),
+      idParams()
+    );
+    expect(res.status).toBe(400);
+    expect(prisma.evento.update).not.toHaveBeenCalled();
+  });
+
+  it('PUT /api/eventos/[id] combina data + hora e sincroniza dataInicio', async () => {
+    mockFindUnique.mockResolvedValue({
+      id: 'id1',
+      organizacaoId: 'org-a',
+      dataEvento: new Date('2026-12-20T22:30:00.000Z'),
+      dataFim: null,
+    });
+    await eventoPUT(
+      jsonRequest('http://localhost/api/eventos/id1', 'PUT', {
+        dataEvento: '2026-12-20',
+        horaInicio: '19:30',
+      }),
+      idParams()
+    );
+    expect(prisma.evento.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          dataEvento: new Date('2026-12-20T22:30:00.000Z'),
+          dataInicio: new Date('2026-12-20T22:30:00.000Z'),
+        }),
+      })
+    );
   });
 });

@@ -72,6 +72,7 @@ export async function GET(
         inscricoes: total,
         vagasRestantes: evento.limiteInscricoes != null ? Math.max(0, evento.limiteInscricoes - total) : null,
       },
+      agoraServidor: new Date().toISOString(),
     });
   } catch (error) {
     console.error('GET /api/public/eventos/[id] error:', error);

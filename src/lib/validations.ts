@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { combinarDataHora } from '@/lib/datas';
 
 export const membroSchema = z.object({
   nome: z.string().min(1, 'Nome é obrigatório'),
@@ -64,13 +65,18 @@ export const liderancaSchema = z.object({
   ministerioId: z.string().optional(),
 });
 
+const HORA_PADRAO = /^([01]\d|2[0-3]):[0-5]\d$/;
+const mensagemHora = 'Informe a hora no formato HH:mm';
+
 export const eventoSchema = z
   .object({
     nome: z.string().min(1, 'Nome é obrigatório'),
     categoriaId: z.string().optional(),
     dataInicio: z.string().min(1, 'Data de início é obrigatória'),
     dataEvento: z.string().min(1, 'Data do evento é obrigatória'),
+    horaInicio: z.string().regex(HORA_PADRAO, mensagemHora).optional().or(z.literal('')),
     dataFim: z.string().optional(),
+    horaFim: z.string().regex(HORA_PADRAO, mensagemHora).optional().or(z.literal('')),
     inscricoesAbremEm: z.string().optional(),
     inscricoesFechamEm: z.string().optional(),
     tema: z.string().optional(),
@@ -93,11 +99,17 @@ export const eventoSchema = z
     cidadeRecebedor: z.string().optional(),
   })
   .superRefine((val, ctx) => {
-    if (val.dataFim && val.dataEvento && new Date(val.dataFim) < new Date(val.dataEvento)) {
+    // Evento.dataEvento = instante exato de INÍCIO (Fortaleza); sem hora = 00:00.
+    const inicioInstante = val.dataEvento ? combinarDataHora(val.dataEvento, val.horaInicio) : null;
+    // Sem horaFim, o término é tratado como fim do dia (23:59).
+    const fimInstante = val.dataFim
+      ? combinarDataHora(val.dataFim, val.horaFim || '23:59')
+      : null;
+    if (inicioInstante && fimInstante && fimInstante.getTime() <= inicioInstante.getTime()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['dataFim'],
-        message: 'Data fim deve ser igual ou posterior à data do evento',
+        message: 'O término deve ser posterior ao início do evento',
       });
     }
     if (
@@ -112,6 +124,26 @@ export const eventoSchema = z
       });
     }
   });
+
+/** Criação: hora de início obrigatória e data+hora não podem estar no passado. */
+export const eventoCreateSchema = eventoSchema.superRefine((val, ctx) => {
+  if (!val.horaInicio) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['horaInicio'],
+      message: 'Informe a hora de início do evento',
+    });
+    return;
+  }
+  const inicioInstante = combinarDataHora(val.dataEvento, val.horaInicio);
+  if (inicioInstante.getTime() < Date.now()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['horaInicio'],
+      message: 'A data e hora de início não podem estar no passado',
+    });
+  }
+});
 
 export const avisoSchema = z.object({
   titulo: z.string().min(1, 'Título é obrigatório'),
