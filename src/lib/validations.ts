@@ -145,6 +145,17 @@ export const eventoCreateSchema = eventoSchema.superRefine((val, ctx) => {
   }
 });
 
+/** Pedido (toggle) de destaque no portal geral — admin da congregação. */
+export const solicitarPortalSchema = z.object({
+  solicitado: z.boolean(),
+});
+
+/** Ação do master na curadoria do portal geral. */
+export const curadoriaAcaoSchema = z.object({
+  acao: z.enum(['APROVAR', 'REJEITAR', 'REMOVER']),
+  nota: z.string().trim().max(500, 'Nota muito longa (máx. 500)').optional(),
+});
+
 export const avisoSchema = z.object({
   titulo: z.string().min(1, 'Título é obrigatório'),
   descricao: z.string().min(1, 'Descrição é obrigatória'),

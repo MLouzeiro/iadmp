@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useSession } from 'next-auth/react';
 import { Plus, Pencil, Trash2, Calendar, Users } from 'lucide-react';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
@@ -8,11 +9,13 @@ import Badge, { statusBadgeVariant } from '@/components/ui/Badge';
 import Modal, { ModalField } from '@/components/ui/Modal';
 import EmptyState from '@/components/ui/EmptyState';
 import SearchBar from '@/components/ui/SearchBar';
+import Switch from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import InscricoesManager from '@/components/admin/InscricoesManager';
 import { formatarDataHoraLista, separarDataHora, temHorarioDefinido } from '@/lib/datas';
 import { useOrganizacoes } from '@/hooks/useOrganizacoes';
 import styles from '@/components/ui/form.module.css';
+import localStyles from './eventos.module.css';
 
 interface Evento {
   id: string;
@@ -34,10 +37,30 @@ interface Evento {
   tipoChavePix?: string | null;
   nomeRecebedor?: string | null;
   cidadeRecebedor?: string | null;
+  organizacaoId?: string;
+  solicitadoPortalGeral?: boolean;
+  destaqueNoPortalGeral?: boolean;
+  curadoriaStatus?: string;
+  curadoriaNota?: string | null;
+}
+
+function curadoriaBadge(status?: string): { label: string; variant: 'gold' | 'ok' | 'err' | 'warn' } | null {
+  switch ((status || '').toUpperCase()) {
+    case 'SOLICITADA':
+      return { label: 'Solicitada', variant: 'warn' };
+    case 'APROVADA':
+      return { label: 'Aprovada', variant: 'gold' };
+    case 'REJEITADA':
+      return { label: 'Rejeitada', variant: 'err' };
+    default:
+      return null;
+  }
 }
 
 export default function EventosAdminPage() {
   const { toast, confirm } = useToast();
+  const { data: session } = useSession();
+  const isMaster = session?.user?.role === 'SUPER_ADMIN';
   const { orgs, loading: orgsLoading, multiOrg } = useOrganizacoes();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +84,8 @@ export default function EventosAdminPage() {
     orcamentoPrevisto: '',
     publicarNoSite: true,
     exibirContagemRegressiva: true,
+    solicitadoPortal: false,
+    destaquePortal: false,
     aceitaInscricoes: false,
     limiteInscricoes: '',
     taxaInscricao: '',
@@ -87,7 +112,7 @@ export default function EventosAdminPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', horaInicio: '', horaFim: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, exibirContagemRegressiva: true, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', dataEvento: '', horaInicio: '', horaFim: '', dataFim: '', inscricoesAbremEm: '', inscricoesFechamEm: '', diasDuracao: '', tema: '', local: '', imagemUrl: '', status: 'PLANEJADO', orcamentoPrevisto: '', publicarNoSite: true, exibirContagemRegressiva: true, solicitadoPortal: false, destaquePortal: false, aceitaInscricoes: false, limiteInscricoes: '', taxaInscricao: '', chavePix: '', tipoChavePix: 'CPF', nomeRecebedor: '', cidadeRecebedor: '' });
     setModalOpen(true);
   };
 
@@ -112,6 +137,8 @@ export default function EventosAdminPage() {
       orcamentoPrevisto: e.orcamentoPrevisto !== null ? String(e.orcamentoPrevisto) : '',
       publicarNoSite: e.publicarNoSite,
       exibirContagemRegressiva: e.exibirContagemRegressiva ?? true,
+      solicitadoPortal: e.solicitadoPortalGeral ?? false,
+      destaquePortal: e.destaqueNoPortalGeral ?? false,
       aceitaInscricoes: e.aceitaInscricoes ?? false,
       limiteInscricoes: e.limiteInscricoes != null ? String(e.limiteInscricoes) : '',
       taxaInscricao: e.taxaInscricao != null ? String(e.taxaInscricao) : '',
@@ -174,6 +201,8 @@ export default function EventosAdminPage() {
       cidadeRecebedor: form.cidadeRecebedor || undefined,
       publicarNoSite: form.publicarNoSite,
       exibirContagemRegressiva: form.exibirContagemRegressiva,
+      // Somente master — o servidor também ignora destaque de não-master.
+      ...(isMaster ? { destaqueNoPortalGeral: form.destaquePortal } : {}),
     };
 
     const res = await fetch(editando ? `/api/eventos/${editando.id}` : '/api/eventos', {
@@ -183,6 +212,22 @@ export default function EventosAdminPage() {
     });
 
     if (res.ok) {
+      // Pedido de destaque no portal geral (não-master) via rota dedicada.
+      if (
+        editando &&
+        !isMaster &&
+        form.solicitadoPortal !== (editando.solicitadoPortalGeral ?? false)
+      ) {
+        const resSol = await fetch(`/api/eventos/${editando.id}/solicitar-portal`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ solicitado: form.solicitadoPortal }),
+        });
+        if (!resSol.ok) {
+          const d = await resSol.json().catch(() => ({}));
+          toast(d.error || 'Não foi possível atualizar o pedido de destaque.', 'warn');
+        }
+      }
       toast(editando ? 'Evento atualizado.' : 'Evento criado.', 'ok');
       setModalOpen(false);
       fetchEventos();
@@ -241,8 +286,6 @@ export default function EventosAdminPage() {
       ],
     },
     { name: 'orcamentoPrevisto', label: 'Orçamento previsto (R$)', type: 'number', value: form.orcamentoPrevisto, min: 0, step: 0.01 },
-    { name: 'publicarNoSite', label: 'Publicar no site', type: 'checkbox', value: form.publicarNoSite, placeholder: 'Exibir no site público' },
-    { name: 'exibirContagemRegressiva', label: 'Exibir contagem regressiva', type: 'checkbox', value: form.exibirContagemRegressiva ?? true, placeholder: 'Mostrar dias, horas, minutos e segundos no site' },
     { name: 'aceitaInscricoes', label: 'Aceita inscrições', type: 'checkbox', value: form.aceitaInscricoes, placeholder: 'Abrir inscrições para este evento' },
     ...(form.aceitaInscricoes
       ? [
@@ -314,7 +357,9 @@ export default function EventosAdminPage() {
               </div>
               <div className={styles.listItemActions}>
                 <Badge variant={statusBadgeVariant(e.status)}>{e.status.replace(/_/g, ' ')}</Badge>
-                {e.publicarNoSite && <Badge variant="gold">SITE</Badge>}
+                {e.publicarNoSite && <Badge variant="green">Na congregação</Badge>}
+                {e.destaqueNoPortalGeral && <Badge variant="gold">No portal geral</Badge>}
+                {e.solicitadoPortalGeral && !e.destaqueNoPortalGeral && <Badge variant="warn">Solicitado</Badge>}
                 <Button size="sm" variant="secondary" icon={<Users size={14} />} onClick={() => setEventoSel(eventoSel === e.id ? null : e.id)}>Inscrições</Button>
                 <Button size="sm" variant="secondary" icon={<Pencil size={14} />} onClick={() => openEditar(e)}>Editar</Button>
                 <Button size="sm" variant="danger" icon={<Trash2 size={14} />} onClick={() => excluir(e)}>Excluir</Button>
@@ -351,7 +396,53 @@ export default function EventosAdminPage() {
         onSave={salvar}
         saveLabel={editando ? 'Salvar alterações' : 'Criar evento'}
         uploadOrganizacaoId={organizacaoEfetiva}
-      />
+      >
+        <div className={localStyles.publicacao}>
+          <span className={localStyles.publicacaoTitulo}>Publicação</span>
+          <Switch
+            checked={form.publicarNoSite}
+            onChange={(v) => setForm((p) => ({ ...p, publicarNoSite: v }))}
+            label="Publicar na página da minha congregação"
+          />
+          {form.publicarNoSite && !isMaster && (
+            <>
+              <div className={localStyles.publicacaoLinha}>
+                <Switch
+                  checked={form.solicitadoPortal}
+                  onChange={(v) => setForm((p) => ({ ...p, solicitadoPortal: v }))}
+                  label="Solicitar destaque no portal geral"
+                  disabled={!editando}
+                />
+                {(() => {
+                  const b = editando ? curadoriaBadge(editando.curadoriaStatus) : null;
+                  return b ? <Badge variant={b.variant}>{b.label}</Badge> : null;
+                })()}
+              </div>
+              {editando?.curadoriaStatus === 'REJEITADA' && editando.curadoriaNota && (
+                <p className={localStyles.nota}>Nota do master: {editando.curadoriaNota}</p>
+              )}
+            </>
+          )}
+          {form.publicarNoSite && isMaster && (
+            <div className={localStyles.publicacaoLinha}>
+              <Switch
+                checked={form.destaquePortal}
+                onChange={(v) => setForm((p) => ({ ...p, destaquePortal: v }))}
+                label="Destacar no portal geral"
+              />
+              {(() => {
+                const b = editando ? curadoriaBadge(editando.curadoriaStatus) : null;
+                return b ? <Badge variant={b.variant}>{b.label}</Badge> : null;
+              })()}
+            </div>
+          )}
+          <Switch
+            checked={form.exibirContagemRegressiva ?? true}
+            onChange={(v) => setForm((p) => ({ ...p, exibirContagemRegressiva: v }))}
+            label="Exibir contagem regressiva"
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

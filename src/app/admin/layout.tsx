@@ -7,6 +7,7 @@ import {
   Lightbulb, Settings, Palette, ChevronDown, ChevronRight, Shield, Music,
   LayoutTemplate, Radio, Mic, BarChart3, Menu, X, ClipboardList, Image as ImageIcon,
   Building2, Send, FileText, HardDrive, HeartHandshake, Sun, Moon, Search, UserPlus, Cake, Waves,
+  Star,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { signOut, useSession } from 'next-auth/react';
@@ -19,6 +20,7 @@ interface NavItem {
   path: string;
   icon: React.ElementType;
   countKey?: 'membros' | 'eventos';
+  somenteMaster?: boolean;
   sub?: { name: string; path: string; icon: React.ElementType }[];
 }
 
@@ -69,6 +71,7 @@ const grupos: { label: string; itens: NavItem[] }[] = [
         ],
       },
       { name: 'Eventos', path: '/admin/eventos', icon: Calendar, countKey: 'eventos' },
+      { name: 'Curadoria', path: '/admin/curadoria', icon: Star, somenteMaster: true },
       { name: 'Financeiro', path: '/admin/financeiro', icon: DollarSign },
       { name: 'Avisos', path: '/admin/avisos', icon: Bell },
       { name: 'Galeria', path: '/admin/galeria', icon: Images },
@@ -123,6 +126,7 @@ const screenTitles: Record<string, string> = {
   '/admin/liturgia/modelos': 'Liturgia — Modelos',
   '/admin/liturgia/nova': 'Nova programação',
   '/admin/eventos': 'Eventos',
+  '/admin/curadoria': 'Curadoria do portal geral',
   '/admin/financeiro': 'Financeiro',
   '/admin/avisos': 'Avisos',
   '/admin/galeria': 'Galeria',
@@ -156,21 +160,22 @@ const roleLabels: Record<string, string> = {
 
 const searchEntries = grupos.flatMap((grupo) =>
   grupo.itens.flatMap((item) => [
-    { name: item.name, path: item.path, group: grupo.label, icon: item.icon },
+    { name: item.name, path: item.path, group: grupo.label, icon: item.icon, somenteMaster: item.somenteMaster ?? false },
     ...(item.sub || []).map((sub) => ({
       name: sub.name,
       path: sub.path,
       group: `${grupo.label} · ${item.name}`,
       icon: sub.icon,
+      somenteMaster: item.somenteMaster ?? false,
     })),
   ])
 );
 
 const quickEntries = [
-  { name: 'Novo membro', path: '/admin/membros', group: 'Ações rápidas', icon: UserPlus },
-  { name: 'Novo evento', path: '/admin/eventos', group: 'Ações rápidas', icon: Calendar },
-  { name: 'Novo aviso', path: '/admin/avisos', group: 'Ações rápidas', icon: Bell },
-  { name: 'Novo lançamento', path: '/admin/financeiro', group: 'Ações rápidas', icon: DollarSign },
+  { name: 'Novo membro', path: '/admin/membros', group: 'Ações rápidas', icon: UserPlus, somenteMaster: false },
+  { name: 'Novo evento', path: '/admin/eventos', group: 'Ações rápidas', icon: Calendar, somenteMaster: false },
+  { name: 'Novo aviso', path: '/admin/avisos', group: 'Ações rápidas', icon: Bell, somenteMaster: false },
+  { name: 'Novo lançamento', path: '/admin/financeiro', group: 'Ações rápidas', icon: DollarSign, somenteMaster: false },
 ];
 
 function normalizar(valor: string) {
@@ -352,9 +357,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const termo = normalizar(searchQuery.trim());
   const resultados = (termo
     ? [...searchEntries, ...quickEntries].filter(
-        (item) => normalizar(item.name).includes(termo) || normalizar(item.group).includes(termo)
+        (item) =>
+          !item.somenteMaster &&
+          (normalizar(item.name).includes(termo) || normalizar(item.group).includes(termo))
       )
-    : [...quickEntries, ...searchEntries]
+    : [...quickEntries, ...searchEntries].filter((item) => !item.somenteMaster)
   ).slice(0, 18);
 
   const gruposResultado = resultados.reduce<Record<string, typeof resultados>>((acc, item) => {
@@ -393,6 +400,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div key={grupo.label} className={styles.sideGroup}>
               <div className={styles.sideLabel}>{grupo.label}</div>
               {grupo.itens.map((item) => {
+                if (item.somenteMaster && !isMaster) return null;
                 if (item.path === '/admin/batismos' && !menuAccess.batismos) return null;
                 if (item.path === '/admin/aniversariantes' && !menuAccess.aniversariantes) return null;
                 const Icon = item.icon;

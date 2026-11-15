@@ -15,6 +15,7 @@ export default function PortalEventosPage({ slug }: { slug?: string }) {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: '24' });
     if (slug) params.set('slug', slug);
+    else params.set('escopo', 'geral');
 
     fetchJson<{ eventos: EventoPublico[] }>(`/api/public/eventos?${params}`, controller.signal)
       .then((data) => setEventos(data?.eventos || []))
@@ -72,7 +73,9 @@ export default function PortalEventosPage({ slug }: { slug?: string }) {
             ) : (
               <div className={ui.empty}>
                 {filtro === 'Todos'
-                  ? 'Nenhuma programação publicada no momento.'
+                  ? slug
+                    ? 'Nenhuma programação publicada no momento.'
+                    : 'Em breve novas programações.'
                   : 'Nenhuma programação nesse tema no momento.'}
               </div>
             )}

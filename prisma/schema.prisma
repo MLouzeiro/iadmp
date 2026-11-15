@@ -36,6 +36,8 @@ model User {
   liderancaHistoricoAutor     LiderancaHistorico[] @relation("LiderancaHistoricoAutor")
   eventoOrganizadorUser       EventoOrganizador[] @relation("EventoOrganizadorUser")
   storedFilesUploaded         StoredFile[]        @relation("StoredFileUploader")
+  eventosSolicitadosPortal    Evento[]            @relation("EventoSolicitadoPortal")
+  eventosCuradoria            Evento[]            @relation("EventoCuradoria")
 }
 
 enum Role {
@@ -455,6 +457,18 @@ model Evento {
   tarefas           TarefaEvento[]
   inscricoes        Inscricao[]
   organizadores     EventoOrganizador[]
+  solicitadoPortalGeral   Boolean   @default(false)
+  solicitadoPorId         String?
+  solicitadoPor           User?     @relation("EventoSolicitadoPortal", fields: [solicitadoPorId], references: [id])
+  solicitadoEm            DateTime?
+  destaqueNoPortalGeral   Boolean   @default(false)
+  curadoriaStatus         String    @default("NENHUMA") // NENHUMA, SOLICITADA, APROVADA, REJEITADA
+  curadoriaPorId          String?
+  curadoriaPor            User?     @relation("EventoCuradoria", fields: [curadoriaPorId], references: [id])
+  curadoriaEm             DateTime?
+  curadoriaNota           String?
+  
+  @@index([destaqueNoPortalGeral, dataEvento])
 
   @@index([organizacaoId])
   @@index([congregacaoId])

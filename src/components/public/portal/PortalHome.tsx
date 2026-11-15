@@ -24,7 +24,7 @@ import type {
   HeroStats,
   HorarioCulto,
   PregacaoPublica,
-  ProgramacaoPublica,
+  ProximoEventoPublico,
   VersiculoPublico,
 } from '@/components/public/portal/portal-types';
 import {
@@ -47,7 +47,7 @@ interface HomeData {
   congregacoes: CongregacaoPublica[];
   galeria: GaleriaItemPublico[];
   heroStats: HeroStats | null;
-  programacao: ProgramacaoPublica[];
+  proximo: ProximoEventoPublico | null;
 }
 
 const INITIAL_DATA: HomeData = {
@@ -59,7 +59,7 @@ const INITIAL_DATA: HomeData = {
   congregacoes: [],
   galeria: [],
   heroStats: null,
-  programacao: [],
+  proximo: null,
 };
 
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
@@ -103,9 +103,12 @@ export default function PortalHome({ slug }: { slug?: string }) {
       slug ? Promise.resolve(null) : fetchJson<{ organizacoes: CongregacaoPublica[] }>('/api/public/congregacoes', controller.signal),
       fetchJson<{ imagens: GaleriaItemPublico[] }>(withSlug('/api/public/galeria?limit=4', slug), controller.signal),
       fetchJson<HeroStats>(withSlug('/api/public/hero-stats', slug), controller.signal),
-      fetchJson<{ programacao: ProgramacaoPublica[] }>(withSlug('/api/public/programacao?limit=1', slug), controller.signal),
+      fetchJson<ProximoEventoPublico>(
+        slug ? withSlug('/api/public/proximo-evento', slug) : '/api/public/proximo-evento?escopo=geral',
+        controller.signal
+      ),
     ])
-      .then(([igreja, versiculo, eventos, pregacoes, avisos, congregacoes, galeria, heroStats, programacao]) => {
+      .then(([igreja, versiculo, eventos, pregacoes, avisos, congregacoes, galeria, heroStats, proximo]) => {
         setData({
           igreja,
           versiculo: versiculo?.versiculo || null,
@@ -115,7 +118,7 @@ export default function PortalHome({ slug }: { slug?: string }) {
           congregacoes: congregacoes?.organizacoes || [],
           galeria: galeria?.imagens || [],
           heroStats,
-          programacao: programacao?.programacao || [],
+          proximo: proximo || null,
         });
         setLoading(false);
       })
@@ -135,8 +138,6 @@ export default function PortalHome({ slug }: { slug?: string }) {
   const config = data.igreja?.configuracoes;
   const paginaPublica = data.igreja?.paginaPublica;
   const horarios: HorarioCulto[] = paginaPublica?.secaoRodapeInfo?.horariosCulto || [];
-  const proximoEvento = data.eventos[0] || null;
-  const proximaProgramacao = data.programacao[0] || null;
   const whatsappUrl = apenasDigitos(config?.rodapeWhatsapp)
     ? `https://wa.me/${apenasDigitos(config?.rodapeWhatsapp)}`
     : null;
@@ -163,35 +164,24 @@ export default function PortalHome({ slug }: { slug?: string }) {
       ].filter(Boolean) as { valor: number; rotulo: string }[]
     : [];
 
-  const proximo = proximaProgramacao
-    ? {
-        nome: proximaProgramacao.tipoCulto || proximaProgramacao.tema || 'Próxima programação',
-        data: proximaProgramacao.data.slice(0, 10),
-        hora: proximaProgramacao.horarioInicio,
-        dataContagem: proximaProgramacao.horarioInicio
-          ? `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioInicio}:00-03:00`
-          : `${proximaProgramacao.data.slice(0, 10)}T00:00:00.000Z`,
-        fimContagem: proximaProgramacao.horarioFimPrevisto ? `${proximaProgramacao.data.slice(0, 10)}T${proximaProgramacao.horarioFimPrevisto}:00-03:00` : undefined,
-        mostrarContagem: proximaProgramacao.exibirContagemRegressiva !== false,
-        local: null,
-        href: pageHref('/eventos'),
-      }
-    : proximoEvento
-      ? (() => {
-          const inicioISO = proximoEvento.dataEvento || proximoEvento.dataInicio || '';
-          const { data: dataCivil, hora } = separarDataHora(inicioISO);
-          return {
-            nome: proximoEvento.nome,
-            data: dataCivil,
-            hora: temHorarioDefinido(inicioISO) ? hora : null,
-            dataContagem: inicioISO,
-            fimContagem: proximoEvento.dataFim,
-            mostrarContagem: proximoEvento.exibirContagemRegressiva !== false,
-            local: proximoEvento.local,
-            href: pageHref(`/eventos/${proximoEvento.id}`),
-          };
-        })()
-      : null;
+  const proximoDados = data.proximo;
+  const proximoEvento = proximoDados?.evento || null;
+  const proximo = proximoEvento
+    ? (() => {
+        const inicioISO = proximoEvento.dataEvento || proximoEvento.dataInicio || '';
+        const { data: dataCivil, hora } = separarDataHora(inicioISO);
+        return {
+          nome: proximoEvento.nome,
+          data: dataCivil,
+          hora: temHorarioDefinido(inicioISO) ? hora : null,
+          dataContagem: inicioISO,
+          fimContagem: proximoEvento.dataFim,
+          mostrarContagem: proximoEvento.exibirContagemRegressiva !== false,
+          local: proximoEvento.local,
+          href: pageHref(`/eventos/${proximoEvento.id}`),
+        };
+      })()
+    : null;
 
   return (
     <>
@@ -249,7 +239,7 @@ export default function PortalHome({ slug }: { slug?: string }) {
                 <>
                   <div className={styles.nextTop}>
                     <div>
-                      <span className={styles.nextLabel}>Próximo culto</span>
+                      <span className={styles.nextLabel}>Próxima programação</span>
                       <strong>{proximo.nome}</strong>
                     </div>
                     {proximo.hora && <span className={`${ui.badge} ${ui.badgeGreen}`}>{proximo.hora}</span>}
@@ -264,16 +254,23 @@ export default function PortalHome({ slug }: { slug?: string }) {
                       </>
                     )}
                   </div>
-                  {proximo.mostrarContagem && proximo.dataContagem && <CountdownCard dataEvento={proximo.dataContagem} dataFim={proximo.fimContagem} exibirContagemRegressiva />}
+                  {proximo.mostrarContagem && proximo.dataContagem && (
+                    <CountdownCard
+                      dataEvento={proximo.dataContagem}
+                      dataFim={proximo.fimContagem}
+                      exibirContagemRegressiva
+                      agoraServidor={proximoDados?.agoraServidor || null}
+                    />
+                  )}
                   <Link href={proximo.href} className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${ui.btnBlock}`}>
                     Ver detalhes do culto
                   </Link>
                 </>
               ) : (
                 <>
-                  <span className={styles.nextLabel}>Próximo culto</span>
+                  <span className={styles.nextLabel}>Próxima programação</span>
                   <strong className={styles.nextEmpty}>
-                    {loading ? 'Carregando programação...' : 'Nenhuma programação publicada.'}
+                    {loading ? 'Carregando programação...' : 'Em breve novas programações.'}
                   </strong>
                   <Link href={pageHref('/eventos')} className={`${ui.btn} ${ui.btnOutline} ${ui.btnSm} ${ui.btnBlock}`}>
                     Ver programações

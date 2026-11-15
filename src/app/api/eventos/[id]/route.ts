@@ -103,8 +103,45 @@ export async function PUT(
     if (body.local !== undefined) data.local = body.local;
     if (body.responsavelGeral !== undefined) data.responsavelGeral = body.responsavelGeral;
     if (body.imagemUrl !== undefined) data.imagemUrl = body.imagemUrl || null;
-    if (body.publicarNoSite !== undefined) data.publicarNoSite = body.publicarNoSite;
+    if (body.publicarNoSite !== undefined) {
+      data.publicarNoSite = body.publicarNoSite;
+      // Regra de curadoria: despublicar na congregação remove o evento do portal geral.
+      if (body.publicarNoSite === false) {
+        data.destaqueNoPortalGeral = false;
+        data.solicitadoPortalGeral = false;
+        data.solicitadoPorId = null;
+        data.solicitadoEm = null;
+        data.curadoriaStatus = 'NENHUMA';
+        if (body.destaqueNoPortalGeral === true) {
+          return NextResponse.json(
+            { error: 'Evento despublicado não pode permanecer em destaque no portal geral' },
+            { status: 400 }
+          );
+        }
+      }
+    }
     if (body.exibirContagemRegressiva !== undefined) data.exibirContagemRegressiva = body.exibirContagemRegressiva;
+    // destaqueNoPortalGeral e campos de curadoria são gerenciados apenas pelo
+    // master (aqui ou em /api/curadoria/eventos) — body de não-master é ignorado.
+    if (user.role === 'SUPER_ADMIN' && body.destaqueNoPortalGeral !== undefined) {
+      if (body.destaqueNoPortalGeral) {
+        if (body.publicarNoSite === false) {
+          return NextResponse.json(
+            { error: 'Evento despublicado não pode permanecer em destaque no portal geral' },
+            { status: 400 }
+          );
+        }
+        data.destaqueNoPortalGeral = true;
+        data.curadoriaStatus = 'APROVADA';
+        data.curadoriaPorId = user.id;
+        data.curadoriaEm = new Date();
+      } else {
+        data.destaqueNoPortalGeral = false;
+        data.curadoriaStatus = 'NENHUMA';
+        data.curadoriaPorId = user.id;
+        data.curadoriaEm = new Date();
+      }
+    }
     if (body.orcamentoPrevisto !== undefined) data.orcamentoPrevisto = body.orcamentoPrevisto;
     if (body.aceitaInscricoes !== undefined) data.aceitaInscricoes = Boolean(body.aceitaInscricoes);
     if (body.limiteInscricoes !== undefined) data.limiteInscricoes = body.limiteInscricoes ?? null;

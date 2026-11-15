@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Calendar, MapPin, Clock, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import EventosList from '@/components/public/EventosList';
+import { formatarDataHoraInicio } from '@/lib/datas';
 import styles from '../page.module.css';
 
 interface Evento {
@@ -112,7 +112,7 @@ export default function IgrejaEventosPage() {
 
               <div className={styles.eventoCardMeta}>
                 <div className={styles.metaItem}>
-                  <Calendar size={16} /> {formatDate(evento.dataEvento)}
+                  <Calendar size={16} /> {formatarDataHoraInicio(evento.dataEvento)}
                   {evento.dataFim && ` a ${formatDate(evento.dataFim)}`}
                 </div>
                 {evento.local && (
@@ -138,7 +138,7 @@ export default function IgrejaEventosPage() {
               )}
 
               {evento.aceitaInscricoes && (
-                <Link href={`/igreja/${slug}/eventos/${evento.id}`} className={styles.btnInscricao}>
+                <Link href={`/eventos/${evento.id}`} className={styles.btnInscricao}>
                   <ArrowRight size={14} /> Inscrever-se
                 </Link>
               )}

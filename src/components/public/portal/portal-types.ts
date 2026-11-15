@@ -133,6 +133,19 @@ export interface ProgramacaoPublica {
   pregador: string | null;
 }
 
+export interface ProximoEventoPublico {
+  evento:
+    | (Pick<
+        EventoPublico,
+        'id' | 'nome' | 'tema' | 'dataEvento' | 'dataInicio' | 'dataFim' | 'local' | 'imagemUrl' | 'exibirContagemRegressiva'
+      > & {
+        organizacao?: { nome: string; slug: string | null } | null;
+        congregacao?: { nome: string } | null;
+      })
+    | null;
+  agoraServidor: string;
+}
+
 export interface LiderPublico {
   id: string;
   nome: string;
