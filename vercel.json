@@ -3,5 +3,5 @@
   "framework": "nextjs",
   "outputDirectory": ".next",
   "installCommand": "npm install",
-  "crons": [{ "path": "/api/cron/aniversariantes", "schedule": "* * * * *" }]
+  "crons": [{ "path": "/api/cron/aniversariantes", "schedule": "0 11 * * *" }]
 }
