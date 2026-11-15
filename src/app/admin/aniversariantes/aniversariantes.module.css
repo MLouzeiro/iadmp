@@ -7,10 +7,10 @@
 .search { display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--border-color); border-radius: 9px; color: var(--text-muted); }
 .search input { border: 0; outline: 0; color: var(--text-primary); background: transparent; }
 .tableWrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: .8rem .65rem; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
-th { color: var(--text-muted); font-size: .76rem; text-transform: uppercase; }
-td { color: var(--text-primary); font-size: .9rem; }
+.tableWrap table { width: 100%; border-collapse: collapse; text-align: left; }
+.tableWrap th, .tableWrap td { padding: .8rem .65rem; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.tableWrap th { color: var(--text-muted); font-size: .76rem; text-transform: uppercase; }
+.tableWrap td { color: var(--text-primary); font-size: .9rem; }
 .empty { text-align: center; color: var(--text-muted); padding: 2rem; }
 .whatsapp { display: inline-flex; align-items: center; gap: .35rem; color: var(--color-success); text-decoration: none; }
 .disabled { color: var(--text-muted); opacity: .6; border: 0; background: transparent; }
