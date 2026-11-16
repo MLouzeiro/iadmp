@@ -78,6 +78,21 @@
   font-weight: 600;
 }
 
+.progresso {
+  margin-top: 0.55rem;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.progressoBarra {
+  height: 100%;
+  background: var(--gradient-gold);
+  transition: width 0.2s ease;
+}
+
 .erro {
   margin-top: 0.55rem;
   display: flex;

@@ -14,13 +14,15 @@ export async function POST(request: NextRequest) {
     const pasta = (formData.get('pasta') as string) || 'geral';
     const entityTipo = formData.get('entityTipo') as string | null;
     const entityId = formData.get('entityId') as string | null;
+    const oldUrl = (formData.get('oldUrl') as string | null) || null;
 
     if (!arquivo || !(arquivo instanceof File)) {
       return NextResponse.json({ error: 'Nenhum arquivo enviado.' }, { status: 400 });
     }
-    // Para usuários comuns, a organização vem do vínculo carregado no servidor;
-    // o campo enviado pelo navegador é usado somente pelo MASTER.
-    const scope = await resolveOrgScope(user, user.role === 'SUPER_ADMIN' ? organizacaoSolicitada : undefined);
+    // O campo organizacaoId do navegador é sempre VALIDADO contra o escopo da sessão:
+    // - não-MASTER fora do escopo → ORG_FORBIDDEN (403);
+    // - MASTER pode escolher qualquer organização (resolvida no servidor).
+    const scope = await resolveOrgScope(user, organizacaoSolicitada);
     const organizacaoId = user.role === 'SUPER_ADMIN'
       ? await resolveTargetOrgId(user, organizacaoSolicitada)
       : scope.requestedOrgId;
@@ -33,12 +35,13 @@ export async function POST(request: NextRequest) {
       entityTipo: entityTipo || undefined,
       entityId: entityId || undefined,
       uploadedById: user.id,
+      oldUrl,
     });
 
     if (!resultado.ok) {
       const status =
         resultado.codigo === 'SEM_ESPACO' ? 507 :
-        resultado.codigo === 'TIPO_INVALIDO' || resultado.codigo === 'GRANDE_DEMAIS' ? 400 :
+        resultado.codigo === 'TIPO_INVALIDO' || resultado.codigo === 'GRANDE_DEMAIS' || resultado.codigo === 'DIMENSOES_INVALIDAS' ? 400 :
         resultado.codigo === 'NAO_CONFIGURADO' ? 503 : 500;
       return NextResponse.json({ error: resultado.erro, codigo: resultado.codigo }, { status });
     }
@@ -59,6 +62,8 @@ export async function POST(request: NextRequest) {
       sizeBytes: resultado.sizeBytes,
     }, { status: 201 });
   } catch (e) {
+    if ((e as Error).message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if ((e as Error).message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     if ((e as Error).message === ORG_FORBIDDEN) return NextResponse.json({ error: 'Sem permissão para esta organização.' }, { status: 403 });
     if ((e as Error).message === ORG_REQUIRED) return NextResponse.json({ error: 'Selecione uma organização.' }, { status: 400 });
     return NextResponse.json({ error: `Erro no upload: ${(e as Error).message}` }, { status: 500 });

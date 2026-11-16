@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Upload, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import styles from './upload-field.module.css';
 
 interface UploadFieldProps {
@@ -17,6 +17,10 @@ interface UploadFieldProps {
   onStatusChange?: (status: 'idle' | 'uploading' | 'ok' | 'erro') => void;
 }
 
+const ACCEPT_PADRAO = 'image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon';
+const MIME_OK = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon'];
+const TAMANHO_MAX_GLOBAL = 8 * 1024 * 1024; // maior limite server-side (galeria); servidor valida por pasta
+
 export default function UploadField({
   organizacaoId,
   value,
@@ -25,16 +29,24 @@ export default function UploadField({
   entityTipo,
   entityId,
   label = 'Enviar imagem',
-  accept = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml',
+  accept = ACCEPT_PADRAO,
   disabled = false,
   onStatusChange,
 }: UploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [progresso, setProgresso] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState(false);
 
   const selecionar = () => inputRef.current?.click();
+
+  const limpar = () => {
+    setSucesso(false);
+    setErro(null);
+    onStatusChange?.('idle');
+    onChange('');
+  };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -52,22 +64,22 @@ export default function UploadField({
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      const msg = 'Arquivo muito grande. Máximo 5 MB.';
+    if (file.size > TAMANHO_MAX_GLOBAL) {
+      const msg = `Arquivo muito grande. Máximo permitido: ${TAMANHO_MAX_GLOBAL / 1024 / 1024} MB.`;
       setErro(msg);
       onStatusChange?.('erro');
       return;
     }
 
-    const mimeOk = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon'];
-    if (!mimeOk.includes(file.type)) {
-      const msg = 'Tipo de arquivo não permitido. Use JPEG, PNG, WebP, GIF, SVG ou ICO.';
+    if (file.type && !MIME_OK.includes(file.type)) {
+      const msg = 'Tipo de arquivo não permitido. Use JPEG, PNG, WebP, GIF ou ICO.';
       setErro(msg);
       onStatusChange?.('erro');
       return;
     }
 
     setUploading(true);
+    setProgresso(0);
     try {
       const fd = new FormData();
       fd.append('arquivo', file);
@@ -75,25 +87,36 @@ export default function UploadField({
       fd.append('pasta', pasta);
       if (entityTipo) fd.append('entityTipo', entityTipo);
       if (entityId) fd.append('entityId', entityId);
+      // Arquivo antigo (da mesma pasta) para o servidor limpar após o novo upload
+      if (value) fd.append('oldUrl', value);
 
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      const data = await res.json().catch(() => ({}));
+      const url = await new Promise<string>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/upload');
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) setProgresso(Math.round((ev.loaded / ev.total) * 100));
+        };
+        xhr.onload = () => {
+          let data: { url?: string; error?: string } = {};
+          try { data = JSON.parse(xhr.responseText); } catch { /* resposta não JSON */ }
+          if (xhr.status >= 200 && xhr.status < 300 && data.url) resolve(data.url);
+          else reject(new Error(data.error || 'Erro ao enviar o arquivo.'));
+        };
+        xhr.onerror = () => reject(new Error('Falha de conexão no upload.'));
+        xhr.send(fd);
+      });
 
-      if (res.ok && data.url) {
-        onChange(data.url);
-        setSucesso(true);
-        setErro(null);
-        onStatusChange?.('ok');
-      } else {
-        const msg = data.error || 'Erro ao enviar o arquivo.';
-        setErro(msg);
-        onStatusChange?.('erro');
-      }
-    } catch {
-      setErro('Falha de conexão no upload.');
+      onChange(url);
+      setSucesso(true);
+      setErro(null);
+      onStatusChange?.('ok');
+    } catch (err) {
+      const msg = (err as Error).message || 'Erro ao enviar o arquivo.';
+      setErro(msg);
       onStatusChange?.('erro');
     } finally {
       setUploading(false);
+      setProgresso(0);
     }
   };
 
@@ -110,10 +133,15 @@ export default function UploadField({
           disabled={bloqueado}
         >
           {uploading ? <Loader2 size={16} className={styles.spin} /> : <Upload size={16} />}
-          {uploading ? 'Enviando...' : 'Escolher arquivo'}
+          {uploading ? `Enviando... ${progresso}%` : 'Escolher arquivo'}
         </button>
+        {value && !uploading && (
+          <button type="button" className={styles.btn} onClick={limpar} disabled={disabled}>
+            <X size={16} /> Remover
+          </button>
+        )}
         <span className={styles.hint}>
-          JPEG, PNG, WebP, GIF, SVG ou ICO · máx. 5 MB
+          JPEG, PNG, WebP, GIF ou ICO · limite definido por uso
         </span>
       </div>
 
@@ -126,12 +154,20 @@ export default function UploadField({
         aria-label="Selecionar arquivo para upload"
       />
 
-      {sucesso && value && (
+      {uploading && progresso > 0 && (
+        <div className={styles.progresso}>
+          <div className={styles.progressoBarra} style={{ width: `${progresso}%` }} />
+        </div>
+      )}
+
+      {value && !uploading && (
         <div className={styles.preview}>
           <img src={value} alt="Preview do arquivo enviado" />
-          <span className={styles.ok}>
-            <CheckCircle2 size={14} /> Enviado com sucesso
-          </span>
+          {sucesso && (
+            <span className={styles.ok}>
+              <CheckCircle2 size={14} /> Enviado com sucesso
+            </span>
+          )}
         </div>
       )}
 

@@ -180,10 +180,10 @@ export default function ConfiguracoesPage() {
               organizacaoId={organizacaoId}
               value={config.faviconUrl}
               onChange={(url) => setConfig((p) => ({ ...p, faviconUrl: url }))}
-              pasta="config"
+              pasta="favicon"
               entityTipo="ConfiguracoesIgreja"
-              label="Enviar favicon"
-              accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/svg+xml"
+              label="Enviar favicon (quadrado)"
+              accept="image/png,image/x-icon,image/vnd.microsoft.icon"
             />
           </div>
         </div>

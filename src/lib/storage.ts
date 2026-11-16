@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { getSupabase, isSupabaseConfigured, SUPABASE_BUCKET } from '@/lib/supabase';
 
+import { randomUUID } from 'crypto';
+
 // ---------- Tipos ----------
 export type NivelAlerta = 'NORMAL' | 'ATENCAO' | 'CRITICO' | 'URGENTE' | 'CHEIO' | 'INDISPONIVEL';
 
@@ -29,16 +31,136 @@ export const LIMITES_PADRAO: ConfigLimites = {
 };
 
 // ---------- Upload ----------
-const MIME_PERMITIDOS = [
+// SVG é bloqueado: não há sanitização de SVG neste projeto (risco de XSS).
+export const MIME_PERMITIDOS = [
   'image/jpeg',
   'image/png',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
   'image/x-icon',
   'image/vnd.microsoft.icon',
 ];
-const TAMANHO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB por arquivo
+
+// Limite de tamanho por finalidade (pasta). Pasta desconhecida usa o padrão.
+export const LIMITE_PADRAO_BYTES = 5 * 1024 * 1024; // 5 MB
+export const LIMITE_POR_PASTA: Record<string, number> = {
+  config: 2 * 1024 * 1024, // logo / identidade: 2 MB
+  favicon: 2 * 1024 * 1024, // favicon: 2 MB
+  galeria: 8 * 1024 * 1024, // fotos de galeria: 8 MB
+  banners: 5 * 1024 * 1024,
+  eventos: 5 * 1024 * 1024,
+  pregacoes: 5 * 1024 * 1024,
+  site: 5 * 1024 * 1024,
+};
+
+export function limiteDaPasta(pasta?: string): number {
+  if (!pasta) return LIMITE_PADRAO_BYTES;
+  return LIMITE_POR_PASTA[pasta] ?? LIMITE_PADRAO_BYTES;
+}
+
+/** Normaliza a pasta para um slug seguro (bloqueia path traversal). */
+export function sanitizarPasta(pasta?: string | null): string {
+  const slug = (pasta || 'geral')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9-]/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return slug || 'geral';
+}
+
+/** Detecta o tipo REAL do arquivo pelo conteúdo (magic bytes). Retorna null se desconhecido. */
+export function detectarTipoReal(buffer: Buffer): string | null {
+  if (buffer.length < 12) return null;
+  const b = buffer;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.subarray(0, 3).toString('ascii') === 'GIF') return 'image/gif';
+  if (b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  if (b[0] === 0x00 && b[1] === 0x00 && b[2] === 0x01 && b[3] === 0x00) return 'image/x-icon';
+  const head = b.subarray(0, 512).toString('utf8').toLowerCase();
+  if (head.includes('<svg') || head.includes('<?xml')) return 'image/svg+xml';
+  return null;
+}
+
+export interface Dimensoes {
+  largura: number;
+  altura: number;
+}
+
+/** Lê as dimensões de uma imagem (JPEG, PNG, GIF, WebP, ICO). Retorna null se não conseguir. */
+export function lerDimensoes(buffer: Buffer, mime: string): Dimensoes | null {
+  const b = buffer;
+  try {
+    if (mime === 'image/png' && b.length >= 24) {
+      return { largura: b.readUInt32BE(16), altura: b.readUInt32BE(20) };
+    }
+    if (mime === 'image/gif' && b.length >= 10) {
+      return { largura: b.readUInt16LE(6), altura: b.readUInt16LE(8) };
+    }
+    if (mime === 'image/x-icon' && b.length >= 8) {
+      return { largura: (b[6] || 256), altura: (b[7] || 256) };
+    }
+    if (mime === 'image/jpeg') {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const marker = b[i + 1];
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { largura: b.readUInt16BE(i + 7), altura: b.readUInt16BE(i + 5) };
+        }
+        const len = b.readUInt16BE(i + 2);
+        i += 2 + len;
+      }
+      return null;
+    }
+    if (mime === 'image/webp' && b.length >= 30) {
+      const formato = b.subarray(12, 16).toString('ascii');
+      if (formato === 'VP8 ') {
+        return { largura: b.readUInt16LE(26) & 0x3fff, altura: b.readUInt16LE(28) & 0x3fff };
+      }
+      if (formato === 'VP8L') {
+        const bits = b.readUInt32LE(21);
+        return { largura: (bits & 0x3fff) + 1, altura: ((bits >> 14) & 0x3fff) + 1 };
+      }
+      if (formato === 'VP8X') {
+        return { largura: b.readUIntLE(24, 3) + 1, altura: b.readUIntLE(27, 3) + 1 };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+const DIMENSAO_MAX_LADO = 8000;
+
+/** Regras de dimensão por finalidade. Retorna mensagem de erro ou null se OK. */
+export function validarDimensoes(pasta: string, dims: Dimensoes | null): string | null {
+  if (!dims) return null;
+  if (dims.largura > DIMENSAO_MAX_LADO || dims.altura > DIMENSAO_MAX_LADO) {
+    return `Imagem muito grande (${dims.largura}x${dims.altura}px). Máximo: ${DIMENSAO_MAX_LADO}px por lado.`;
+  }
+  if (pasta === 'banners' && dims.altura > dims.largura) {
+    return 'Banner deve ter proporção larga (largura maior que a altura).';
+  }
+  if (pasta === 'favicon' && dims.largura !== dims.altura) {
+    return 'Favicon deve ser quadrado (largura igual à altura).';
+  }
+  return null;
+}
+
+const EXTENSAO_POR_MIME: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/x-icon': '.ico',
+  'image/vnd.microsoft.icon': '.ico',
+};
 
 export interface ResultadoUpload {
   ok: boolean;
@@ -46,7 +168,7 @@ export interface ResultadoUpload {
   path?: string;
   sizeBytes?: number;
   erro?: string;
-  codigo?: 'SEM_ESPACO' | 'TIPO_INVALIDO' | 'GRANDE_DEMAIS' | 'ERRO_INTERNO' | 'NAO_CONFIGURADO';
+  codigo?: 'SEM_ESPACO' | 'TIPO_INVALIDO' | 'GRANDE_DEMAIS' | 'DIMENSOES_INVALIDAS' | 'ERRO_INTERNO' | 'NAO_CONFIGURADO';
 }
 
 export function sanitizarNomeArquivo(nome: string): string {
@@ -97,29 +219,45 @@ export async function uploadArquivo(params: {
   entityTipo?: string;
   entityId?: string;
   uploadedById?: string;
+  oldUrl?: string | null;
 }): Promise<ResultadoUpload> {
-  const { organizacaoId, arquivo, pasta = 'geral', entityTipo, entityId, uploadedById } = params;
+  const { organizacaoId, arquivo, pasta: pastaBruta = 'geral', entityTipo, entityId, uploadedById, oldUrl } = params;
+  const pasta = sanitizarPasta(pastaBruta);
 
   if (!isSupabaseConfigured()) {
     return { ok: false, erro: 'Supabase Storage não configurado.', codigo: 'NAO_CONFIGURADO' };
   }
 
-  // Validação de tipo (não confiar só na extensão)
-  if (!MIME_PERMITIDOS.includes(arquivo.type)) {
+  const buffer = Buffer.from(await arquivo.arrayBuffer());
+
+  // Validação do tipo REAL pelo conteúdo (magic bytes) — não confiar no navegador
+  const tipoReal = detectarTipoReal(buffer);
+  if (!tipoReal || !MIME_PERMITIDOS.includes(tipoReal)) {
+    const motivo = tipoReal === 'image/svg+xml'
+      ? 'SVG não é permitido por segurança.'
+      : `Conteúdo não reconhecido como imagem (JPEG, PNG, WebP, GIF ou ICO). Recebido: ${arquivo.type || 'desconhecido'}.`;
     return {
       ok: false,
-      erro: `Tipo de arquivo não permitido: ${arquivo.type || 'desconhecido'}. Permitidos: JPEG, PNG, WebP, GIF, SVG.`,
+      erro: `Tipo de arquivo não permitido. ${motivo}`,
       codigo: 'TIPO_INVALIDO',
     };
   }
 
-  // Validação de tamanho
-  if (arquivo.size > TAMANHO_MAX_BYTES) {
+  // Validação de tamanho por finalidade
+  const limiteBytes = limiteDaPasta(pasta);
+  if (arquivo.size > limiteBytes) {
     return {
       ok: false,
-      erro: `Arquivo muito grande (${(arquivo.size / 1024 / 1024).toFixed(1)} MB). Máximo: ${TAMANHO_MAX_BYTES / 1024 / 1024} MB.`,
+      erro: `Arquivo muito grande (${(arquivo.size / 1024 / 1024).toFixed(1)} MB). Máximo para "${pasta}": ${limiteBytes / 1024 / 1024} MB.`,
       codigo: 'GRANDE_DEMAIS',
     };
+  }
+
+  // Dimensões por finalidade
+  const dims = lerDimensoes(buffer, tipoReal);
+  const erroDims = validarDimensoes(pasta, dims);
+  if (erroDims) {
+    return { ok: false, erro: erroDims, codigo: 'DIMENSOES_INVALIDAS' };
   }
 
   // Bloqueio se armazenamento cheio
@@ -130,15 +268,13 @@ export async function uploadArquivo(params: {
 
   try {
     const supabase = getSupabase();
-    const nomeSeguro = sanitizarNomeArquivo(arquivo.name || 'arquivo');
-    const ext = nomeSeguro.includes('.') ? nomeSeguro.slice(nomeSeguro.lastIndexOf('.')) : '';
-    const base = nomeSeguro.replace(/\.[^.]+$/, '');
-    const path = `${organizacaoId}/${pasta}/${Date.now()}_${base}${ext}`;
+    // Nome gerado NO SERVIDOR (uuid + extensão segura); nome original é descartado do path
+    const ext = EXTENSAO_POR_MIME[tipoReal] || '';
+    const path = `${organizacaoId}/${pasta}/${Date.now()}_${randomUUID()}${ext}`;
 
-    const buffer = Buffer.from(await arquivo.arrayBuffer());
     const { data, error } = await supabase.storage
       .from(SUPABASE_BUCKET)
-      .upload(path, buffer, { contentType: arquivo.type, upsert: false });
+      .upload(path, buffer, { contentType: tipoReal, upsert: false });
 
     if (error) {
       // Erro típico de cota esgotada
@@ -159,9 +295,9 @@ export async function uploadArquivo(params: {
           organizacaoId,
           bucket: SUPABASE_BUCKET,
           path: data.path,
-          fileName: arquivo.name || nomeSeguro,
+          fileName: arquivo.name || 'arquivo',
           sizeBytes: arquivo.size,
-          contentType: arquivo.type,
+          contentType: tipoReal,
           etag: data.id || null,
           entityTipo: entityTipo || null,
           entityId: entityId || null,
@@ -173,10 +309,47 @@ export async function uploadArquivo(params: {
       console.warn('[storage] Upload ok mas falhou registrar StoredFile para', data.path);
     }
 
+    // Substituição: remover o arquivo antigo (bucket + registro) sem deixar órfãos
+    if (oldUrl) {
+      const pathAntigo = extrairPathDoUrl(oldUrl);
+      if (pathAntigo && pathAntigo.startsWith(`${organizacaoId}/`) && pathAntigo !== data.path) {
+        try {
+          await removerArquivo(pathAntigo);
+        } catch {
+          // Falha ao remover o antigo não deve invalidar o novo upload
+          console.warn('[storage] Falhou remover arquivo antigo:', pathAntigo);
+        }
+      }
+    }
+
     return { ok: true, url: urlPublica, path: data.path, sizeBytes: arquivo.size };
   } catch (e) {
     return { ok: false, erro: `Erro interno no upload: ${(e as Error).message}`, codigo: 'ERRO_INTERNO' };
   }
+}
+
+/** Extrai o path do objeto a partir de uma URL pública do bucket. */
+export function extrairPathDoUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url, 'http://placeholder.local');
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    const bucketIndex = segments.indexOf(SUPABASE_BUCKET);
+    if (bucketIndex === -1) return null;
+    const path = segments.slice(bucketIndex + 1).join('/');
+    return path || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove o arquivo do bucket e marca o registro como inativo (sem DELETE físico do registro). */
+export async function removerArquivo(path: string): Promise<void> {
+  const supabase = getSupabase();
+  await supabase.storage.from(SUPABASE_BUCKET).remove([path]);
+  await prisma.storedFile.updateMany({
+    where: { bucket: SUPABASE_BUCKET, path },
+    data: { ativo: false },
+  });
 }
 
 // ---------- Coleta de uso ----------
