@@ -55,12 +55,13 @@ export async function GET(request: NextRequest) {
     const realizado = new Map<string, number>();
     for (const l of lancamentos) {
       if (!l.categoriaFinanceiraId) continue;
-      realizado.set(l.categoriaFinanceiraId, (realizado.get(l.categoriaFinanceiraId) || 0) + valorNumerico(l.valor));
+      const chave = `${l.congregacaoId || ''}:${l.categoriaFinanceiraId}`;
+      realizado.set(chave, (realizado.get(chave) || 0) + valorNumerico(l.valor));
     }
 
     const itens = orcamentos.map((o) => {
       const previsto = valorNumerico(o.valorPrevisto);
-      const gasto = realizado.get(o.categoriaFinanceiraId) || 0;
+      const gasto = realizado.get(`${o.congregacaoId}:${o.categoriaFinanceiraId}`) || 0;
       return {
         id: o.id,
         organizacaoId: o.organizacaoId,

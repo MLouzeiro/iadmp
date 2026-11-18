@@ -10,8 +10,10 @@ import EmptyState from '@/components/ui/EmptyState';
 import SearchBar from '@/components/ui/SearchBar';
 import { KpiCard, KpiGrid, TableWrap } from '@/components/ui/KpiCard';
 import ChartBars from '@/components/ui/ChartBars';
+import Tabs from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import CategoriasManager from '@/components/admin/CategoriasManager';
+import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraPanel';
 import { Tag } from 'lucide-react';
 import { formatarDataBR } from '@/lib/datas';
 import styles from '@/components/ui/form.module.css';
@@ -87,6 +89,7 @@ export default function FinanceiroPage() {
   const [cats, setCats] = useState<{ id: string; nome: string; genero: string; ativo?: boolean }[]>([]);
   const [eventos, setEventos] = useState<{ id: string; nome: string }[]>([]);
   const [rel, setRel] = useState<RelatorioFinanceiro | null>(null);
+  const [aba, setAba] = useState('lancamentos');
 
   const fetchLancamentos = useCallback(() => {
     fetch('/api/financeiro')
@@ -237,9 +240,22 @@ export default function FinanceiroPage() {
       <PageHead
         title="Financeiro"
         subtitle="Livro-razão único · dízimo, oferta, doação, inscrição e despesa"
-        actions={<><Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Lançamento</Button><Button variant="secondary" icon={<Tag size={15} />} onClick={() => setCatsOpen(true)} size="sm">Categorias</Button><a href="/admin/relatorios" style={{ textDecoration: 'none' }}><Button variant="secondary" icon={<FileText size={15} />} size="sm">Relatórios</Button></a></>}
+        actions={aba === 'lancamentos' ? <><Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Lançamento</Button><Button variant="secondary" icon={<Tag size={15} />} onClick={() => setCatsOpen(true)} size="sm">Categorias</Button><a href="/admin/relatorios" style={{ textDecoration: 'none' }}><Button variant="secondary" icon={<FileText size={15} />} size="sm">Relatórios</Button></a></> : undefined}
       />
 
+      <Tabs
+        items={[
+          { id: 'lancamentos', label: 'Lançamentos' },
+          { id: 'saude', label: 'Saúde e alertas' },
+        ]}
+        active={aba}
+        onChange={setAba}
+      />
+
+      {aba === 'saude' && <SaudeFinanceiraPanel />}
+
+      {aba === 'lancamentos' && (
+        <>
       <KpiGrid>
         <KpiCard label="Receitas" value={money(entradas)} icon={<TrendingUp size={22} />} />
         <KpiCard label="Despesas" value={money(saidas)} icon={<TrendingDown size={22} />} />
@@ -342,6 +358,8 @@ export default function FinanceiroPage() {
             })}
           </tbody>
         </TableWrap>
+      )}
+        </>
       )}
 
       <Modal

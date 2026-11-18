@@ -185,15 +185,13 @@ export async function GET(request: NextRequest) {
     for (const l of lancamentos) {
       if (l.generoMovimentacao !== 'SAIDA' || !l.categoriaFinanceiraId) continue;
       if (l.quando < inicioAtual || l.quando >= fimAtual) continue;
-      realizadoPorCategoria.set(
-        l.categoriaFinanceiraId,
-        (realizadoPorCategoria.get(l.categoriaFinanceiraId) || 0) + centavos(l.valor)
-      );
+      const chave = `${l.congregacaoId || ''}:${l.categoriaFinanceiraId}`;
+      realizadoPorCategoria.set(chave, (realizadoPorCategoria.get(chave) || 0) + centavos(l.valor));
     }
 
     const itensOrcamento = orcamentos.map((o) => {
       const previsto = valorNumerico(o.valorPrevisto);
-      const realizado = reais(realizadoPorCategoria.get(o.categoriaFinanceiraId) || 0);
+      const realizado = reais(realizadoPorCategoria.get(`${o.congregacaoId}:${o.categoriaFinanceiraId}`) || 0);
       return {
         id: o.id,
         congregacaoId: o.congregacaoId,
