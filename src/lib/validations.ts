@@ -203,6 +203,31 @@ export const financeiroSchema = z.object({
   eventoId: z.string().optional(),
 });
 
+export const configuracaoFinanceiraSchema = z.object({
+  fundoReservaMetaMeses: z.number().int().min(0, 'Meta inválida').max(60).optional(),
+  fundoReservaAtual: z.number().min(0, 'Reserva não pode ser negativa').optional(),
+  despesaFixaMensal: z.number().min(0, 'Despesa fixa não pode ser negativa').optional(),
+  mesesHistorico: z.number().int().min(3, 'Use ao menos 3 meses').max(24).optional(),
+});
+
+export const orcamentoCategoriaSchema = z.object({
+  congregacaoId: z.string().optional(),
+  categoriaFinanceiraId: z.string().min(1, 'Categoria é obrigatória'),
+  anoMes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve estar em YYYY-MM'),
+  valorPrevisto: z.number().min(0, 'Valor previsto não pode ser negativo'),
+});
+
+export const despesaPendenteSchema = z.object({
+  congregacaoId: z.string().optional(),
+  descricao: z.string().min(1, 'Descrição é obrigatória').max(200),
+  valor: z.number().min(0.01, 'Valor deve ser maior que zero'),
+  vencimento: z.string().min(1, 'Vencimento é obrigatório'),
+  status: z.enum(['PENDENTE', 'PAGA', 'CANCELADA']).optional(),
+  categoriaFinanceiraId: z.string().optional(),
+  fornecedor: z.string().max(120).optional().or(z.literal('')),
+  observacoes: z.string().max(500).optional().or(z.literal('')),
+});
+
 export const inscricaoPublicaSchema = z.object({
   nome: z.string().min(2, 'Nome muito curto').max(120),
   email: z.string().email('E-mail inválido').optional().or(z.literal('')),
