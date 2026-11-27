@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         categoria: true,
-        campanha: true,
+        campanhas: { orderBy: [{ principal: 'desc' }, { createdAt: 'asc' }] },
         avaliacao: true,
         congregacao: { select: { id: true, nome: true } },
         organizacao: { select: { id: true, nome: true } },

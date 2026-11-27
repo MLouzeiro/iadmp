@@ -23,15 +23,17 @@ export async function GET(
       include: {
         congregacao: { select: { id: true, nome: true } },
         evento: { select: { id: true, nome: true } },
+        campanha: { select: { id: true, nome: true, principal: true } },
       },
     });
     if (!lancamento) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
     await assertOrgAccess(user.id, lancamento.organizacaoId, request, lancamento.congregacaoId);
     return NextResponse.json(lancamento);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : '';
+    if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao buscar lançamento' }, { status: 500 });
   }
 }
@@ -71,6 +73,34 @@ export async function PUT(
     }
 
     const novoEventoId = (data.eventoId as string | null | undefined) ?? existing.eventoId;
+
+    let campanhaIdFinal = body.campanhaId !== undefined
+      ? (body.campanhaId ? String(body.campanhaId) : null)
+      : existing.campanhaId;
+    if (novoEventoId !== existing.eventoId && body.campanhaId === undefined) {
+      campanhaIdFinal = null;
+    }
+    if (campanhaIdFinal) {
+      if (!novoEventoId) {
+        return NextResponse.json({ error: 'Selecione o evento antes da campanha' }, { status: 400 });
+      }
+      const campanha = await prisma.campanha.findFirst({
+        where: { id: campanhaIdFinal, eventoId: novoEventoId },
+        select: { id: true, organizacaoId: true, congregacaoId: true },
+      });
+      if (!campanha) {
+        return NextResponse.json({ error: 'Campanha não encontrada para este evento' }, { status: 400 });
+      }
+      if (campanha.organizacaoId !== existing.organizacaoId) {
+        return NextResponse.json({ error: 'Campanha pertence a outra organização' }, { status: 400 });
+      }
+      campanhaIdFinal = campanha.id;
+    }
+    const campanhaAfetada = campanhaIdFinal !== existing.campanhaId;
+    if (body.campanhaId !== undefined || campanhaAfetada) {
+      data.campanhaId = campanhaIdFinal;
+    }
+
     const eventoAfetado = novoEventoId && novoEventoId !== existing.eventoId;
 
     // Livro-razão único: INSCRICAO manual em evento com recebimentos automáticos
@@ -95,12 +125,15 @@ export async function PUT(
       const atualizado = await tx.eventoFinanceiro.update({
         where: { id },
         data,
-        include: { congregacao: { select: { id: true, nome: true } } },
+        include: {
+          congregacao: { select: { id: true, nome: true } },
+          campanha: { select: { id: true, nome: true, principal: true } },
+        },
       });
 
-      if (eventoAfetado) {
+      if (eventoAfetado || campanhaAfetada) {
         if (existing.eventoId) await atualizarTotaisEvento(tx, existing.eventoId);
-        if (novoEventoId) await atualizarTotaisEvento(tx, novoEventoId);
+        if (eventoAfetado && novoEventoId) await atualizarTotaisEvento(tx, novoEventoId);
       }
 
       return atualizado;
@@ -118,10 +151,11 @@ export async function PUT(
     });
 
     return NextResponse.json(lancamento);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : '';
+    if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao atualizar lançamento' }, { status: 500 });
   }
 }
@@ -157,10 +191,11 @@ export async function DELETE(
     });
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : '';
+    if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao excluir lançamento' }, { status: 500 });
   }
 }

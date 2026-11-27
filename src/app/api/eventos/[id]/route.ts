@@ -21,7 +21,7 @@ export async function GET(
       where: { id },
       include: {
         categoria: true,
-        campanha: true,
+        campanhas: { orderBy: [{ principal: 'desc' }, { createdAt: 'asc' }] },
         avaliacao: true,
         participantes: true,
         financeiro: true,

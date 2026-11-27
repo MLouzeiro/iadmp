@@ -14,6 +14,7 @@ import Tabs from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import CategoriasManager from '@/components/admin/CategoriasManager';
 import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraPanel';
+import CampanhasManager, { EventoComCampanhas } from '@/components/admin/financeiro/CampanhasManager';
 import { Tag } from 'lucide-react';
 import { formatarDataBR } from '@/lib/datas';
 import styles from '@/components/ui/form.module.css';
@@ -30,6 +31,8 @@ interface Lancamento {
   responsavel: string | null;
   observacoes: string | null;
   congregacao?: { id: string; nome: string } | null;
+  campanhaId?: string | null;
+  campanha?: { id: string; nome: string; principal: boolean } | null;
 }
 
 const CATEGORIAS = [
@@ -66,7 +69,7 @@ interface RelatorioFinanceiro {
 
 export default function FinanceiroPage() {
   const { toast, confirm } = useToast();
-  const { orgs, loading: orgsLoading, multiOrg } = useOrganizacoes();
+  const { orgs, multiOrg } = useOrganizacoes();
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -85,9 +88,11 @@ export default function FinanceiroPage() {
     categoriaFinanceiraId: '',
     observacoes: '',
     eventoId: '',
+    campanhaId: '',
   });
   const [cats, setCats] = useState<{ id: string; nome: string; genero: string; ativo?: boolean }[]>([]);
-  const [eventos, setEventos] = useState<{ id: string; nome: string }[]>([]);
+  const [eventos, setEventos] = useState<EventoComCampanhas[]>([]);
+  const [eventosLoading, setEventosLoading] = useState(true);
   const [rel, setRel] = useState<RelatorioFinanceiro | null>(null);
   const [aba, setAba] = useState('lancamentos');
 
@@ -107,15 +112,32 @@ export default function FinanceiroPage() {
       .catch(() => setRel(null));
   }, []);
   useEffect(() => { fetch('/api/financeiro/categorias').then(r => r.json()).then(d => setCats(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
-  useEffect(() => { fetch('/api/eventos').then(r => r.json()).then(d => setEventos(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
+  const fetchEventos = useCallback(() => {
+    setEventosLoading(true);
+    fetch('/api/eventos')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setEventos(Array.isArray(d) ? d : []))
+      .catch(() => setEventos([]))
+      .finally(() => setEventosLoading(false));
+  }, []);
+  useEffect(() => {
+    let ativo = true;
+    fetch('/api/eventos')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => { if (ativo) setEventos(Array.isArray(d) ? d : []); })
+      .catch(() => { if (ativo) setEventos([]); })
+      .finally(() => { if (ativo) setEventosLoading(false); });
+    return () => { ativo = false; };
+  }, []);
 
   const entradas = lancamentos.filter((l) => l.generoMovimentacao === 'ENTRADA').reduce((s, l) => s + (typeof l.valor === 'string' ? parseFloat(l.valor) : l.valor), 0);
   const saidas = lancamentos.filter((l) => l.generoMovimentacao === 'SAIDA').reduce((s, l) => s + (typeof l.valor === 'string' ? parseFloat(l.valor) : l.valor), 0);
   const saldo = entradas - saidas;
+  const campanhasDoEvento = eventos.find((e) => e.id === form.eventoId)?.campanhas || [];
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', descricao: '', valor: '', tipo: 'ENTRADA', categoria: 'DIZIMO', data: '', responsavel: '', fornecedor: '', observacoes: '', categoriaFinanceiraId: '', eventoId: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', descricao: '', valor: '', tipo: 'ENTRADA', categoria: 'DIZIMO', data: '', responsavel: '', fornecedor: '', observacoes: '', categoriaFinanceiraId: '', eventoId: '', campanhaId: '' });
     setModalOpen(true);
   };
 
@@ -133,6 +155,7 @@ export default function FinanceiroPage() {
       observacoes: l.observacoes || '',
       categoriaFinanceiraId: (l as { categoriaFinanceiraId?: string }).categoriaFinanceiraId || '',
       eventoId: (l as unknown as { eventoId?: string }).eventoId || '',
+      campanhaId: l.campanhaId || '',
     });
     setModalOpen(true);
   };
@@ -157,6 +180,7 @@ export default function FinanceiroPage() {
       observacoes: form.observacoes || undefined,
       categoriaFinanceiraId: form.categoriaFinanceiraId || undefined,
       eventoId: form.eventoId || undefined,
+      campanhaId: form.campanhaId || undefined,
     };
 
     const res = await fetch(editando ? `/api/financeiro/${editando.id}` : '/api/financeiro', {
@@ -208,13 +232,27 @@ export default function FinanceiroPage() {
       ],
     },
     { name: 'categoria', label: 'Categoria', type: 'select', value: form.categoria, options: CATEGORIAS },
-    ...((form.categoria === 'INSCRICAO' && !editando) ? [{
+    {
       name: 'eventoId',
-      label: 'Evento (recebimentos por inscrição)',
+      label: form.categoria === 'INSCRICAO' ? 'Evento (recebimentos por inscrição)' : 'Evento (opcional)',
       type: 'select' as const,
       value: form.eventoId,
-      required: true,
-      options: [{ value: '', label: 'Selecione o evento...' }, ...eventos.map((e) => ({ value: e.id, label: e.nome }))],
+      required: form.categoria === 'INSCRICAO' && !editando,
+      options: [
+        { value: '', label: form.categoria === 'INSCRICAO' ? 'Selecione o evento...' : 'Nenhum' },
+        ...eventos.map((e) => ({ value: e.id, label: e.nome })),
+      ],
+      full: true,
+    },
+    ...(campanhasDoEvento.length > 0 ? [{
+      name: 'campanhaId',
+      label: 'Campanha (opcional)',
+      type: 'select' as const,
+      value: form.campanhaId,
+      options: [
+        { value: '', label: 'Sem campanha (evento)' },
+        ...campanhasDoEvento.map((c) => ({ value: c.id, label: c.principal ? `${c.nome} (principal)` : c.nome })),
+      ],
       full: true,
     }] : []),
     { name: 'categoriaFinanceiraId', label: 'Categoria detalhada', type: 'select', value: form.categoriaFinanceiraId, options: [{ value: '', label: 'Nenhuma' }, ...cats.filter(c => c.ativo !== false).map(c => ({ value: c.id, label: c.nome }))], full: true },
@@ -225,7 +263,9 @@ export default function FinanceiroPage() {
   ];
 
   const onChange = (name: string, value: string | number | boolean) => {
-    setForm((p) => ({ ...p, [name]: value }));
+    setForm((p) => name === 'eventoId'
+      ? { ...p, eventoId: String(value), campanhaId: '' }
+      : { ...p, [name]: value });
   };
 
   const filtrados = lancamentos.filter((l) =>
@@ -239,18 +279,23 @@ export default function FinanceiroPage() {
     <div>
       <PageHead
         title="Financeiro"
-        subtitle="Livro-razão único · dízimo, oferta, doação, inscrição e despesa"
+        subtitle="Livro-razão único · dízimo, oferta, doação, inscrição, campanhas e despesa"
         actions={aba === 'lancamentos' ? <><Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Lançamento</Button><Button variant="secondary" icon={<Tag size={15} />} onClick={() => setCatsOpen(true)} size="sm">Categorias</Button><a href="/admin/relatorios" style={{ textDecoration: 'none' }}><Button variant="secondary" icon={<FileText size={15} />} size="sm">Relatórios</Button></a></> : undefined}
       />
 
       <Tabs
         items={[
           { id: 'lancamentos', label: 'Lançamentos' },
+          { id: 'campanhas', label: 'Campanhas' },
           { id: 'saude', label: 'Saúde e alertas' },
         ]}
         active={aba}
         onChange={setAba}
       />
+
+      {aba === 'campanhas' && (
+        <CampanhasManager eventos={eventos} loadingEventos={eventosLoading} onChanged={fetchEventos} />
+      )}
 
       {aba === 'saude' && <SaudeFinanceiraPanel />}
 
@@ -342,7 +387,14 @@ export default function FinanceiroPage() {
               const entrada = l.generoMovimentacao === 'ENTRADA';
               return (
                 <tr key={l.id}>
-                  <td>{l.descricao}</td>
+                  <td>
+                    {l.descricao}
+                    {l.campanha && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        Campanha: {l.campanha.nome}
+                      </div>
+                    )}
+                  </td>
                   <td><Badge variant={entrada ? 'ok' : 'err'}>{l.categoria}</Badge></td>
                   <td>{dataBR(l.quando)}</td>
                   <td style={{ color: 'var(--text-muted)' }}>{l.responsavel || '—'}</td>

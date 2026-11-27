@@ -192,15 +192,38 @@ async function executarBackfill(prisma, { dryRun = false, log = console.log } = 
       where: { id: eventoId },
       data: { totalReceitas, totalDespesas },
     });
-    const campanha = await prisma.campanha.findUnique({
+    const campanhas = await prisma.campanha.findMany({
       where: { eventoId },
-      select: { id: true, valorArrecadado: true },
+      select: { id: true, principal: true, valorArrecadado: true },
+      orderBy: [{ principal: 'desc' }, { createdAt: 'asc' }],
     });
-    if (campanha && valorNumerico(campanha.valorArrecadado) !== totalReceitas) {
-      await prisma.campanha.update({
-        where: { id: campanha.id },
-        data: { valorArrecadado: totalReceitas },
-      });
+    if (campanhas.length > 0) {
+      const explicito = new Map();
+      let totalExplicito = 0;
+      for (const campanha of campanhas) {
+        const soma = await prisma.eventoFinanceiro.aggregate({
+          where: { eventoId, campanhaId: campanha.id, generoMovimentacao: 'ENTRADA' },
+          _sum: { valor: true },
+        });
+        const valor = arredondar2(valorNumerico(soma._sum.valor));
+        explicito.set(campanha.id, valor);
+        totalExplicito += valor;
+      }
+      const semVinculo = arredondar2(Math.max(0, totalReceitas - totalExplicito));
+      const principal = campanhas.find((campanha) => campanha.principal);
+
+      for (const campanha of campanhas) {
+        let valorFinal = campanhas.length === 1 ? totalReceitas : explicito.get(campanha.id) || 0;
+        if (campanhas.length > 1 && principal?.id === campanha.id) {
+          valorFinal = arredondar2(valorFinal + semVinculo);
+        }
+        if (valorNumerico(campanha.valorArrecadado) !== valorFinal) {
+          await prisma.campanha.update({
+            where: { id: campanha.id },
+            data: { valorArrecadado: valorFinal },
+          });
+        }
+      }
     }
   }
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @jest-environment node
  */
 import { registrarPagamento, estornarPagamento, PagamentoError } from '@/lib/pagamentos';
@@ -9,7 +9,7 @@ const inscricaoUpdate = jest.fn();
 const efCreate = jest.fn();
 const efAggregate = jest.fn();
 const eventoUpdate = jest.fn();
-const campanhaFindUnique = jest.fn();
+const campanhaFindMany = jest.fn();
 const campanhaUpdate = jest.fn();
 const pagCreate = jest.fn();
 const pagFindUnique = jest.fn();
@@ -19,7 +19,7 @@ const txObj = {
   inscricao: { findUnique: inscricaoFindUnique, update: inscricaoUpdate },
   eventoFinanceiro: { create: efCreate, aggregate: efAggregate },
   evento: { update: eventoUpdate },
-  campanha: { findUnique: campanhaFindUnique, update: campanhaUpdate },
+  campanha: { findMany: campanhaFindMany, update: campanhaUpdate },
   pagamento: { create: pagCreate, findUnique: pagFindUnique, update: pagUpdate },
 };
 
@@ -32,7 +32,7 @@ jest.mock('@/lib/prisma', () => ({
       aggregate: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__efAggregate(...a),
     },
     evento: { update: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__eventoUpdate(...a) },
-    campanha: { findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindUnique(...a) },
+    campanha: { findMany: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindMany(...a) },
     pagamento: {
       create: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__pagCreate(...a),
       findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__pagFindUnique(...a),
@@ -60,7 +60,7 @@ beforeEach(() => {
   efCreate.mockResolvedValue({ id: 'ef1', valor: 50 });
   efAggregate.mockResolvedValue({ _sum: { valor: 50 } });
   eventoUpdate.mockResolvedValue({});
-  campanhaFindUnique.mockResolvedValue(null);
+  campanhaFindMany.mockResolvedValue([]);
   pagCreate.mockResolvedValue({ id: 'pag1' });
   pagFindUnique.mockResolvedValue(null);
   pagUpdate.mockResolvedValue({ id: 'pag1', status: 'ESTORNADO' });
@@ -245,4 +245,3 @@ describe('estornarPagamento', () => {
     await expect(estornarPagamento({ pagamentoId: 'xx', userId: 'u1', organizacaoId: 'org1' })).rejects.toBeInstanceOf(PagamentoError);
   });
 });
-

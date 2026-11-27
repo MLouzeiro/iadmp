@@ -14,7 +14,7 @@ const inscricaoUpdate = jest.fn();
 const efCreate = jest.fn();
 const efAggregate = jest.fn();
 const eventoUpdate = jest.fn();
-const campanhaFindUnique = jest.fn();
+const campanhaFindMany = jest.fn();
 const campanhaUpdate = jest.fn();
 const pagCreate = jest.fn();
 const pagFindUnique = jest.fn();
@@ -26,7 +26,7 @@ gi.__inscricaoUpdate = inscricaoUpdate;
 gi.__efCreate = efCreate;
 gi.__efAggregate = efAggregate;
 gi.__eventoUpdate = eventoUpdate;
-gi.__campanhaFindUnique = campanhaFindUnique;
+gi.__campanhaFindMany = campanhaFindMany;
 gi.__campanhaUpdate = campanhaUpdate;
 gi.__pagCreate = pagCreate;
 gi.__pagFindUnique = pagFindUnique;
@@ -45,7 +45,7 @@ jest.mock('@/lib/prisma', () => ({
     },
     evento: { update: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__eventoUpdate(...a) },
     campanha: {
-      findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindUnique(...a),
+      findMany: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindMany(...a),
       update: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaUpdate(...a),
     },
     pagamento: {
@@ -123,7 +123,7 @@ beforeEach(() => {
   efCreate.mockResolvedValue({ id: 'ef1' });
   efAggregate.mockResolvedValue({ _sum: { valor: 50 } });
   eventoUpdate.mockResolvedValue({});
-  campanhaFindUnique.mockResolvedValue(null);
+  campanhaFindMany.mockResolvedValue([]);
   pagCreate.mockResolvedValue({ id: 'pag1', valor: 50, forma: 'PIX', status: 'PAGO', eventoFinanceiroId: 'ef1' });
   pagFindUnique.mockResolvedValue(null);
   pagUpdate.mockResolvedValue({ id: 'pag1' });
@@ -136,7 +136,7 @@ beforeEach(() => {
     inscricao: { findUnique: inscricaoFindUnique, update: inscricaoUpdate },
     eventoFinanceiro: { create: efCreate, aggregate: efAggregate },
     evento: { update: eventoUpdate },
-    campanha: { findUnique: campanhaFindUnique, update: campanhaUpdate },
+    campanha: { findMany: campanhaFindMany, update: campanhaUpdate },
     pagamento: { create: pagCreate, findUnique: pagFindUnique, update: pagUpdate },
   };
 });

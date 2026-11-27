@@ -201,6 +201,39 @@ export const financeiroSchema = z.object({
   observacoes: z.string().optional(),
   categoriaFinanceiraId: z.string().optional(),
   eventoId: z.string().optional(),
+  campanhaId: z.string().optional(),
+});
+
+export const campanhaSchema = z
+  .object({
+    organizacaoId: z.string().optional(),
+    eventoId: z.string().min(1, 'Evento é obrigatório'),
+    nome: z.string().trim().min(1, 'Nome é obrigatório').max(120).optional(),
+    meta: z.number().min(0.01, 'Meta deve ser maior que zero'),
+    dataInicio: z.string().min(1, 'Data de início é obrigatória'),
+    dataFim: z.string().min(1, 'Data de fim é obrigatória'),
+    descricao: z.string().max(500).optional().or(z.literal('')),
+    principal: z.boolean().optional(),
+  })
+  .superRefine((val, ctx) => {
+    const inicio = new Date(`${val.dataInicio}T00:00:00`);
+    const fim = new Date(`${val.dataFim}T00:00:00`);
+    if (!Number.isNaN(inicio.getTime()) && !Number.isNaN(fim.getTime()) && fim < inicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dataFim'],
+        message: 'Data de fim não pode ser anterior à data de início',
+      });
+    }
+  });
+
+export const campanhaUpdateSchema = z.object({
+  nome: z.string().trim().min(1, 'Nome é obrigatório').max(120).optional(),
+  meta: z.number().min(0.01, 'Meta deve ser maior que zero').optional(),
+  dataInicio: z.string().min(1, 'Data de início é obrigatória').optional(),
+  dataFim: z.string().min(1, 'Data de fim é obrigatória').optional(),
+  descricao: z.string().max(500).optional().or(z.literal('')),
+  principal: z.boolean().optional(),
 });
 
 export const configuracaoFinanceiraSchema = z.object({

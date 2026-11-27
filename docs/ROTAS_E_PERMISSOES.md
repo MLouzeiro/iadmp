@@ -94,6 +94,15 @@ requireAuth() → hasPermission(modulo, acao) → resolveOrgScope/resolveTargetO
 | `/api/financeiro/[id]` | GET, PATCH, DELETE | requireAuth | `financeiro:editar`, `financeiro:excluir` |
 | `/api/financeiro/categorias` | GET, POST | requireAuth | `financeiro:visualizar`, `financeiro:criar` |
 | `/api/financeiro/categorias/[id]` | GET, PATCH, DELETE | requireAuth | `financeiro:editar` |
+| `/api/financeiro/campanhas` | GET, POST | requireAuth | `financeiro:visualizar`, `financeiro:criar` |
+| `/api/financeiro/campanhas/[id]` | GET, PATCH, DELETE | requireAuth | `financeiro:visualizar`, `financeiro:editar`, `financeiro:excluir` |
+| `/api/financeiro/configuracao` | GET, PATCH | requireAuth | `financeiro:visualizar`, `financeiro:editar` |
+| `/api/financeiro/orcamentos` | GET, POST | requireAuth | `financeiro:visualizar`, `financeiro:editar` |
+| `/api/financeiro/orcamentos/[id]` | PATCH, DELETE | requireAuth | `financeiro:editar` |
+| `/api/financeiro/despesas-pendentes` | GET, POST | requireAuth | `financeiro:visualizar`, `financeiro:criar` |
+| `/api/financeiro/despesas-pendentes/[id]` | PATCH, DELETE | requireAuth | `financeiro:editar`, `financeiro:excluir` |
+| `/api/financeiro/relatorios` | GET | requireAuth | `financeiro:visualizar` |
+| `/api/financeiro/saude` | GET | requireAuth | `financeiro:visualizar` |
 | `/api/avisos` | GET, POST | requireAuth | `avisos:criar` |
 | `/api/avisos/[id]` | GET, PATCH, DELETE | requireAuth | `avisos:editar`, `avisos:excluir` |
 | `/api/oportunidades` | GET, POST | requireAuth | `oportunidades:visualizar`, `oportunidades:criar` |

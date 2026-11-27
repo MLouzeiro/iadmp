@@ -27,8 +27,14 @@ export interface TotaisEvento {
 }
 
 /**
- * Recalcula e grava totalReceitas/totalDespesas do Evento e
- * valorArrecadado da Campanha vinculada (se houver), a partir do livro-razão.
+ * Recalcula e grava totalReceitas/totalDespesas do Evento e o valorArrecadado
+ * de TODAS as campanhas do evento, a partir do livro-razǜo.
+ *
+ * Regras de rateio:
+ * - lançamento com `campanhaId` conta para aquela campanha;
+ * - lançamento sem `campanhaId` conta para a campanha `principal`;
+ * - evento com uma única campanha continua recebendo 100% das entradas
+ *   (modo campanha única), mesmo em lançamentos antigos sem vínculo.
  */
 export async function atualizarTotaisEvento(
   db: Prisma.TransactionClient,
@@ -53,15 +59,45 @@ export async function atualizarTotaisEvento(
     data: { totalReceitas, totalDespesas },
   });
 
-  const campanha = await db.campanha.findUnique({
+  const campanhas = await db.campanha.findMany({
     where: { eventoId },
-    select: { id: true, valorArrecadado: true },
+    select: { id: true, principal: true, valorArrecadado: true },
+    orderBy: [{ principal: 'desc' }, { createdAt: 'asc' }],
   });
-  if (campanha && valorNumerico(campanha.valorArrecadado) !== totalReceitas) {
-    await db.campanha.update({
-      where: { id: campanha.id },
-      data: { valorArrecadado: totalReceitas },
-    });
+
+  if (campanhas.length > 0) {
+    const explicitoPorCampanha = new Map<string, number>();
+    let totalExplicito = 0;
+
+    for (const campanha of campanhas) {
+      const soma = await db.eventoFinanceiro.aggregate({
+        where: { eventoId, campanhaId: campanha.id, generoMovimentacao: 'ENTRADA' },
+        _sum: { valor: true },
+      });
+      const valor = arredondar2(valorNumerico(soma._sum.valor));
+      explicitoPorCampanha.set(campanha.id, valor);
+      totalExplicito += valor;
+    }
+
+    const semVinculo = arredondar2(Math.max(0, totalReceitas - totalExplicito));
+    const principal = campanhas.find((campanha) => campanha.principal) ?? campanhas[0];
+
+    for (const campanha of campanhas) {
+      let valorFinal: number;
+      if (campanhas.length === 1) {
+        valorFinal = totalReceitas;
+      } else {
+        valorFinal = explicitoPorCampanha.get(campanha.id) ?? 0;
+        if (principal?.id === campanha.id) valorFinal = arredondar2(valorFinal + semVinculo);
+      }
+
+      if (valorNumerico(campanha.valorArrecadado) !== valorFinal) {
+        await db.campanha.update({
+          where: { id: campanha.id },
+          data: { valorArrecadado: valorFinal },
+        });
+      }
+    }
   }
 
   return { totalReceitas, totalDespesas };

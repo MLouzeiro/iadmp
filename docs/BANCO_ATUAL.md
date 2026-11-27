@@ -50,7 +50,7 @@ Existem DOIS bancos de dados separados, um para cada projeto:
 - **Finalidade:** Eventos da igreja
 - **Campos:** id, nome, categoriaId, dataInicio, dataEvento, dataFim, tema, preletores[], diasDuracao, status, observacoes, local, responsavelGeral, publicarNoSite, orcamentoPrevisto, totalDespesas, totalReceitas
 - **Status:** PLANEJADO, EM_ANDAMENTO, CONCLUIDO, CANCELADO
-- **Relacionamentos:** belongs to CategoriaEvento; has many participantes, financeiro, liturgias, galeriaItems, agenda, tarefas; has one campanha, avaliacao
+- **Relacionamentos:** belongs to CategoriaEvento; has many participantes, financeiro, campanhas, liturgias, galeriaItems, agenda, tarefas; has one avaliacao
 
 ### CategoriaEvento
 - **Finalidade:** Categorias de eventos
@@ -65,16 +65,17 @@ Existem DOIS bancos de dados separados, um para cada projeto:
 - **Campos:** id, titulo, descricao, responsavel, prazo, concluida, eventoId
 
 ### Campanha
-- **Finalidade:** Campanhas de arrecadação vinculadas a eventos
-- **Campos:** id, eventoId (unique), meta, valorArrecadado, dataInicio, dataFim, descricao
+- **Finalidade:** Campanhas de arrecadação vinculadas a eventos (uma ou várias por evento)
+- **Campos:** id, organizacaoId, congregacaoId, eventoId, nome, principal, meta, valorArrecadado, dataInicio, dataFim, descricao
+- **Regras:** a primeira campanha do evento é `principal`; lançamentos sem `campanhaId` contam para a principal; campanha única recebe 100% das entradas
 
 ### CategoriaFinanceira
 - **Finalidade:** Categorias de entradas/saídas
 - **Campos:** id, nome, genero (tipo), descricao, ativo
 
 ### EventoFinanceiro
-- **Finalidade:** Movimentações financeiras de eventos
-- **Campos:** id, descricao, valor, quando, generoMovimentacao, fornecedor, comprovante, responsavel, observacoes, eventoId, categoriaFinanceiraId
+- **Finalidade:** Movimentações financeiras de eventos (livro-razão)
+- **Campos:** id, descricao, valor, quando, generoMovimentacao, fornecedor, comprovante, responsavel, observacoes, eventoId, campanhaId, categoriaFinanceiraId
 
 ### Avaliacao
 - **Finalidade:** Avaliações pós-evento

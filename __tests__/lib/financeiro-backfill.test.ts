@@ -9,7 +9,7 @@ const efFindFirst = jest.fn();
 const efCreate = jest.fn();
 const efAggregate = jest.fn();
 const eventoUpdate = jest.fn();
-const campanhaFindUnique = jest.fn();
+const campanhaFindMany = jest.fn();
 const campanhaUpdate = jest.fn();
 
 function makePrisma() {
@@ -24,7 +24,7 @@ function makePrisma() {
       aggregate: efAggregate,
     },
     evento: { update: eventoUpdate },
-    campanha: { findUnique: campanhaFindUnique, update: campanhaUpdate },
+    campanha: { findMany: campanhaFindMany, update: campanhaUpdate },
     $transaction: (fn: (tx: unknown) => unknown) => fn(makePrisma()),
   };
 }
@@ -58,7 +58,7 @@ beforeEach(() => {
   efCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ id: `ef-${efCreate.mock.calls.length}`, ...data }));
   efAggregate.mockResolvedValue({ _sum: { valor: 300 } });
   efFindFirst.mockResolvedValue(null);
-  campanhaFindUnique.mockResolvedValue(null);
+  campanhaFindMany.mockResolvedValue([]);
   pagUpdate.mockResolvedValue({});
   eventoUpdate.mockResolvedValue({});
   campanhaUpdate.mockResolvedValue({});
@@ -105,7 +105,7 @@ describe('executarBackfill', () => {
 
   it('recalcula totals do evento e da campanha vinculada', async () => {
     pagFindMany.mockResolvedValueOnce([PAGO_ORFAO]).mockResolvedValueOnce([]);
-    campanhaFindUnique.mockResolvedValue({ id: 'c1', valorArrecadado: 0 });
+    campanhaFindMany.mockResolvedValue([{ id: 'c1', principal: true, valorArrecadado: 0 }]);
 
     await executarBackfill(makePrisma(), {});
 

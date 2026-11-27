@@ -452,7 +452,7 @@ model Evento {
   organizacao       Organizacao    @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao       Congregacao?   @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   categoria         CategoriaEvento? @relation(fields: [categoriaId], references: [id])
-  campanha          Campanha?
+  campanhas         Campanha[]
   avaliacao         Avaliacao?
   participantes     EventoParticipante[]
   financeiro        EventoFinanceiro[]
@@ -528,7 +528,9 @@ model Campanha {
   id              String    @id @default(cuid())
   organizacaoId   String
   congregacaoId   String?
-  eventoId        String    @unique
+  eventoId        String
+  nome            String    @default("Campanha")
+  principal       Boolean   @default(false)
   meta            Decimal   @db.Decimal(10, 2)
   valorArrecadado Decimal   @default(0) @db.Decimal(10, 2)
   dataInicio      DateTime
@@ -539,8 +541,11 @@ model Campanha {
   evento          Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   organizacao     Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao     Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
+  lancamentos     EventoFinanceiro[]
 
   @@index([organizacaoId])
+  @@index([eventoId])
+  @@index([organizacaoId, eventoId])
 }
 
 model CategoriaFinanceira {
@@ -588,6 +593,8 @@ model EventoFinanceiro {
   updatedAt             DateTime  @updatedAt
   eventoId              String?
   evento                Evento?   @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+  campanhaId            String?
+  campanha              Campanha? @relation(fields: [campanhaId], references: [id], onDelete: SetNull)
   categoriaFinanceiraId String?
   categoriaFinanceira   CategoriaFinanceira? @relation(fields: [categoriaFinanceiraId], references: [id])
   organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
@@ -597,6 +604,7 @@ model EventoFinanceiro {
   @@index([organizacaoId])
   @@index([congregacaoId])
   @@index([eventoId])
+  @@index([campanhaId])
   @@index([organizacaoId, categoria])
   @@index([organizacaoId, quando])
 }

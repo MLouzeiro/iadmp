@@ -11,7 +11,8 @@ const efAggregate = jest.fn();
 const efFindUnique = jest.fn();
 const eventoFindUnique = jest.fn();
 const eventoUpdate = jest.fn();
-const campanhaFindUnique = jest.fn();
+const campanhaFindMany = jest.fn();
+const campanhaFindFirst = jest.fn();
 const campanhaUpdate = jest.fn();
 const efDelete = jest.fn();
 const pagCount = jest.fn();
@@ -22,7 +23,8 @@ gi.__efAggregate = efAggregate;
 gi.__efFindUnique = efFindUnique;
 gi.__eventoFindUnique = eventoFindUnique;
 gi.__eventoUpdate = eventoUpdate;
-gi.__campanhaFindUnique = campanhaFindUnique;
+gi.__campanhaFindMany = campanhaFindMany;
+gi.__campanhaFindFirst = campanhaFindFirst;
 gi.__campanhaUpdate = campanhaUpdate;
 gi.__efDelete = efDelete;
 gi.__pagCount = pagCount;
@@ -42,7 +44,9 @@ jest.mock('@/lib/prisma', () => ({
       update: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__eventoUpdate(...a),
     },
     campanha: {
-      findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindUnique(...a),
+      findMany: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindMany(...a),
+      findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindMany(...a),
+      findFirst: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaFindFirst(...a),
       update: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__campanhaUpdate(...a),
     },
     pagamento: { count: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__pagCount(...a) },
@@ -90,13 +94,14 @@ beforeEach(() => {
   efFindUnique.mockResolvedValue(null);
   eventoFindUnique.mockResolvedValue({ id: 'ev1', organizacaoId: 'org1' });
   eventoUpdate.mockResolvedValue({});
-  campanhaFindUnique.mockResolvedValue(null);
+  campanhaFindMany.mockResolvedValue([]);
+  campanhaFindFirst.mockResolvedValue(null);
   efDelete.mockResolvedValue({});
   pagCount.mockResolvedValue(0);
   (gi as unknown as Record<string, unknown>).__tx = {
     eventoFinanceiro: { create: efCreate, delete: efDelete, aggregate: efAggregate, findUnique: efFindUnique },
     evento: { findUnique: eventoFindUnique, update: eventoUpdate },
-    campanha: { findUnique: campanhaFindUnique, update: campanhaUpdate },
+    campanha: { findMany: campanhaFindMany, findUnique: campanhaFindMany, update: campanhaUpdate, updateMany: jest.fn(), delete: jest.fn(), findFirst: jest.fn() },
     pagamento: { count: pagCount },
   };
 });
@@ -155,7 +160,7 @@ describe('POST /api/financeiro', () => {
 
   it('cria lancamento INSCRICAO vinculado a evento sem recebimentos e recalcula totals', async () => {
     efAggregate.mockResolvedValue({ _sum: { valor: 250 } });
-    campanhaFindUnique.mockResolvedValue({ id: 'c1', valorArrecadado: 0 });
+    campanhaFindMany.mockResolvedValue([{ id: 'c1', principal: true, valorArrecadado: 0 }]);
 
     const res = await financeiroPOST(jsonRequest('http://localhost/api/financeiro', 'POST', {
       descricao: 'Inscricao manual', valor: 250, tipo: 'ENTRADA', categoria: 'INSCRICAO', eventoId: 'ev1',
