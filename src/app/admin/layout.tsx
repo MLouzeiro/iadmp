@@ -13,6 +13,7 @@ import { useState, useEffect } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import DeveloperMark from '@/components/developer/DeveloperMark';
 import styles from './admin.module.css';
 
 interface NavItem {
@@ -477,6 +478,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <button type="button" className={styles.footBtn} onClick={handleLogout}>
               Sair
             </button>
+          </div>
+          <div className={styles.sideDev}>
+            <DeveloperMark compact />
           </div>
         </div>
       </aside>

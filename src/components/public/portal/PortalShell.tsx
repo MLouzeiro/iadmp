@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import DeveloperMark from '@/components/developer/DeveloperMark';
 import { PORTAL_NAV, isPortalNavActive } from '@/components/public/portal/portal-nav';
 import type { CongregacaoPublica, FooterInfo } from '@/components/public/portal/portal-types';
 import ui from '@/components/public/portal/portal-ui.module.css';
@@ -402,6 +403,7 @@ export default function PortalShell({ children, slug }: { children: React.ReactN
 
           <div className={styles.footerBottom}>
             <span>© {currentYear} {nomeIgreja}. Todos os direitos reservados.</span>
+            <DeveloperMark />
             <span className={styles.footerBottomLinks}>
               <Link href={shellHref(slug ? '/' : '/sobre')}>{slug ? 'Início' : 'A Igreja'}</Link>
               <Link href={shellHref('/contato')}>Contato</Link>

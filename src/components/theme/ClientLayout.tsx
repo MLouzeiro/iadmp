@@ -5,6 +5,7 @@ import { SessionProvider } from 'next-auth/react';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
 import PortalShell from '@/components/public/portal/PortalShell';
+import Assistant from '@/components/assistant/Assistant';
 import '@/components/public/site/novosite.css';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           ) : (
             <main suppressHydrationWarning>{children}</main>
           )}
+          <Assistant slug={churchSlug} />
         </ToastProvider>
       </ThemeProvider>
     </SessionProvider>

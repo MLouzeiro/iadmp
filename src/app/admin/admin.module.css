@@ -368,6 +368,12 @@
   margin-top: 6px;
 }
 
+.sideDev {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 .footBtn {
   flex: 1;
   display: inline-flex;
