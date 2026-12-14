@@ -7,13 +7,15 @@ import {
   Lightbulb, Settings, Palette, ChevronDown, ChevronRight, Shield, Music,
   LayoutTemplate, Radio, Mic, BarChart3, Menu, X, ClipboardList, Image as ImageIcon,
   Building2, Send, FileText, HardDrive, HeartHandshake, Sun, Moon, Search, UserPlus, Cake, Waves,
-  Star,
+  Star, Compass,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import DeveloperMark from '@/components/developer/DeveloperMark';
+import OnboardingTour from '@/components/admin/OnboardingTour';
+import { TOUR_EVENT } from '@/lib/tour';
 import styles from './admin.module.css';
 
 interface NavItem {
@@ -377,7 +379,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         onClick={() => setMobileOpen(false)}
       />
 
-      <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`}>
+      <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`} data-tour="sidebar">
         <div className={styles.sideTop}>
           <Link href="/admin" className={`${styles.brand} ${styles.sideBrand}`}>
             <span className={styles.brandMark}>IA</span>
@@ -451,6 +453,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     href={item.path}
                     className={`${styles.sideItem} ${ativo ? styles.sideItemActive : ''}`}
                     onClick={() => setMobileOpen(false)}
+                    data-tour={item.path === '/admin/publicacoes' ? 'publicacoes' : undefined}
                   >
                     <Icon className={styles.sideIcon} />
                     <span className={styles.sideGrow}>{item.name}</span>
@@ -508,7 +511,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className={styles.crumbCurrent}>{paginaTitulo}</span>
           </div>
 
-          <div className={styles.adminSearch}>
+          <div className={styles.adminSearch} data-tour="search">
             <Search size={15} className={styles.searchIco} />
             <input
               value={searchQuery}
@@ -526,7 +529,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             />
           </div>
 
-          <div className={styles.topActions}>
+          <div className={styles.topActions} data-tour="actions">
+            <button
+              type="button"
+              className={styles.topIcon}
+              onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
+              aria-label="Fazer o tour do painel"
+              title="Tour do painel"
+            >
+              <Compass size={16} />
+            </button>
             <button
               type="button"
               className={styles.topIcon}
@@ -707,6 +719,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
       )}
+
+      <OnboardingTour />
     </div>
   );
 }

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Pause, Play, Send, Sparkles, X } from 'lucide-react';
+import { Pause, Play, Send, X } from 'lucide-react';
 import DeveloperMark from '@/components/developer/DeveloperMark';
+import { TOUR_EVENT, TOUR_LINK } from '@/lib/tour';
 import styles from './Assistant.module.css';
 import {
   DEVELOPER_NAME,
@@ -157,6 +158,11 @@ function buildStaticAnswer(intent: DetectedIntent, mode: AssistantMode, pathname
       return mode === 'admin' ? buildAdminOverview() : buildPublicHelp();
     case 'admin-overview':
       return buildAdminOverview();
+    case 'admin-tour':
+      return {
+        text: 'Vou abrir o tour guiado do painel para você. Ele mostra o menu, a busca e o passo a passo para criar e publicar conteúdo. Se fechar, é só pedir de novo ou tocar no botão Tour no topo.',
+        links: [{ label: 'Iniciar tour do painel', href: TOUR_LINK }],
+      };
     case 'admin-module': {
       const guide = intent.guideKey ? guideByKey(intent.guideKey) : null;
       return guide ? buildModuleAnswer(guide) : buildAdminOverview();
@@ -191,58 +197,15 @@ function Mascot({ waving, talking, mini = false }: { waving?: boolean; talking?:
       className={`${styles.mascot} ${mini ? styles.mascotMini : ''} ${waving ? styles.waving : ''} ${
         talking ? styles.talking : ''
       }`}
+      aria-hidden="true"
     >
-      <svg viewBox="0 0 120 148" className={styles.mascotSvg} aria-hidden="true" focusable="false">
-        <ellipse className={styles.shadow} cx="60" cy="141" rx="27" ry="4.6" />
-        <circle className={styles.aura} cx="60" cy="56" r="41" />
-
-        <path className={styles.charSuit} d="M33 86 Q60 71 87 86 L92 137 Q60 146 28 137 Z" />
-        <path className={styles.charShirt} d="M51 83 L60 105 L69 83 Q60 78 51 83 Z" />
-        <path className={styles.charSuitLight} d="M51 83 L60 105 L47 88 Z" />
-        <path className={styles.charSuitLight} d="M69 83 L60 105 L73 88 Z" />
-        <path className={styles.charTie} d="M60 88 L64 94 L60 121 L56 94 Z" />
-        <path className={styles.charTie} d="M60 83 L64.5 88 L60 93 L55.5 88 Z" />
-
-        <rect className={styles.charSkinShadow} x="54" y="66" width="12" height="16" rx="5" />
-
-        <g className={styles.head}>
-          <circle className={styles.charSkin} cx="43" cy="52" r="3.6" />
-          <circle className={styles.charSkin} cx="77" cy="52" r="3.6" />
-          <ellipse className={styles.charSkin} cx="60" cy="50" rx="17" ry="19" />
-
-          <path
-            className={styles.charHair}
-            d="M40 51 Q37 25 60 23 Q83 25 80 51 Q77 36 68 33 Q60 31 52 33 Q43 36 40 51 Z"
-          />
-          <rect className={styles.charHair} x="41" y="45" width="4" height="12" rx="2" />
-          <rect className={styles.charHair} x="75" y="45" width="4" height="12" rx="2" />
-
-          <path className={styles.charBrow} d="M49 44 q4 -3 9 0" />
-          <path className={styles.charBrow} d="M62 44 q4 -3 9 0" />
-
-          <g className={styles.eye}>
-            <ellipse className={styles.charEyeWhite} cx="53" cy="51" rx="3.3" ry="3.8" />
-            <ellipse className={styles.charEyeWhite} cx="67" cy="51" rx="3.3" ry="3.8" />
-            <circle className={styles.charPupil} cx="53" cy="51.5" r="1.7" />
-            <circle className={styles.charPupil} cx="67" cy="51.5" r="1.7" />
-          </g>
-
-          <path className={styles.charNose} d="M60 51 q-2 6 1 7" />
-
-          <path className={`${styles.mouth} ${styles.charMouth}`} d="M54 61 Q60 67 66 61" />
-
-          <circle className={styles.charCheek} cx="45" cy="58" r="2.6" />
-          <circle className={styles.charCheek} cx="75" cy="58" r="2.6" />
-        </g>
-
-        <path className={styles.charArm} d="M35 90 q-10 15 -7 28" />
-        <circle className={styles.charHand} cx="27" cy="121" r="4.6" />
-
-        <g className={styles.armWave}>
-          <path className={styles.charArm} d="M86 90 q10 -17 14 -30" />
-          <circle className={styles.charHand} cx="101" cy="58" r="5" />
-        </g>
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={mini ? '/assistant/levi-avatar.png' : '/assistant/levi-cutout.png'}
+        alt=""
+        className={styles.mascotImg}
+        draggable={false}
+      />
     </span>
   );
 }
@@ -717,7 +680,8 @@ export default function Assistant({ slug }: { slug?: string }) {
               <div key={message.id} className={`${styles.msg} ${message.role === 'user' ? styles.msgUser : styles.msgBot}`}>
                 {message.role === 'bot' && (
                   <span className={styles.msgAvatar} aria-hidden="true">
-                    <Sparkles size={13} />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/assistant/levi-avatar.png" alt="" className={styles.msgAvatarImg} />
                   </span>
                 )}
                 <div className={styles.msgBody}>
@@ -739,16 +703,30 @@ export default function Assistant({ slug }: { slug?: string }) {
                   )}
                   {message.links && message.links.length > 0 && (
                     <div className={styles.msgLinks}>
-                      {message.links.map((link) => (
-                        <Link
-                          key={`${link.href}-${link.label}`}
-                          href={hrefFor(link.href)}
-                          className={styles.msgLink}
-                          onClick={() => setOpen(false)}
-                        >
-                          {link.label}
-                        </Link>
-                      ))}
+                      {message.links.map((link) =>
+                        link.href === TOUR_LINK ? (
+                          <button
+                            key={`${link.href}-${link.label}`}
+                            type="button"
+                            className={styles.msgLink}
+                            onClick={() => {
+                              window.dispatchEvent(new Event(TOUR_EVENT));
+                              setOpen(false);
+                            }}
+                          >
+                            {link.label}
+                          </button>
+                        ) : (
+                          <Link
+                            key={`${link.href}-${link.label}`}
+                            href={hrefFor(link.href)}
+                            className={styles.msgLink}
+                            onClick={() => setOpen(false)}
+                          >
+                            {link.label}
+                          </Link>
+                        )
+                      )}
                     </div>
                   )}
                 </div>
@@ -758,7 +736,8 @@ export default function Assistant({ slug }: { slug?: string }) {
             {thinking && (
               <div className={`${styles.msg} ${styles.msgBot}`}>
                 <span className={styles.msgAvatar} aria-hidden="true">
-                  <Sparkles size={13} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/assistant/levi-avatar.png" alt="" className={styles.msgAvatarImg} />
                 </span>
                 <div className={styles.typing} aria-label="Levi está pensando">
                   <i />

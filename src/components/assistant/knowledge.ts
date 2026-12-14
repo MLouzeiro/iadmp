@@ -1,3 +1,5 @@
+import { TOUR_LINK } from '@/lib/tour';
+
 export type AssistantMode = 'public' | 'admin';
 
 export interface AssistLink {
@@ -751,6 +753,7 @@ export function buildAdminOverview(): AssistAnswer {
     links: [
       { label: 'Abrir Dashboard', href: '/admin' },
       { label: 'Ver Publicações', href: '/admin/publicacoes' },
+      { label: 'Fazer o tour do painel', href: TOUR_LINK },
     ],
   };
 }
@@ -787,6 +790,7 @@ export type IntentKind =
   | 'dev'
   | 'help'
   | 'admin-overview'
+  | 'admin-tour'
   | 'admin-module'
   | 'admin-current'
   | 'fallback';
@@ -821,6 +825,9 @@ export function detectIntent(text: string, mode: AssistantMode, pathname: string
   }
 
   if (mode === 'admin') {
+    if (hasAny(value, ['tour', 'tutorial do painel', 'primeiros passos', 'onboarding', 'me guia', 'guia do painel', 'como comecar'])) {
+      return { kind: 'admin-tour' };
+    }
     let bestGuide: ModuleGuide | null = null;
     let bestScore = 0;
     for (const guide of MODULE_GUIDES) {
@@ -894,7 +901,7 @@ function skipGuideLabelMatch(guide: ModuleGuide): boolean {
 
 export function quickPrompts(mode: AssistantMode, pathname: string): string[] {
   if (mode === 'admin') {
-    return ['Ensine este módulo', 'Visão geral do painel', 'Versículo e reflexão'];
+    return ['Ensine este módulo', 'Tour do painel', 'Visão geral do painel'];
   }
   if (pathname.startsWith('/eventos')) {
     return ['Próximos cultos', 'Como se inscrever', 'Versículo e reflexão'];
