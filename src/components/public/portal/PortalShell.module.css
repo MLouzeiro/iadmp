@@ -110,13 +110,21 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: var(--gradient-gold);
+  background: transparent;
   box-shadow: 0 0 22px color-mix(in srgb, var(--color-primary) 30%, transparent);
   color: var(--color-brand-ink);
   font-family: var(--font-title);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: -0.04em;
+}
+
+.brandLogo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
 }
 
 .brandText {

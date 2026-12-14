@@ -4,7 +4,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
-  Building2,
   CalendarDays,
   Camera,
   MapPin,
@@ -14,6 +13,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { formatarDataCurta, separarDataHora, temHorarioDefinido } from '@/lib/datas';
+import { resolveChurchLogo } from '@/lib/church-logo';
 import type {
   AvisoPublico,
   CongregacaoPublica,
@@ -194,7 +194,13 @@ export function CongregacaoCard({ congregacao }: { congregacao: CongregacaoPubli
     <Link href={href} className={styles.congCard}>
       <div className={styles.congTop}>
         <span className={styles.congIcon}>
-          <Building2 aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolveChurchLogo(congregacao.slug, congregacao.logoUrl)}
+            alt=""
+            className={styles.congLogo}
+            aria-hidden="true"
+          />
         </span>
         <span className={`${ui.badge} ${ui.badgeGray}`}>Congregação</span>
       </div>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import DeveloperMark from '@/components/developer/DeveloperMark';
+import { resolveChurchLogo } from '@/lib/church-logo';
 import { PORTAL_NAV, isPortalNavActive } from '@/components/public/portal/portal-nav';
 import type { CongregacaoPublica, FooterInfo } from '@/components/public/portal/portal-types';
 import ui from '@/components/public/portal/portal-ui.module.css';
@@ -133,6 +134,7 @@ export default function PortalShell({ children, slug }: { children: React.ReactN
   );
 
   const currentYear = new Date().getFullYear();
+  const brandLogo = resolveChurchLogo(slug);
 
   return (
     <div className={styles.shell}>
@@ -175,7 +177,10 @@ export default function PortalShell({ children, slug }: { children: React.ReactN
         <div className={styles.navbar}>
           <div className={`${ui.container} ${styles.navInner}`}>
             <Link href={shellHref('/')} className={styles.brand} aria-label={`${brandTitle} — página inicial`}>
-              <span className={styles.brandMark}>IA</span>
+              <span className={styles.brandMark}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={brandLogo} alt="" className={styles.brandLogo} aria-hidden="true" />
+              </span>
               <span className={styles.brandText}>
                 <span className={styles.brandName}>
                   {brandTitle.slice(0, -2)}
@@ -329,7 +334,10 @@ export default function PortalShell({ children, slug }: { children: React.ReactN
           <div className={styles.footerGrid}>
             <div>
               <Link href={shellHref('/')} className={styles.footerBrand}>
-                <span className={styles.brandMark}>IA</span>
+                <span className={styles.brandMark}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={brandLogo} alt="" className={styles.brandLogo} aria-hidden="true" />
+                </span>
                 <span>
                   <span className={styles.footerBrandName}>{brandTitle}</span>
                   <span className={styles.brandSub}>{brandSub}</span>

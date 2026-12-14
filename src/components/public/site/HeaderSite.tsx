@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, MessageSquare, LogIn } from 'lucide-react';
+import { resolveChurchLogo } from '@/lib/church-logo';
 
 interface HeaderSiteProps {
   slug: string;
@@ -49,7 +50,7 @@ export default function HeaderSite({ slug, logoUrl, nomeIgreja, basePath }: Head
           <Link href={homeHref} className="logo" aria-label="Início">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={logoUrl || '/images/logo-igreja.png'}
+              src={resolveChurchLogo(slug, logoUrl)}
               alt={nomeIgreja}
               className="logoImg"
             />
