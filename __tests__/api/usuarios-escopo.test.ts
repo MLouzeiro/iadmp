@@ -108,6 +108,14 @@ describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
     );
   });
 
+  it('super admin lista todos os usuarios sem filtro de organizacao ou congregacao', async () => {
+    mockAuth.mockResolvedValue({ id: 'm1', email: 'admin@iadmp.com.br', name: 'Admin', role: 'SUPER_ADMIN' });
+    const res = await usuariosGET(new NextRequest('http://localhost/api/usuarios'));
+    expect(res.status).toBe(200);
+    expect(mockUserFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }));
+    expect(prisma.user.count).toHaveBeenCalledWith({ where: {} });
+  });
+
   it('sem organizacaoId restringe aos vinculos do requisitante', async () => {
     const res = await usuariosGET(new NextRequest('http://localhost/api/usuarios'));
     expect(res.status).toBe(200);

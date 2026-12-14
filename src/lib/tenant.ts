@@ -60,6 +60,21 @@ export async function resolveOrgScope(
     }
     const congregacaoAtiva = requestedCongregacaoId || cookieCongregacao;
     if (congregacaoAtiva) {
+      // O seletor do painel também guarda organizações (congregações com site
+      // próprio) no cookie. Aceita os dois formatos para manter compatibilidade.
+      const organizacao = await prisma.organizacao.findFirst({
+        where: { id: congregacaoAtiva, ativo: true },
+        select: { id: true },
+      });
+      if (organizacao) {
+        return {
+          mode: 'SINGLE',
+          orgIds: [organizacao.id],
+          requestedOrgId: organizacao.id,
+          congregacaoId: null,
+        };
+      }
+
       const congregacao = await prisma.congregacao.findFirst({
         where: { id: congregacaoAtiva, ativo: true, organizacao: { ativo: true } },
         select: { id: true, organizacaoId: true },

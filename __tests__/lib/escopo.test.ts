@@ -13,6 +13,10 @@ jest.mock('@/lib/audit', () => ({
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    organizacao: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
     congregacao: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -26,6 +30,7 @@ import { prisma } from '@/lib/prisma';
 
 const mockRequireAuth = requireAuth as jest.Mock;
 const mockWriteAudit = writeAudit as jest.Mock;
+const mockOrganizacaoFindFirst = prisma.organizacao.findFirst as jest.Mock;
 const mockCongregacaoFindFirst = prisma.congregacao.findFirst as jest.Mock;
 const mockCongregacaoFindMany = prisma.congregacao.findMany as jest.Mock;
 
@@ -36,6 +41,7 @@ function req(url: string): Request {
 beforeEach(() => {
   jest.clearAllMocks();
   mockWriteAudit.mockResolvedValue(undefined);
+  mockOrganizacaoFindFirst.mockResolvedValue(null);
   mockCongregacaoFindMany.mockResolvedValue([]);
 });
 
@@ -111,6 +117,18 @@ describe('getEscopo — master (SUPER_ADMIN)', () => {
     expect(escopo.modo).toBe('SINGLE');
     expect(escopo.congregacaoId).toBe('cong-b');
     expect(escopo.organizacaoId).toBe('org-b');
+  });
+
+  it('com organização selecionada filtra pela organização e lista suas congregações', async () => {
+    mockRequireAuth.mockResolvedValue({ id: 'm1', role: 'SUPER_ADMIN' });
+    mockOrganizacaoFindFirst.mockResolvedValue({ id: 'org-b' });
+    mockCongregacaoFindMany.mockResolvedValue([{ id: 'cong-b', nome: 'B', organizacaoId: 'org-b' }]);
+
+    const escopo = await getEscopo(req('http://localhost/api/membros?congregacaoId=org-b'));
+    expect(escopo.modo).toBe('SINGLE');
+    expect(escopo.congregacaoId).toBeNull();
+    expect(escopo.organizacaoId).toBe('org-b');
+    expect(escopo.congregacoes).toHaveLength(1);
   });
 
   it('master com pedido de organização inexistente/inativa recebe 403', async () => {

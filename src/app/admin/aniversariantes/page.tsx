@@ -9,7 +9,7 @@ import { calcularAniversariantes, type AniversarianteInput } from '@/lib/anivers
 import { criarLinkParabens } from '@/lib/whatsapp';
 import styles from './aniversariantes.module.css';
 
-interface Pessoa extends AniversarianteInput {}
+type Pessoa = AniversarianteInput;
 interface Config { id?: string; congregacaoId: string; lembretesAtivos: boolean; horarioLembrete: string; mensagemModelo: string }
 interface Congregacao { id: string; nome: string }
 type Aba = 'hoje' | 'semana' | 'mes';
@@ -44,12 +44,8 @@ export default function AniversariantesPage() {
       if (Array.isArray(congregacoesResp)) {
         setCongregacoes(congregacoesResp);
         if (!congregacaoId && master) {
-          const selected = localStorage.getItem('iadmp-current-congregacao') || '';
-          const initial = selected && congregacoesResp.some((c: Congregacao) => c.id === selected) ? selected : congregacoesResp[0]?.id || '';
-          if (initial) {
-            setCongregacaoId(initial);
-            document.cookie = `iadmp-current-congregacao=${encodeURIComponent(initial)}; path=/; max-age=31536000; samesite=lax`;
-          }
+          const initial = congregacoesResp[0]?.id || '';
+          if (initial) setCongregacaoId(initial);
         }
       }
       setCarregando(false);
@@ -84,7 +80,7 @@ export default function AniversariantesPage() {
           <div className={styles.tabs} role="tablist" aria-label="Período">
             {(['hoje', 'semana', 'mes'] as Aba[]).map((item) => <button key={item} type="button" role="tab" aria-selected={aba === item} className={aba === item ? styles.tabActive : styles.tab} onClick={() => setAba(item)}>{item === 'hoje' ? 'Hoje' : item === 'semana' ? 'Esta semana' : 'Este mês'}</button>)}
           </div>
-          {master && <select aria-label="Filtrar congregação" value={congregacaoId} onChange={(e) => { setCongregacaoId(e.target.value); localStorage.setItem('iadmp-current-congregacao', e.target.value); document.cookie = `iadmp-current-congregacao=${encodeURIComponent(e.target.value)}; path=/; max-age=31536000; samesite=lax`; }}><option value="">Selecione congregação</option>{congregacoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>}
+          {master && <select aria-label="Filtrar congregação" value={congregacaoId} onChange={(e) => setCongregacaoId(e.target.value)}><option value="">Selecione congregação</option>{congregacoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>}
           <label className={styles.search}><Search size={16} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar membro" /></label>
         </div>
         <div className={styles.tableWrap}>

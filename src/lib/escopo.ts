@@ -63,6 +63,28 @@ export async function getEscopo(
     }
     const congregacaoAtiva = pedido || cookieCongregacao;
     if (congregacaoAtiva) {
+      // O seletor do painel guarda a congregação-organização no cookie; aceita
+      // tanto uma organização (site próprio) quanto uma congregação interna.
+      const organizacao = await prisma.organizacao.findFirst({
+        where: { id: congregacaoAtiva, ativo: true },
+        select: { id: true },
+      });
+      if (organizacao) {
+        const congregacoes = await prisma.congregacao.findMany({
+          where: { organizacaoId: organizacao.id, ativo: true },
+          select: { id: true, nome: true, organizacaoId: true },
+          orderBy: { nome: 'asc' },
+        });
+        return {
+          user,
+          isMaster,
+          modo: 'SINGLE',
+          congregacaoId: null,
+          organizacaoId: organizacao.id,
+          congregacoes,
+        };
+      }
+
       const congregacao = await prisma.congregacao.findFirst({
         where: { id: congregacaoAtiva, ativo: true, organizacao: { ativo: true } },
         select: { id: true, nome: true, organizacaoId: true },

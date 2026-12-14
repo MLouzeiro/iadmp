@@ -56,7 +56,15 @@ export async function GET(request: Request) {
       where.ativo = ativo === 'true';
     }
 
-    const scope = await resolveOrgScope(user, organizacaoId || null, congregacaoId || null);
+    const isSuperAdmin = user.role === 'SUPER_ADMIN';
+    const scope = isSuperAdmin && !congregacaoId
+      ? {
+          mode: 'ALL' as const,
+          orgIds: [] as string[],
+          requestedOrgId: organizacaoId || null,
+          congregacaoId: null,
+        }
+      : await resolveOrgScope(user, organizacaoId || null, congregacaoId || null);
     if (scope.mode !== 'ALL') {
       where.organizacoes = { some: { organizacaoId: { in: scope.orgIds } } };
     } else if (scope.requestedOrgId) {

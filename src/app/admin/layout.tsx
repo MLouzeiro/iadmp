@@ -219,6 +219,10 @@ function baseDoPath(path: string) {
 }
 
 function persistirCongregacaoAtiva(id: string) {
+  if (!id) {
+    document.cookie = 'iadmp-current-congregacao=; path=/; max-age=0; samesite=lax';
+    return;
+  }
   document.cookie = `iadmp-current-congregacao=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
 }
 
@@ -248,7 +252,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const { confirm } = useToast();
   const { tema, toggleTheme } = useTheme();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const [subOpenOverride, setSubOpenOverride] = useState<Record<string, boolean>>({});
   const [mobileOpen, setMobileOpen] = useState(false);
   const [orgs, setOrgs] = useState<Organizacao[]>([]);
@@ -262,6 +266,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (pathname === '/admin/login') return;
+    if (sessionStatus !== 'authenticated') return;
     const controller = new AbortController();
 
     fetch('/api/acessos/painel', { signal: controller.signal })
@@ -269,21 +274,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .then((d) => d && setMenuAccess({ batismos: !!d.batismos, aniversariantes: !!d.aniversariantes }))
       .catch(() => {});
 
-    fetch('/api/congregacoes', { signal: controller.signal })
+    fetch('/api/organizacoes', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => {
         const list = Array.isArray(d) ? d : d?.organizacoes || [];
         setOrgs(list);
-        if (list.length > 0) {
-          const stored = localStorage.getItem('iadmp-current-congregacao');
-          const initialOrg = stored && list.some((o: Organizacao) => o.id === stored) ? stored : list[0].id;
+        const stored = localStorage.getItem('iadmp-current-congregacao');
+        const valida = !!stored && list.some((o: Organizacao) => o.id === stored);
+        if (session?.user?.role === 'SUPER_ADMIN') {
+          const initialOrg = valida ? (stored as string) : '';
+          setCurrentOrgId(initialOrg);
+          if (initialOrg) {
+            localStorage.setItem('iadmp-current-congregacao', initialOrg);
+            persistirCongregacaoAtiva(initialOrg);
+          } else {
+            localStorage.removeItem('iadmp-current-congregacao');
+            persistirCongregacaoAtiva('');
+          }
+        } else if (list.length > 0) {
+          const initialOrg = valida ? (stored as string) : list[0].id;
           setCurrentOrgId(initialOrg);
           localStorage.setItem('iadmp-current-congregacao', initialOrg);
         }
       })
       .catch(() => {});
 
-    const activeCongregacao = localStorage.getItem('iadmp-current-congregacao');
+    const activeCongregacao = session?.user?.role === 'SUPER_ADMIN'
+      ? localStorage.getItem('iadmp-current-congregacao') || ''
+      : '';
     fetch(`/api/dashboard${activeCongregacao ? `?congregacaoId=${encodeURIComponent(activeCongregacao)}` : ''}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -297,7 +315,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .catch(() => {});
 
     return () => controller.abort();
-  }, [pathname]);
+  }, [pathname, sessionStatus, session?.user?.role]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -332,7 +350,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleOrgChange = (orgId: string) => {
     setCurrentOrgId(orgId);
-    localStorage.setItem('iadmp-current-congregacao', orgId);
+    if (orgId) localStorage.setItem('iadmp-current-congregacao', orgId);
+    else localStorage.removeItem('iadmp-current-congregacao');
     persistirCongregacaoAtiva(orgId);
     setOrgModalOpen(false);
     window.location.reload();
@@ -389,10 +408,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </span>
           </Link>
           <button type="button" className={styles.orgSwitch} onClick={() => isMaster && setOrgModalOpen(true)} aria-haspopup={isMaster ? 'dialog' : undefined}>
-            <span className={styles.orgAvatar}>{iniciais(currentOrg?.nome || 'IADMP')}</span>
+            <span className={styles.orgAvatar}>{isMaster && !currentOrgId ? 'IA' : iniciais(currentOrg?.nome || 'IADMP')}</span>
             <span className={styles.orgTxt}>
-              <strong>{currentOrg?.nome || 'IADMP — Sede'}</strong>
-              <small>{isMaster ? currentOrg?.organizacao?.nome || 'Congregação ativa' : 'Sua congregação'}</small>
+              <strong>{isMaster && !currentOrgId ? 'Todas as congregações' : currentOrg?.nome || 'IADMP — Sede'}</strong>
+              <small>{isMaster ? (currentOrgId ? currentOrg?.organizacao?.nome || 'Congregação selecionada' : 'Acesso total ao sistema') : 'Sua congregação'}</small>
             </span>
             {isMaster && <ChevronDown size={14} className={styles.orgChev} />}
           </button>
@@ -678,13 +697,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className={styles.modalHead}>
               <div>
             <h3 className={styles.modalTitle}>Trocar congregação</h3>
-                <p className={styles.modalSub}>Selecione a congregação que deseja gerenciar</p>
+                <p className={styles.modalSub}>Selecione uma congregação para gerenciar ou mantenha o acesso a todas</p>
               </div>
               <button type="button" className={styles.modalX} onClick={() => setOrgModalOpen(false)} aria-label="Fechar">
                 <X size={16} />
               </button>
             </div>
             <div className={`${styles.modalBody} ${styles.orgList}`}>
+              <button
+                type="button"
+                className={`${styles.orgOption} ${!currentOrgId ? styles.orgOptionActive : ''}`}
+                onClick={() => handleOrgChange('')}
+              >
+                <span className={styles.orgOptionAvatar}>IA</span>
+                <span className={styles.orgOptionTxt}>
+                  <strong>Todas as congregações</strong>
+                  <small>Acesso total: membros, eventos, financeiro e usuários</small>
+                </span>
+                {!currentOrgId && <span className={styles.orgBadge}>Ativa</span>}
+              </button>
               {orgs.length === 0 ? (
                 <div className={styles.searchEmpty}>
                   <Building2 size={28} />
@@ -701,7 +732,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <span className={styles.orgOptionAvatar}>{iniciais(org.nome)}</span>
                     <span className={styles.orgOptionTxt}>
                       <strong>{org.nome}</strong>
-                      <small>{org.organizacao?.nome || 'Congregação ativa'}</small>
+                      <small>{org.organizacao?.nome || 'Congregação'}</small>
                     </span>
                     {currentOrgId === org.id && <span className={styles.orgBadge}>Ativa</span>}
                   </button>
