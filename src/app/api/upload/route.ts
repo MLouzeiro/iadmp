@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     const msg = (e as Error).message || '';
     if (/fetch failed|ENOTFOUND|getaddrinfo|ECONNREFUSED/i.test(msg)) {
       return NextResponse.json(
-        { error: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a configuração do Supabase.', codigo: 'NAO_CONFIGURADO' },
+        { error: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a configuração do serviço de armazenamento.', codigo: 'NAO_CONFIGURADO' },
         { status: 503 },
       );
     }

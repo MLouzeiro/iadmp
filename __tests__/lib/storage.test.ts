@@ -36,10 +36,12 @@ jest.mock('@/lib/prisma', () => ({
   },
 }));
 
-jest.mock('@/lib/supabase', () => ({
-  isSupabaseConfigured: jest.fn(() => true),
-  getSupabase: jest.fn(),
-  SUPABASE_BUCKET: 'imagens',
+jest.mock('@/lib/object-storage', () => ({
+  isStorageConfigured: jest.fn(() => true),
+  uploadObject: jest.fn(),
+  removeObject: jest.fn(),
+  getPublicUrl: jest.fn(),
+  STORAGE_BUCKET: 'imagens',
 }));
 
 import {
@@ -57,8 +59,8 @@ import {
 beforeEach(() => {
   jest.clearAllMocks();
   // Restaurar mock de Supabase configurado após clearAllMocks
-  const { isSupabaseConfigured } = jest.requireMock('@/lib/supabase');
-  (isSupabaseConfigured as jest.Mock).mockReturnValue(true);
+  const { isStorageConfigured } = jest.requireMock('@/lib/object-storage');
+  (isStorageConfigured as jest.Mock).mockReturnValue(true);
   // Padrão: sem config (usa LIMITES_PADRAO)
   mockStorageConfig.findFirst.mockResolvedValue(null);
   mockStorageMeasurement.findFirst.mockResolvedValue(null);
@@ -94,8 +96,8 @@ describe('LIMITES_PADRAO', () => {
 
 describe('coletarUso', () => {
   it('retorna CONFIG_INCOMPLETA quando Supabase não configurado', async () => {
-    const { isSupabaseConfigured } = jest.requireMock('@/lib/supabase');
-    (isSupabaseConfigured as jest.Mock).mockReturnValue(false);
+    const { isStorageConfigured } = jest.requireMock('@/lib/object-storage');
+    (isStorageConfigured as jest.Mock).mockReturnValue(false);
 
     const uso = await coletarUso('org1');
     expect(uso.integraao).toBe('CONFIG_INCOMPLETA');

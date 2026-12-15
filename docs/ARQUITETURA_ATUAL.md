@@ -12,7 +12,7 @@ O sistema é um **monólito Next.js (App Router)** com:
 - **Painel administrativo** (`/admin`) protegido por login.
 - **API Routes** (`/api/**`) usadas tanto pelo painel quanto pelo site público.
 - **PostgreSQL** (Neon) acessado via **Prisma**.
-- **Supabase Storage** para imagens.
+- **Neon Object Storage** (S3 compatível) para imagens.
 - Deploy na **Vercel**.
 
 ```
@@ -27,7 +27,7 @@ Navegador
        PostgreSQL (Neon)
             │  upload de imagem
             ▼
-       Supabase Storage
+       Neon Object Storage
 ```
 
 ---
@@ -42,7 +42,7 @@ Navegador
 | ORM | Prisma Client / CLI | `^5.22.0` |
 | Driver Neon (instalado, não usado) | `@prisma/adapter-neon` | `^7.9.1` |
 | Driver Neon serverless | `@neondatabase/serverless` | `^1.1.0` |
-| Storage | `@supabase/supabase-js` | `^2.117.3` |
+| Storage | `@aws-sdk/client-s3` | `^3.1190.0` |
 | Validação | Zod | `^4.4.3` |
 | Hash | bcryptjs | `^3.0.3` |
 | Ícones | lucide-react | `^1.33.0` |
@@ -149,8 +149,8 @@ Navegador
 
 ## 8. Storage (imagens)
 
-- **Arquivos:** `src/lib/storage.ts`, `src/lib/supabase.ts`.
-- Bucket padrão: `imagens` (`NEXT_PUBLIC_SUPABASE_BUCKET`).
+- **Arquivos:** `src/lib/storage.ts`, `src/lib/object-storage.ts`.
+- Bucket padrão: `imagens` (`STORAGE_BUCKET`).
 - Upload máximo **5 MB**, apenas MIME de imagem, nome sanitizado (`sanitizarNomeArquivo`).
 - `POST /api/upload` exige `organizacaoId`.
 - **Monitoramento:** limites de alerta 70% / 85% / 95%; modelos `StorageConfig`, `StorageMeasurement`, `StorageAlert`; rotas `/api/storage/monitoramento`, `/api/storage/limpeza`, `/api/storage/alertas/[id]`.
@@ -190,7 +190,7 @@ Navegador
 
 - **Vercel** (`vercel.json`): build `npx prisma generate && npx next build`.
 - Envs obrigatórias: `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`.
-- Envs de storage: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_BUCKET`.
+- Envs de storage: `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `STORAGE_BUCKET`.
 - **Histórico:** produção teve 500 por `DATABASE_URL` ausente na Vercel — conferir antes de qualquer deploy.
 
 ---

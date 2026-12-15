@@ -22,21 +22,16 @@ jest.mock('@/lib/prisma', () => ({
   },
 }));
 
-const mockRemove = jest.fn().mockResolvedValue({ data: [{}], error: null });
+const mockRemove = jest.fn().mockResolvedValue(undefined);
 const mockUpload = jest.fn();
+const mockGetPublicUrl = jest.fn((path: string) => `https://storage.test/imagens/${path}`);
 
-jest.mock('@/lib/supabase', () => ({
-  isSupabaseConfigured: jest.fn(() => true),
-  getSupabase: jest.fn(() => ({
-    storage: {
-      from: jest.fn(() => ({
-        upload: mockUpload,
-        remove: mockRemove,
-        getPublicUrl: jest.fn(() => ({ data: { publicUrl: 'https://supabase.test/imagens/x.png' } })),
-      })),
-    },
-  })),
-  SUPABASE_BUCKET: 'imagens',
+jest.mock('@/lib/object-storage', () => ({
+  isStorageConfigured: jest.fn(() => true),
+  uploadObject: mockUpload,
+  removeObject: mockRemove,
+  getPublicUrl: mockGetPublicUrl,
+  STORAGE_BUCKET: 'imagens',
 }));
 
 import {
@@ -70,7 +65,7 @@ beforeEach(() => {
   mockStorageConfig.findFirst.mockResolvedValue(null);
   mockStoredFile.create.mockResolvedValue({});
   mockStoredFile.updateMany.mockResolvedValue({ count: 0 });
-  mockUpload.mockResolvedValue({ data: { path: 'org-a/galeria/123_uuid.png', id: 'e1' }, error: null });
+  mockUpload.mockResolvedValue({ path: 'org-a/galeria/123_uuid.png', etag: 'e1' });
 });
 
 describe('detectarTipoReal (magic bytes)', () => {
@@ -177,20 +172,20 @@ describe('uploadArquivo (nome seguro e escopo do arquivo antigo)', () => {
       organizacaoId: 'org-a',
       arquivo: fileFrom(pngBuffer(4, 4), 'foto.png', 'application/octet-stream'),
     });
-    const opts = mockUpload.mock.calls[0][2] as { contentType: string };
-    expect(opts.contentType).toBe('image/png');
+    const contentType = mockUpload.mock.calls[0][2] as string;
+    expect(contentType).toBe('image/png');
   });
 
   it('remove o arquivo antigo da mesma organização após substituição', async () => {
-    const { SUPABASE_BUCKET } = jest.requireMock('@/lib/supabase') as { SUPABASE_BUCKET: string };
+    const { STORAGE_BUCKET } = jest.requireMock('@/lib/object-storage') as { STORAGE_BUCKET: string };
     mockStoredFile.create.mockResolvedValue({});
     await uploadArquivo({
       organizacaoId: 'org-a',
       arquivo: fileFrom(pngBuffer(4, 4), 'nova.png', 'image/png'),
       pasta: 'galeria',
-      oldUrl: `https://supabase.test/storage/v1/object/public/${SUPABASE_BUCKET}/org-a/galeria/antiga.png`,
+      oldUrl: `https://storage.test/${STORAGE_BUCKET}/org-a/galeria/antiga.png`,
     });
-    expect(mockRemove).toHaveBeenCalledWith(['org-a/galeria/antiga.png']);
+    expect(mockRemove).toHaveBeenCalledWith('org-a/galeria/antiga.png');
     expect(mockStoredFile.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ path: 'org-a/galeria/antiga.png' }),
@@ -199,12 +194,12 @@ describe('uploadArquivo (nome seguro e escopo do arquivo antigo)', () => {
   });
 
   it('NÃO remove arquivo antigo de outra organização (escopo)', async () => {
-    const { SUPABASE_BUCKET } = jest.requireMock('@/lib/supabase') as { SUPABASE_BUCKET: string };
+    const { STORAGE_BUCKET } = jest.requireMock('@/lib/object-storage') as { STORAGE_BUCKET: string };
     await uploadArquivo({
       organizacaoId: 'org-a',
       arquivo: fileFrom(pngBuffer(4, 4), 'nova.png', 'image/png'),
       pasta: 'galeria',
-      oldUrl: `https://supabase.test/storage/v1/object/public/${SUPABASE_BUCKET}/org-b/galeria/antiga.png`,
+      oldUrl: `https://storage.test/${STORAGE_BUCKET}/org-b/galeria/antiga.png`,
     });
     expect(mockRemove).not.toHaveBeenCalled();
     expect(mockStoredFile.updateMany).not.toHaveBeenCalled();
@@ -236,8 +231,8 @@ describe('uploadArquivo (nome seguro e escopo do arquivo antigo)', () => {
 
 describe('extrairPathDoUrl', () => {
   it('extrai path após o bucket', () => {
-    const { SUPABASE_BUCKET } = jest.requireMock('@/lib/supabase') as { SUPABASE_BUCKET: string };
-    expect(extrairPathDoUrl(`https://x.test/storage/v1/object/public/${SUPABASE_BUCKET}/org-a/banners/foto.png`))
+    const { STORAGE_BUCKET } = jest.requireMock('@/lib/object-storage') as { STORAGE_BUCKET: string };
+    expect(extrairPathDoUrl(`https://x.test/${STORAGE_BUCKET}/org-a/banners/foto.png`))
       .toBe('org-a/banners/foto.png');
   });
   it('retorna null para URL externa', () => {
@@ -248,7 +243,7 @@ describe('extrairPathDoUrl', () => {
 describe('removerArquivo', () => {
   it('remove do bucket e desativa o registro', async () => {
     await removerArquivo('org-a/galeria/antiga.png');
-    expect(mockRemove).toHaveBeenCalledWith(['org-a/galeria/antiga.png']);
+    expect(mockRemove).toHaveBeenCalledWith('org-a/galeria/antiga.png');
     expect(mockStoredFile.updateMany).toHaveBeenCalledWith({
       where: { bucket: 'imagens', path: 'org-a/galeria/antiga.png' },
       data: { ativo: false },

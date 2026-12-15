@@ -1,5 +1,11 @@
 import { prisma } from '@/lib/prisma';
-import { getSupabase, isSupabaseConfigured, SUPABASE_BUCKET } from '@/lib/supabase';
+import {
+  getPublicUrl,
+  isStorageConfigured,
+  removeObject,
+  STORAGE_BUCKET,
+  uploadObject,
+} from '@/lib/object-storage';
 
 import { randomUUID } from 'crypto';
 
@@ -224,8 +230,8 @@ export async function uploadArquivo(params: {
   const { organizacaoId, arquivo, pasta: pastaBruta = 'geral', entityTipo, entityId, uploadedById, oldUrl } = params;
   const pasta = sanitizarPasta(pastaBruta);
 
-  if (!isSupabaseConfigured()) {
-    return { ok: false, erro: 'Supabase Storage não configurado.', codigo: 'NAO_CONFIGURADO' };
+  if (!isStorageConfigured()) {
+    return { ok: false, erro: 'Armazenamento não configurado.', codigo: 'NAO_CONFIGURADO' };
   }
 
   const buffer = Buffer.from(await arquivo.arrayBuffer());
@@ -266,61 +272,39 @@ export async function uploadArquivo(params: {
     return { ok: false, erro: espaco.motivo, codigo: 'SEM_ESPACO' };
   }
 
+  // Nome gerado NO SERVIDOR (uuid + extensão segura); nome original é descartado do path
+  const ext = EXTENSAO_POR_MIME[tipoReal] || '';
+  const path = `${organizacaoId}/${pasta}/${Date.now()}_${randomUUID()}${ext}`;
+
   try {
-    const supabase = getSupabase();
-    // Nome gerado NO SERVIDOR (uuid + extensão segura); nome original é descartado do path
-    const ext = EXTENSAO_POR_MIME[tipoReal] || '';
-    const path = `${organizacaoId}/${pasta}/${Date.now()}_${randomUUID()}${ext}`;
-
-    const { data, error } = await supabase.storage
-      .from(SUPABASE_BUCKET)
-      .upload(path, buffer, { contentType: tipoReal, upsert: false });
-
-    if (error) {
-      // Erro típico de cota esgotada
-      const msg = error.message || '';
-      const msgLower = msg.toLowerCase();
-      if (msgLower.includes('fetch failed') || msgLower.includes('enotfound') || msgLower.includes('getaddrinfo') || msgLower.includes('econnrefused')) {
-        return {
-          ok: false,
-          erro: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a URL do Supabase nas variáveis de ambiente.',
-          codigo: 'NAO_CONFIGURADO',
-        };
-      }
-      if (msgLower.includes('exceeded') || msgLower.includes('quota') || msgLower.includes('limit')) {
-        await registrarAlertaNivel(organizacaoId, 100, 'Armazenamento cheio (falha no upload)', 'O upload falhou por possível esgotamento de cota no provedor.', ['Verifique arquivos grandes e duplicados', 'Considere comprimir imagens', 'Não é recomendado excluir automaticamente']);
-        return { ok: false, erro: 'Upload falhou: possível esgotamento de espaço no armazenamento.', codigo: 'SEM_ESPACO' };
-      }
-      return { ok: false, erro: `Erro no upload: ${msg}`, codigo: 'ERRO_INTERNO' };
-    }
-
-    const urlPublica = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(data.path).data.publicUrl;
+    const enviado = await uploadObject(path, buffer, tipoReal);
+    const urlPublica = getPublicUrl(enviado.path);
 
     // Registrar no inventário (StoredFile)
     try {
       await prisma.storedFile.create({
         data: {
           organizacaoId,
-          bucket: SUPABASE_BUCKET,
-          path: data.path,
+          bucket: STORAGE_BUCKET,
+          path: enviado.path,
           fileName: arquivo.name || 'arquivo',
           sizeBytes: arquivo.size,
           contentType: tipoReal,
-          etag: data.id || null,
+          etag: enviado.etag,
           entityTipo: entityTipo || null,
           entityId: entityId || null,
           uploadedById: uploadedById || null,
         },
       });
     } catch {
-      // Upload ok no Supabase mas falhou registro — não bloquear, mas logar
-      console.warn('[storage] Upload ok mas falhou registrar StoredFile para', data.path);
+      // Upload ok no provedor mas falhou registro — não bloquear, mas logar
+      console.warn('[storage] Upload ok mas falhou registrar StoredFile para', enviado.path);
     }
 
     // Substituição: remover o arquivo antigo (bucket + registro) sem deixar órfãos
     if (oldUrl) {
       const pathAntigo = extrairPathDoUrl(oldUrl);
-      if (pathAntigo && pathAntigo.startsWith(`${organizacaoId}/`) && pathAntigo !== data.path) {
+      if (pathAntigo && pathAntigo.startsWith(`${organizacaoId}/`) && pathAntigo !== enviado.path) {
         try {
           await removerArquivo(pathAntigo);
         } catch {
@@ -330,9 +314,32 @@ export async function uploadArquivo(params: {
       }
     }
 
-    return { ok: true, url: urlPublica, path: data.path, sizeBytes: arquivo.size };
+    return { ok: true, url: urlPublica, path: enviado.path, sizeBytes: arquivo.size };
   } catch (e) {
-    return { ok: false, erro: `Erro interno no upload: ${(e as Error).message}`, codigo: 'ERRO_INTERNO' };
+    const err = e as { message?: string; name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+    const msg = `${err.message || ''} ${err.Code || ''} ${err.name || ''}`;
+    const msgLower = msg.toLowerCase();
+    const status = err.$metadata?.httpStatusCode;
+
+    if (msgLower.includes('fetch failed') || msgLower.includes('enotfound') || msgLower.includes('getaddrinfo') || msgLower.includes('econnrefused') || msgLower.includes('timeout')) {
+      return {
+        ok: false,
+        erro: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a configuração do serviço de armazenamento.',
+        codigo: 'NAO_CONFIGURADO',
+      };
+    }
+    if (status === 401 || status === 403 || msgLower.includes('accessdenied') || msgLower.includes('invalidaccesskeyid') || msgLower.includes('signaturedoesnotmatch')) {
+      return {
+        ok: false,
+        erro: 'Armazenamento indisponível: credenciais do serviço de imagens foram rejeitadas.',
+        codigo: 'NAO_CONFIGURADO',
+      };
+    }
+    if (status === 507 || status === 413 || msgLower.includes('exceeded') || msgLower.includes('quota') || msgLower.includes('limit')) {
+      await registrarAlertaNivel(organizacaoId, 100, 'Armazenamento cheio (falha no upload)', 'O upload falhou por possível esgotamento de cota no provedor.', ['Verifique arquivos grandes e duplicados', 'Considere comprimir imagens', 'Não é recomendado excluir automaticamente']);
+      return { ok: false, erro: 'Upload falhou: possível esgotamento de espaço no armazenamento.', codigo: 'SEM_ESPACO' };
+    }
+    return { ok: false, erro: 'Erro no upload. Tente novamente em instantes.', codigo: 'ERRO_INTERNO' };
   }
 }
 
@@ -341,7 +348,7 @@ export function extrairPathDoUrl(url: string): string | null {
   try {
     const parsed = new URL(url, 'http://placeholder.local');
     const segments = parsed.pathname.split('/').filter(Boolean);
-    const bucketIndex = segments.indexOf(SUPABASE_BUCKET);
+    const bucketIndex = segments.indexOf(STORAGE_BUCKET);
     if (bucketIndex === -1) return null;
     const path = segments.slice(bucketIndex + 1).join('/');
     return path || null;
@@ -352,10 +359,9 @@ export function extrairPathDoUrl(url: string): string | null {
 
 /** Remove o arquivo do bucket e marca o registro como inativo (sem DELETE físico do registro). */
 export async function removerArquivo(path: string): Promise<void> {
-  const supabase = getSupabase();
-  await supabase.storage.from(SUPABASE_BUCKET).remove([path]);
+  await removeObject(path);
   await prisma.storedFile.updateMany({
-    where: { bucket: SUPABASE_BUCKET, path },
+    where: { bucket: STORAGE_BUCKET, path },
     data: { ativo: false },
   });
 }
@@ -391,8 +397,8 @@ export async function coletarUso(organizacaoId?: string): Promise<ResumoUso> {
     integraao: 'INDISPONIVEL',
   };
 
-  if (!isSupabaseConfigured()) {
-    return { ...vazio, integraao: 'CONFIG_INCOMPLETA', observacao: 'Supabase não configurado. Defina as variáveis de ambiente.' };
+  if (!isStorageConfigured()) {
+    return { ...vazio, integraao: 'CONFIG_INCOMPLETA', observacao: 'Armazenamento não configurado. Defina as variáveis de ambiente.' };
   }
 
   try {

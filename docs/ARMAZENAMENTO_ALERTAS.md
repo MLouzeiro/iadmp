@@ -1,16 +1,16 @@
 # Armazenamento e Alertas — IADMP
 
-Guia operacional do módulo de monitoramento do Supabase Storage (plano gratuito), incluindo configuração, interpretação de alertas, agendamento e recuperação segura.
+Guia operacional do módulo de monitoramento do Neon Object Storage (S3 compatível), incluindo configuração, interpretação de alertas, agendamento e recuperação segura.
 
 ---
 
 ## 1. Visão geral
 
-O IADMP usa o **Supabase Storage** apenas para armazenar imagens (banners, logos, galeria, fotos). O banco de dados oficial continua sendo o **PostgreSQL (Neon)**.
+O IADMP usa o **Neon Object Storage** (bucket S3 compatível) apenas para armazenar imagens (banners, logos, galeria, fotos). O banco de dados oficial continua sendo o **PostgreSQL (Neon)**.
 
 O módulo **Armazenamento e Alertas** (`/admin/armazenamento`) monitora o consumo, emite alertas por nível e oferece diagnóstico de limpeza.
 
-> **Importante:** O Supabase **não expõe a cota real da conta** via API pública com a chave publishable. Por isso, o limite é **configurado pelo administrador** conforme o plano contratado. O uso é calculado a partir do **inventário interno** (arquivos registrados no sistema via `StoredFile`). Esse método pode não refletir arquivos enviados fora do sistema.
+> **Importante:** O provedor de armazenamento não expõe a cota real da conta para o sistema. Por isso, o limite é **configurado pelo administrador** conforme o plano contratado. O uso é calculado a partir do **inventário interno** (arquivos registrados no sistema via `StoredFile`). Esse método pode não refletir arquivos enviados fora do sistema.
 
 ---
 
@@ -21,32 +21,34 @@ O módulo **Armazenamento e Alertas** (`/admin/armazenamento`) monitora o consum
 Adicione no `.env` (local) e nas env vars da Vercel (preview/produção):
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-NEXT_PUBLIC_SUPABASE_BUCKET=imagens
+AWS_ENDPOINT_URL_S3=https://SEU-BRANCH.storage.c-3.us-east-1.aws.neon.tech
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+STORAGE_BUCKET=imagens
 ```
 
-- **NEXT_PUBLIC_SUPABASE_URL**: em Supabase → Settings → API → Project URL.
-- **NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY**: chave `anon` / `publishable` (segura para frontend). **Nunca** use a `service_role` aqui.
-- **NEXT_PUBLIC_SUPABASE_BUCKET**: nome do bucket público criado no painel Supabase → Storage.
+- **AWS_ENDPOINT_URL_S3**: endpoint S3 do branch no Neon Object Storage.
+- **AWS_REGION**: região do branch (ex.: `us-east-1`).
+- **AWS_ACCESS_KEY_ID** / **AWS_SECRET_ACCESS_KEY**: credencial criada no Neon com escopos `storage:read` e `storage:write`. São **server-only**.
+- **STORAGE_BUCKET**: nome do bucket público criado no Neon Object Storage.
 
 ### Bucket
 
-1. No painel Supabase → **Storage** → **New bucket**.
+1. No painel Neon → **Object Storage** → **Create bucket**.
 2. Nome: `imagens` (ou o definido na env).
-3. Marcar como **Public bucket** (para URLs públicas de imagens).
-4. Opcional: configurar política de tamanho (ex.: 5 MB) e tipos permitidos.
+3. Access level: **`public_read`** (para URLs públicas de imagens).
 
-### Permissões no Supabase
+### Permissões
 
-- Com a chave publishable + bucket público, uploads e leitura funcionam sem RLS extra.
-- Se preferir RLS, crie política de `INSERT`/`SELECT` autenticada ou anônima no bucket.
+- A credencial de upload precisa de `storage:read` e `storage:write`.
+- A leitura pública é feita sem autenticação pelo endpoint path-style `https://<endpoint>/<bucket>/<chave>`.
 
 ---
 
 ## 3. Definir a cota (limite)
 
-O limite **não é obtido automaticamente** do Supabase. Configure em:
+O limite **não é obtido automaticamente** do provedor. Configure em:
 
 **Painel → Armazenamento → Limites** (botão "Limites" no topo da página).
 
@@ -59,7 +61,7 @@ O limite **não é obtido automaticamente** do Supabase. Configure em:
 
 Validações: limite > 0 e ≥ 1 MB; percentuais entre 1 e 100; atencao < critico < urgente.
 
-> **Plano Free do Supabase:** normalmente **1 GB** de armazenamento e **5 GB** de transferência/mês. Confirme no painel Supabase → Settings → Billing.
+> Confirme a cota e a franquia de transferência no plano contratado do Neon Object Storage.
 
 ---
 
@@ -93,7 +95,7 @@ Ações disponíveis:
 3. O percentual é `totalBytes / limiteBytes * 100`.
 4. Medições históricas ficam em `StorageMeasurement` (últimas 30 exibidas como tendência).
 
-**Limitação declarada:** arquivos enviados diretamente no Supabase (fora do sistema) **não** aparecem no inventário. O número exibido é um **piso**, não necessariamente o total da conta.
+**Limitação declarada:** arquivos enviados diretamente no provedor (fora do sistema) **não** aparecem no inventário. O número exibido é um **piso**, não necessariamente o total da conta.
 
 ---
 
@@ -117,8 +119,8 @@ Ações disponíveis:
 
 | Sintoma | Causa provável | Ação |
 |---------|----------------|------|
-| "Monitoramento indisponível" | Env vars ausentes | Verificar `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
-| "Configuração incompleta" | Bucket não definido | Definir `NEXT_PUBLIC_SUPABASE_BUCKET` |
+| "Monitoramento indisponível" | Env vars ausentes | Verificar `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` |
+| "Configuração incompleta" | Bucket não definido | Definir `STORAGE_BUCKET` |
 | Uso sempre 0 | Inventário vazio (normal em início) ou upload falhou | Conferir uploads recentes e `StoredFile` |
 | "ERRO" no estado | Falha de banco ao consultar | Verificar `DATABASE_URL` e logs |
 | Upload falha com 507 | Espaço cheio | Ver alerta CHEIO; liberar espaço |
@@ -134,7 +136,7 @@ Logs relevantes: `AuditLog` com ações `UPLOAD_ARQUIVO` e `ATUALIZAR_CONFIG_STO
 1. Abra **Armazenamento → Limpeza (diagnóstico)**.
 2. Analise os **arquivos maiores** e os marcados como **possível duplicado**.
 3. Verifique se o arquivo é referenciado em banners, galeria, eventos ou configurações.
-4. Remova manualmente no painel Supabase ou via UI correspondente do módulo.
+4. Remova manualmente no painel do provedor ou via UI correspondente do módulo.
 5. Após remover, clique **Atualizar** no dashboard para nova medição.
 
 A ferramenta de limpeza **apenas lista** — não exclui.
@@ -143,7 +145,7 @@ A ferramenta de limpeza **apenas lista** — não exclui.
 
 ## 9. Limitações do plano gratuito
 
-- **1 GB** de armazenamento (padrão Supabase Free — confirmar no painel).
+- Confirmar a cota de armazenamento no painel do provedor.
 - **5 GB** de transferência/mês.
 - Cooldown de **7 dias** após pausar projeto inativo.
 - API de gestão de cota **não disponível** com chave publishable — por isso o limite é manual.
@@ -152,7 +154,7 @@ A ferramenta de limpeza **apenas lista** — não exclui.
 
 ## 10. Ações que podem gerar cobrança
 
-- Subir para plano **Pro** do Supabase (mais storage/transferência).
+- Aumentar o plano/cota do provedor de armazenamento.
 - Migrar para **Vercel Blob**, **AWS S3** ou outro provedor de storage.
 - Aumentar limite de functions/crons no Vercel.
 
@@ -184,7 +186,7 @@ curl -X POST http://localhost:3000/api/upload \
 
 Resposta: `{ "url": "https://.../public", "path": "...", "sizeBytes": 12345 }`
 
-Erros possíveis: `400` (tipo/tamanho), `507` (espaço cheio), `503` (Supabase não configurado).
+Erros possíveis: `400` (tipo/tamanho), `507` (espaço cheio), `503` (armazenamento não configurado).
 
 ---
 
