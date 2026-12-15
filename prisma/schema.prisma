@@ -1271,6 +1271,9 @@ model Publicacao {
   tipo                String    @default("AVISO")
   autorId             String
   status              String    @default("RASCUNHO")
+  publicarEmTodas    Boolean   @default(false)
+  dataInicio          DateTime?
+  dataFim             DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   publicadoEm         DateTime?

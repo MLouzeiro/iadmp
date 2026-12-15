@@ -453,7 +453,7 @@ export default function Assistant({ slug }: { slug?: string }) {
       return {
         text: `"${verse.versiculo}"\n\n${verse.referencia}\n\nReflexão: ${verse.reflexao || pick(REFLECTIONS)}`,
         links: [
-          { label: 'Versículo do momento', href: publicHref('/') },
+          { label: 'Versículo do Dia', href: publicHref('/') },
           { label: 'Pregações', href: publicHref('/pregacoes') },
         ],
       };

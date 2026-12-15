@@ -113,7 +113,7 @@ export default function VersiculosPage() {
     <div>
       <SectionHead
         title="Versículos Diarios"
-        subtitle="Gerencie os versículos e reflexões exibidos no site público. Rotaciona a cada 12 horas."
+        subtitle="Gerencie os versículos e reflexões exibidos no site público. Rotaciona diariamente à meia-noite (horário de Fortaleza)."
         action={{ label: 'Novo Versículo', onClick: () => setShowForm(true) }}
       />
 

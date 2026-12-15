@@ -50,20 +50,19 @@ describe('data/versiculos-temas', () => {
       expect(VERSICULOS_TEMAS.comunhao).toContainEqual(verso);
     });
 
-    it('é determinístico para o mesmo timestamp (mesmo slot de 12h)', () => {
-      const agora = new Date('2026-10-14T10:00:00.000Z').getTime();
-      const a = versiculoDoTema('palavra', agora);
-      const b = versiculoDoTema('palavra', agora);
-      expect(a).toEqual(b);
+    it('é determinístico para o mesmo dia (horário de Fortaleza)', () => {
+      const manha = new Date('2026-10-14T10:00:00.000Z').getTime();
+      const noite = new Date('2026-10-15T02:00:00.000Z').getTime();
+      expect(versiculoDoTema('palavra', manha)).toEqual(versiculoDoTema('palavra', noite));
     });
 
-    it('gira para outro versículo quando o slot de 12h muda (pool > 1)', () => {
+    it('gira para outro versículo quando vira o dia em Fortaleza (pool > 1)', () => {
       const pool = VERSICULOS_TEMAS.palavra;
       if (pool.length < 2) return;
-      const inicio = new Date('2026-10-01T00:00:00.000Z').getTime();
-      const slot12h = 12 * 60 * 60 * 1000;
-      const v1 = versiculoDoTema('palavra', inicio);
-      const v2 = versiculoDoTema('palavra', inicio + slot12h);
+      const antesDaMeiaNoite = new Date('2026-10-02T02:59:59.000Z').getTime();
+      const depoisDaMeiaNoite = new Date('2026-10-02T03:00:00.000Z').getTime();
+      const v1 = versiculoDoTema('palavra', antesDaMeiaNoite);
+      const v2 = versiculoDoTema('palavra', depoisDaMeiaNoite);
       expect(v1).not.toEqual(v2);
     });
 

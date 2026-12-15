@@ -102,6 +102,17 @@ export interface AvisoPublico {
   terminaEm: string | null;
 }
 
+export interface PublicacaoPublica {
+  id: string;
+  titulo: string;
+  conteudo: string;
+  tipo: string;
+  dataInicio: string | null;
+  dataFim: string | null;
+  publicadoEm: string | null;
+  createdAt: string;
+}
+
 export interface CongregacaoPublica {
   id: string;
   nome: string;

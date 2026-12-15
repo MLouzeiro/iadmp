@@ -2,23 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, requireSuperAdmin, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
-import { writeAudit } from '@/lib/audit';
-
-const criarPublicacaoSchema = z.object({
-  titulo: z.string().min(1, 'Título é obrigatório'),
-  conteudo: z.string().min(1, 'Conteúdo é obrigatório'),
-  tipo: z.string().default('AVISO'),
-  organizacoesIds: z.array(z.string()).min(1, 'Selecione pelo menos uma organização'),
-});
-
-const listarPublicacoesSchema = z.object({
-  search: z.string().optional(),
-  status: z.string().optional(),
-  tipo: z.string().optional(),
-  organizacaoId: z.string().optional(),
-  page: z.coerce.number().default(1),
-  limit: z.coerce.number().default(20),
-});
+import {
+  criarPublicacaoSchema,
+  parseDataPublicacao,
+  validarPeriodoPublicacao,
+} from '@/lib/publicacoes';
 
 export async function GET(request: NextRequest) {
   try {
@@ -82,9 +70,10 @@ export async function GET(request: NextRequest) {
     ]);
 
     return NextResponse.json({ publicacoes, total, page, limit });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao buscar publicações' }, { status: 500 });
   }
 }
@@ -92,9 +81,33 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await requireSuperAdmin();
+    const user = await requireAuth();
 
     const body = await request.json();
     const validated = criarPublicacaoSchema.parse(body);
+
+    const publicarAgora = validated.publicarEmTodas;
+    let destinosIds = Array.from(new Set(validated.organizacoesIds));
+
+    if (publicarAgora) {
+      const organizacoes = await prisma.organizacao.findMany({
+        where: { ativo: true },
+        select: { id: true },
+      });
+      destinosIds = organizacoes.map((organizacao) => organizacao.id);
+      if (destinosIds.length === 0) {
+        return NextResponse.json({ error: 'Nenhuma organização ativa disponível' }, { status: 400 });
+      }
+    }
+
+    const erroPeriodo = validarPeriodoPublicacao(body?.dataInicio, body?.dataFim);
+    if (erroPeriodo) {
+      return NextResponse.json({ error: erroPeriodo }, { status: 400 });
+    }
+
+    const agora = new Date();
+    const dataInicio = parseDataPublicacao(validated.dataInicio);
+    const dataFim = parseDataPublicacao(validated.dataFim);
 
     const result = await prisma.$transaction(async (tx) => {
       const publicacao = await tx.publicacao.create({
@@ -102,28 +115,42 @@ export async function POST(request: NextRequest) {
           titulo: validated.titulo,
           conteudo: validated.conteudo,
           tipo: validated.tipo,
-          autorId: (await requireAuth()).id,
-          status: 'RASCUNHO',
+          autorId: user.id,
+          status: publicarAgora ? 'PUBLICADA' : 'RASCUNHO',
+          publicarEmTodas: publicarAgora,
+          dataInicio,
+          dataFim,
+          publicadoEm: publicarAgora ? agora : null,
+          publicadoPorId: publicarAgora ? user.id : null,
         },
       });
 
-      for (const orgId of validated.organizacoesIds) {
+      for (const orgId of destinosIds) {
         await tx.publicacaoOrganizacao.create({
           data: {
             publicacaoId: publicacao.id,
             organizacaoId: orgId,
-            status: 'PENDENTE',
+            status: publicarAgora ? 'PUBLICADO' : 'PENDENTE',
+            publicadoEm: publicarAgora ? agora : null,
+            publicadoPorId: publicarAgora ? user.id : null,
           },
         });
       }
 
       await tx.auditLog.create({
         data: {
-          userId: (await requireAuth()).id,
+          userId: user.id,
           acao: 'CRIAR_PUBLICACAO',
           entidade: 'Publicacao',
           entidadeId: publicacao.id,
-          depois: { titulo: publicacao.titulo, tipo: publicacao.tipo, destinos: validated.organizacoesIds },
+          depois: {
+            titulo: publicacao.titulo,
+            tipo: publicacao.tipo,
+            publicarEmTodas: publicarAgora,
+            dataInicio,
+            dataFim,
+            destinos: destinosIds,
+          },
         },
       });
 
@@ -131,13 +158,14 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(result, { status: 201 });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       const msg = error.issues.map(i => i.message).join('; ');
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao criar publicação' }, { status: 500 });
   }
 }

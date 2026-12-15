@@ -87,12 +87,22 @@ export default function VerseOfTheDay({ organizacaoId, slug }: { organizacaoId?:
     return () => clearInterval(pollInterval);
   }, [fetchVerse]);
 
+  useEffect(() => {
+    if (!proximoEm) return;
+    const target = new Date(proximoEm).getTime();
+    if (Number.isNaN(target)) return;
+    const timeout = setTimeout(() => {
+      fetchVerse();
+    }, Math.max(1000, target - Date.now() + 1000));
+    return () => clearTimeout(timeout);
+  }, [proximoEm, fetchVerse]);
+
   if (loading) {
     return (
       <section className="verse-section">
         <div className="container">
           <div className="section-heading">
-            <span className="label">Versículo do Momento</span>
+            <span className="label">Versículo do Dia</span>
             <div className="divider" />
           </div>
           <div className="verse-card">
@@ -111,7 +121,7 @@ export default function VerseOfTheDay({ organizacaoId, slug }: { organizacaoId?:
     <section className="verse-section">
       <div className="container">
         <div className="section-heading">
-          <span className="label">Versículo do Momento</span>
+          <span className="label">Versículo do Dia</span>
           <div className="divider" />
         </div>
         <div className={`verse-card fade-in ${fadeOut ? 'verse-fade-out' : ''}`}>
@@ -123,7 +133,7 @@ export default function VerseOfTheDay({ organizacaoId, slug }: { organizacaoId?:
           </div>
           {countdown && (
             <div className="verse-countdown">
-              Proximo versiculo em {countdown}
+              Próximo versículo em {countdown}
             </div>
           )}
         </div>

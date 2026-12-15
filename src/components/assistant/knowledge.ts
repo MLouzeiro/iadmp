@@ -451,12 +451,12 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     pathPrefixes: ['/admin/comunicacao/versiculos'],
     keywords: ['versiculo', 'versiculos', 'palavra do dia', 'reflexao'],
     resumo:
-      'Versículos alimenta o versículo do momento exibido no site, com referência, texto e reflexão.',
+      'Versículos alimenta o versículo do dia exibido no site, com referência, texto e reflexão.',
     passos: [
       'Abra Comunicação e depois Versículos.',
       'Cadastre a referência, o texto e a reflexão.',
       'Mantenha o versículo ativo.',
-      'O site alterna os versículos automaticamente a cada 12 horas.',
+      'O site alterna os versículos automaticamente todos os dias à meia-noite (horário de Fortaleza).',
     ],
     dicas: ['Tenha vários versículos ativos para a rotação não repetir.', 'A reflexão deve ser curta e acolhedora.'],
   },

@@ -25,6 +25,7 @@ import type {
   HorarioCulto,
   PregacaoPublica,
   ProximoEventoPublico,
+  PublicacaoPublica,
   VersiculoPublico,
 } from '@/components/public/portal/portal-types';
 import {
@@ -44,6 +45,7 @@ interface HomeData {
   eventos: EventoPublico[];
   pregacoes: PregacaoPublica[];
   avisos: AvisoPublico[];
+  publicacoes: PublicacaoPublica[];
   congregacoes: CongregacaoPublica[];
   galeria: GaleriaItemPublico[];
   heroStats: HeroStats | null;
@@ -56,6 +58,7 @@ const INITIAL_DATA: HomeData = {
   eventos: [],
   pregacoes: [],
   avisos: [],
+  publicacoes: [],
   congregacoes: [],
   galeria: [],
   heroStats: null,
@@ -82,6 +85,22 @@ function apenasDigitos(valor: string | null | undefined) {
 
 const SERVICE_ICONS = [Sun, BookOpen, Heart, Sparkles];
 
+const TIPO_PUBLICACAO_LABELS: Record<string, string> = {
+  AVISO: 'Aviso',
+  EVENTO: 'Evento',
+  COMUNICADO: 'Comunicado',
+  ARTIGO: 'Artigo',
+};
+
+function formatarPeriodoPublicacao(publicacao: PublicacaoPublica) {
+  const inicio = formatarDataCurta(publicacao.dataInicio);
+  const fim = formatarDataCurta(publicacao.dataFim);
+  if (inicio && fim) return `${inicio} a ${fim}`;
+  if (inicio) return `A partir de ${inicio}`;
+  if (fim) return `Até ${fim}`;
+  return '';
+}
+
 function withSlug(url: string, slug?: string) {
   if (!slug) return url;
   return `${url}${url.includes('?') ? '&' : '?'}slug=${encodeURIComponent(slug)}`;
@@ -90,16 +109,18 @@ function withSlug(url: string, slug?: string) {
 export default function PortalHome({ slug }: { slug?: string }) {
   const [data, setData] = useState<HomeData>(INITIAL_DATA);
   const [loading, setLoading] = useState(true);
+  const [proximoVersiculoEm, setProximoVersiculoEm] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
 
     Promise.all([
       fetchJson<ChurchInfoResponse>(withSlug('/api/public/church-info', slug), controller.signal),
-      fetchJson<{ versiculo: VersiculoPublico | null }>(withSlug('/api/public/versiculo', slug), controller.signal),
+      fetchJson<{ versiculo: VersiculoPublico | null; proximoEm?: string }>(withSlug('/api/public/versiculo', slug), controller.signal),
       fetchJson<{ eventos: EventoPublico[] }>(withSlug('/api/public/eventos?limit=3', slug), controller.signal),
       fetchJson<{ pregacoes: PregacaoPublica[] }>(withSlug('/api/public/pregacoes?limit=3', slug), controller.signal),
       fetchJson<{ avisos: AvisoPublico[] }>(withSlug('/api/public/avisos?limit=3', slug), controller.signal),
+      fetchJson<{ publicacoes: PublicacaoPublica[] }>(withSlug('/api/public/publicacoes?limit=3', slug), controller.signal),
       slug ? Promise.resolve(null) : fetchJson<{ organizacoes: CongregacaoPublica[] }>('/api/public/congregacoes', controller.signal),
       fetchJson<{ imagens: GaleriaItemPublico[] }>(withSlug('/api/public/galeria?limit=4', slug), controller.signal),
       fetchJson<HeroStats>(withSlug('/api/public/hero-stats', slug), controller.signal),
@@ -108,18 +129,20 @@ export default function PortalHome({ slug }: { slug?: string }) {
         controller.signal
       ),
     ])
-      .then(([igreja, versiculo, eventos, pregacoes, avisos, congregacoes, galeria, heroStats, proximo]) => {
+      .then(([igreja, versiculo, eventos, pregacoes, avisos, publicacoes, congregacoes, galeria, heroStats, proximo]) => {
         setData({
           igreja,
           versiculo: versiculo?.versiculo || null,
           eventos: eventos?.eventos || [],
           pregacoes: pregacoes?.pregacoes || [],
           avisos: avisos?.avisos || [],
+          publicacoes: publicacoes?.publicacoes || [],
           congregacoes: congregacoes?.organizacoes || [],
           galeria: galeria?.imagens || [],
           heroStats,
           proximo: proximo || null,
         });
+        setProximoVersiculoEm(versiculo?.proximoEm || '');
         setLoading(false);
       })
       .catch(() => {
@@ -128,6 +151,26 @@ export default function PortalHome({ slug }: { slug?: string }) {
 
     return () => controller.abort();
   }, [slug]);
+
+  useEffect(() => {
+    if (!proximoVersiculoEm) return;
+    const target = new Date(proximoVersiculoEm).getTime();
+    if (Number.isNaN(target)) return;
+
+    const timeout = setTimeout(async () => {
+      try {
+        const response = await fetch(withSlug('/api/public/versiculo', slug), { cache: 'no-store' });
+        if (!response.ok) return;
+        const payload = (await response.json()) as { versiculo: VersiculoPublico | null; proximoEm?: string };
+        setData(prev => ({ ...prev, versiculo: payload.versiculo || null }));
+        setProximoVersiculoEm(payload.proximoEm || '');
+      } catch {
+        return;
+      }
+    }, Math.max(1000, target - Date.now() + 1000));
+
+    return () => clearTimeout(timeout);
+  }, [proximoVersiculoEm, slug]);
 
   const pageHref = (path: string) => slug ? `/igreja/${slug}${path}` : path;
 
@@ -459,6 +502,42 @@ export default function PortalHome({ slug }: { slug?: string }) {
           </div>
         </div>
       </section>
+
+      {data.publicacoes.length > 0 && (
+        <section className={ui.section}>
+          <div className={ui.container}>
+            <div className={ui.sectionHead}>
+              <div>
+                <span className={ui.kicker}>Publicações</span>
+                <h2 className={ui.sectionTitle}>Comunicados e publicações</h2>
+                <p className={ui.sectionSub}>Avisos oficiais e comunicados da igreja.</p>
+              </div>
+            </div>
+            <div className={styles.publicacoesGrid}>
+              {data.publicacoes.slice(0, 3).map((publicacao) => {
+                const periodo = formatarPeriodoPublicacao(publicacao);
+                return (
+                  <article key={publicacao.id} className={styles.publicacaoCard}>
+                    <div className={styles.publicacaoHeader}>
+                      <span className={`${ui.badge} ${ui.badgeGold}`}>
+                        {TIPO_PUBLICACAO_LABELS[publicacao.tipo] || publicacao.tipo}
+                      </span>
+                      {periodo && (
+                        <span className={styles.publicacaoPeriodo}>
+                          <CalendarDays aria-hidden="true" />
+                          {periodo}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className={styles.publicacaoTitulo}>{publicacao.titulo}</h3>
+                    <p className={styles.publicacaoConteudo}>{publicacao.conteudo}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className={styles.ctaBand}>
         <div className={`${ui.container} ${styles.ctaInner}`}>

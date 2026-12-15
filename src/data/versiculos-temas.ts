@@ -1,3 +1,5 @@
+import { slotDiarioFortaleza } from '@/lib/versiculos';
+
 export type TemaPilar =
   | 'palavra'
   | 'palavraDoDia'
@@ -11,8 +13,6 @@ export interface VersiculoTema {
   versiculo: string;
   reflexao: string;
 }
-
-const SLOT_MS = 12 * 60 * 60 * 1000;
 
 export const VERSICULOS_TEMAS: Record<TemaPilar, VersiculoTema[]> = {
   palavra: [
@@ -224,6 +224,6 @@ export function temaDoPilar(titulo: string): TemaPilar {
 
 export function versiculoDoTema(tema: TemaPilar, agora: number = Date.now()): VersiculoTema {
   const pool = VERSICULOS_TEMAS[tema] ?? VERSICULOS_TEMAS.geral;
-  const slot = Math.floor(agora / SLOT_MS);
+  const slot = slotDiarioFortaleza(agora);
   return pool[((slot % pool.length) + pool.length) % pool.length];
 }

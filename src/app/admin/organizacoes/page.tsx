@@ -37,6 +37,7 @@ export default function OrganizacoesPage() {
   const [organizacoes, setOrganizacoes] = useState<Organizacao[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [filtroStatus, setFiltroStatus] = useState<'todas' | 'ativas' | 'inativas'>('todas');
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState<Organizacao | null>(null);
   const [form, setForm] = useState({
@@ -49,7 +50,7 @@ export default function OrganizacoesPage() {
   });
 
   const fetchOrganizacoes = useCallback(() => {
-    fetch('/api/organizacoes')
+    fetch('/api/organizacoes?incluirInativas=true')
       .then((r) => r.json())
       .then((d) => {
         const list = Array.isArray(d) ? d : d?.organizacoes || [];
@@ -166,22 +167,57 @@ export default function OrganizacoesPage() {
     setForm((p) => ({ ...p, [name]: value }));
   };
 
-  const filtrados = organizacoes.filter((o) =>
-    !search ||
-    o.nome.toLowerCase().includes(search.toLowerCase()) ||
-    o.slug.toLowerCase().includes(search.toLowerCase())
-  );
+  const orgInicialId = organizacoes
+    .filter((o) => o.ativo)
+    .reduce<Organizacao | null>((inicial, org) => {
+      if (!inicial) return org;
+      return new Date(org.createdAt).getTime() < new Date(inicial.createdAt).getTime() ? org : inicial;
+    }, null)?.id;
+
+  const totalAtivas = organizacoes.filter((o) => o.ativo).length;
+  const totalInativas = organizacoes.length - totalAtivas;
+
+  const filtrados = organizacoes.filter((o) => {
+    if (filtroStatus === 'ativas' && !o.ativo) return false;
+    if (filtroStatus === 'inativas' && o.ativo) return false;
+    if (!search) return true;
+    const termo = search.toLowerCase();
+    return o.nome.toLowerCase().includes(termo) || o.slug.toLowerCase().includes(termo);
+  });
 
   return (
     <div>
       <PageHead
         title="Congregações"
-        subtitle="Organizações com site próprio: cadastro, slug e publicação no portal"
+        subtitle="Organizações com site próprio · desativar apenas oculta a congregação, sem apagar os dados"
         actions={<Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Nova Congregação</Button>}
       />
 
-      <div className={styles.toolbar}>
+      <div className={styles.toolbar} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
         <SearchBar value={search} onChange={setSearch} placeholder="Buscar congregação..." />
+        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+          <Button
+            size="sm"
+            variant={filtroStatus === 'todas' ? 'primary' : 'secondary'}
+            onClick={() => setFiltroStatus('todas')}
+          >
+            Todas ({organizacoes.length})
+          </Button>
+          <Button
+            size="sm"
+            variant={filtroStatus === 'ativas' ? 'primary' : 'secondary'}
+            onClick={() => setFiltroStatus('ativas')}
+          >
+            Ativas ({totalAtivas})
+          </Button>
+          <Button
+            size="sm"
+            variant={filtroStatus === 'inativas' ? 'primary' : 'secondary'}
+            onClick={() => setFiltroStatus('inativas')}
+          >
+            Inativas ({totalInativas})
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -213,6 +249,9 @@ export default function OrganizacoesPage() {
                 </div>
               </div>
               <div className={styles.listItemActions}>
+                {org.id === orgInicialId && (
+                  <Badge variant="gold">INICIAL · PORTAL GERAL</Badge>
+                )}
                 <Badge variant={org.ativo ? 'ok' : 'err'}>{org.ativo ? 'ATIVA' : 'INATIVA'}</Badge>
                 <Badge variant={org.sitePublico ? 'info' : 'mut'}>
                   {org.sitePublico ? 'SITE ON' : 'SITE OFF'}

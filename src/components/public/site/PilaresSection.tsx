@@ -114,6 +114,30 @@ export default function PilaresSection({ itens, slug, exibirPalavraDia = true }:
   }, [proximoEm]);
 
   useEffect(() => {
+    if (!proximoEm) return;
+    const target = new Date(proximoEm).getTime();
+    if (Number.isNaN(target)) return;
+    let cancelado = false;
+    const timeout = setTimeout(async () => {
+      try {
+        const qs = slug ? `?slug=${encodeURIComponent(slug)}` : '';
+        const response = await fetch(`/api/public/versiculo${qs}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (cancelado || !data?.versiculo) return;
+        setVersoDia(data.versiculo);
+        setProximoEm(data.proximoEm || '');
+      } catch {
+        return;
+      }
+    }, Math.max(1000, target - Date.now() + 1000));
+    return () => {
+      cancelado = true;
+      clearTimeout(timeout);
+    };
+  }, [proximoEm, slug]);
+
+  useEffect(() => {
     if (aberto === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setAberto(null);

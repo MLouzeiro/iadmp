@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, Eye, Send, Archive, RotateCcw, Search, Filter, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, Send, Archive, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatarDataBR, paraInputDate } from '@/lib/datas';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import Badge, { type BadgeVariant } from '@/components/ui/Badge';
@@ -34,6 +35,9 @@ interface Publicacao {
   conteudo: string;
   tipo: string;
   status: string;
+  publicarEmTodas: boolean;
+  dataInicio: string | null;
+  dataFim: string | null;
   autorId: string;
   publicadoPorId: string | null;
   publicadoEm: string | null;
@@ -86,7 +90,10 @@ export default function PublicacoesPage() {
     titulo: '',
     conteudo: '',
     tipo: 'AVISO',
+    abrangencia: 'TODAS' as 'TODAS' | 'INDIVIDUAL',
     organizacoesIds: [] as string[],
+    dataInicio: '',
+    dataFim: '',
   });
 
   const limit = 20;
@@ -132,7 +139,15 @@ export default function PublicacoesPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ titulo: '', conteudo: '', tipo: 'AVISO', organizacoesIds: [] });
+    setForm({
+      titulo: '',
+      conteudo: '',
+      tipo: 'AVISO',
+      abrangencia: 'TODAS',
+      organizacoesIds: [],
+      dataInicio: '',
+      dataFim: '',
+    });
     setModalOpen(true);
   };
 
@@ -142,7 +157,10 @@ export default function PublicacoesPage() {
       titulo: p.titulo,
       conteudo: p.conteudo,
       tipo: p.tipo,
+      abrangencia: p.publicarEmTodas ? 'TODAS' : 'INDIVIDUAL',
       organizacoesIds: p.destinos.map(d => d.organizacaoId),
+      dataInicio: paraInputDate(p.dataInicio),
+      dataFim: paraInputDate(p.dataFim),
     });
     setModalOpen(true);
   };
@@ -156,8 +174,12 @@ export default function PublicacoesPage() {
       toast('Preencha título e conteúdo.', 'warn');
       return;
     }
-    if (form.organizacoesIds.length === 0) {
+    if (form.abrangencia === 'INDIVIDUAL' && form.organizacoesIds.length === 0) {
       toast('Selecione pelo menos uma organização.', 'warn');
+      return;
+    }
+    if (form.dataInicio && form.dataFim && form.dataFim < form.dataInicio) {
+      toast('A data final deve ser maior ou igual à data inicial.', 'warn');
       return;
     }
 
@@ -165,7 +187,10 @@ export default function PublicacoesPage() {
       titulo: form.titulo,
       conteudo: form.conteudo,
       tipo: form.tipo,
-      organizacoesIds: form.organizacoesIds,
+      publicarEmTodas: form.abrangencia === 'TODAS',
+      organizacoesIds: form.abrangencia === 'TODAS' ? [] : form.organizacoesIds,
+      dataInicio: form.dataInicio || null,
+      dataFim: form.dataFim || null,
     };
 
     const url = editando ? `/api/publicacoes/${editando.id}` : '/api/publicacoes';
@@ -231,17 +256,51 @@ export default function PublicacoesPage() {
       ],
     },
     {
-      name: 'organizacoesIds',
-      label: 'Organizações de destino',
-      type: 'multiselect',
-      value: form.organizacoesIds,
+      name: 'abrangencia',
+      label: 'Abrangência',
+      type: 'select',
+      value: form.abrangencia,
       required: true,
-      options: organizacoes.map(o => ({ value: o.id, label: o.nome })),
+      options: [
+        { value: 'TODAS', label: 'Todas as congregações (publicar agora)' },
+        { value: 'INDIVIDUAL', label: 'Selecionar congregações' },
+      ],
+    },
+    ...(form.abrangencia === 'TODAS'
+      ? []
+      : [{
+          name: 'organizacoesIds',
+          label: 'Organizações de destino',
+          type: 'multiselect',
+          value: form.organizacoesIds,
+          required: true,
+          options: organizacoes.map(o => ({ value: o.id, label: o.nome })),
+        } as ModalField]),
+    {
+      name: 'dataInicio',
+      label: 'Início da vigência (opcional)',
+      type: 'date',
+      value: form.dataInicio,
+    },
+    {
+      name: 'dataFim',
+      label: 'Fim da vigência (opcional)',
+      type: 'date',
+      value: form.dataFim,
     },
   ];
 
-  const onChange = (name: string, value: any) => {
+  const onChange = (name: string, value: string | number | boolean | string[]) => {
     setForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const getPeriodo = (p: Pick<Publicacao, 'dataInicio' | 'dataFim'>) => {
+    const inicio = formatarDataBR(p.dataInicio);
+    const fim = formatarDataBR(p.dataFim);
+    if (inicio && fim) return `${inicio} a ${fim}`;
+    if (inicio) return `A partir de ${inicio}`;
+    if (fim) return `Até ${fim}`;
+    return 'Sem prazo';
   };
 
   const getStatusGeral = (p: Publicacao) => {
@@ -305,7 +364,8 @@ export default function PublicacoesPage() {
                     <div className={styles.listItemInfo}>
                       <h4>{p.titulo}</h4>
                       <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        {TIPO_LABELS[p.tipo] || p.tipo} · {p.destinos.length} org(s) · {destinosPublicados}/{destinosTotal} publicado(s)
+                        {TIPO_LABELS[p.tipo] || p.tipo} · {p.publicarEmTodas ? 'Todas as congregações' : `${p.destinos.length} org(s)`} · {destinosPublicados}/{destinosTotal} publicado(s)
+                        {p.dataInicio || p.dataFim ? ` · ${getPeriodo(p)}` : ''}
                         {p.publicadoEm && ` · Publicada em ${new Date(p.publicadoEm).toLocaleDateString('pt-BR')}`}
                       </p>
                     </div>
@@ -338,7 +398,7 @@ export default function PublicacoesPage() {
       <Modal
         open={modalOpen}
         title={editando ? 'Editar Publicação' : 'Nova Publicação'}
-        description="POST/PUT /api/publicacoes · schema Zod criarPublicacaoSchema"
+        description="Defina a abrangência, o período de vigência e o conteúdo da publicação."
         fields={campos}
         values={form as unknown as Record<string, string | number | boolean>}
         onChange={onChange}
@@ -350,7 +410,7 @@ export default function PublicacoesPage() {
       <Modal
         open={!!detalhe}
         title={detalhe ? `Detalhes — ${detalhe.titulo}` : 'Detalhes da publicação'}
-        description="Status por organização de destino"
+        description="Abrangência, vigência e status por organização de destino"
         onClose={() => setDetalhe(null)}
         size="lg"
       >
@@ -360,6 +420,8 @@ export default function PublicacoesPage() {
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Título</p><p style={{ fontWeight: 600 }}>{detalhe.titulo}</p></div>
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Tipo</p><p style={{ fontWeight: 600 }}>{TIPO_LABELS[detalhe.tipo] || detalhe.tipo}</p></div>
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Status Geral</p><Badge variant={STATUS_VARIANTS[getStatusGeral(detalhe)] || 'mut'}>{STATUS_LABELS[getStatusGeral(detalhe)] || getStatusGeral(detalhe)}</Badge></div>
+              <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Abrangência</p><p style={{ fontWeight: 600 }}>{detalhe.publicarEmTodas ? 'Todas as congregações' : 'Congregações selecionadas'}</p></div>
+              <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Período</p><p style={{ fontWeight: 600 }}>{getPeriodo(detalhe)}</p></div>
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Autor</p><p style={{ fontWeight: 600 }}>{detalhe.autor?.name || '—'}</p></div>
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Criada em</p><p style={{ fontWeight: 600 }}>{new Date(detalhe.createdAt).toLocaleString('pt-BR')}</p></div>
               <div><p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Publicada em</p><p style={{ fontWeight: 600 }}>{detalhe.publicadoEm ? new Date(detalhe.publicadoEm).toLocaleString('pt-BR') : '—'}</p></div>

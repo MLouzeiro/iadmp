@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, getUserOrganizations, requireSuperAdmin } from '@/lib/auth-helpers';
@@ -13,9 +13,29 @@ function slugify(str: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    const incluirInativas = request.nextUrl.searchParams.get('incluirInativas') === 'true';
+
+    if (incluirInativas && user.role === 'SUPER_ADMIN') {
+      const orgs = await prisma.organizacao.findMany({
+        orderBy: { nome: 'asc' },
+        include: {
+          _count: {
+            select: {
+              usuarios: true,
+              membros: true,
+              liderancas: true,
+              eventos: true,
+              congregacoes: true,
+            },
+          },
+        },
+      });
+      return NextResponse.json(orgs);
+    }
+
     const orgs = await getUserOrganizations(user.id);
     return NextResponse.json(orgs);
   } catch (error) {

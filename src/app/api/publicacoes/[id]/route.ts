@@ -3,19 +3,11 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, requireSuperAdmin } from '@/lib/auth-helpers';
 import { writeAudit, extractRequestMeta } from '@/lib/audit';
-
-const atualizarPublicacaoSchema = z.object({
-  titulo: z.string().min(1, 'Título é obrigatório').optional(),
-  conteudo: z.string().min(1, 'Conteúdo é obrigatório').optional(),
-  tipo: z.string().optional(),
-  status: z.enum(['RASCUNHO', 'PUBLICADA', 'ARQUIVADA']).optional(),
-  organizacoesIds: z.array(z.string()).optional(),
-});
-
-const acaoDestinoSchema = z.object({
-  acao: z.enum(['publicar', 'despublicar', 'arquivar']),
-  organizacaoId: z.string().min(1, 'organacaoId é obrigatório'),
-});
+import {
+  acaoPublicacaoSchema,
+  atualizarPublicacaoSchema,
+  parseDataPublicacao,
+} from '@/lib/publicacoes';
 
 export async function GET(
   request: NextRequest,
@@ -53,9 +45,10 @@ export async function GET(
     }
 
     return NextResponse.json(publicacao);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao buscar publicação' }, { status: 500 });
   }
 }
@@ -66,6 +59,7 @@ export async function PUT(
 ) {
   try {
     await requireSuperAdmin();
+    const user = await requireAuth();
 
     const { id } = await params;
     const body = await request.json();
@@ -80,15 +74,52 @@ export async function PUT(
       return NextResponse.json({ error: 'Publicação não encontrada' }, { status: 404 });
     }
 
+    const dataInicioFinal = validated.dataInicio !== undefined
+      ? parseDataPublicacao(validated.dataInicio)
+      : existing.dataInicio;
+    const dataFimFinal = validated.dataFim !== undefined
+      ? parseDataPublicacao(validated.dataFim)
+      : existing.dataFim;
+    if (dataInicioFinal && dataFimFinal && dataFimFinal.getTime() < dataInicioFinal.getTime()) {
+      return NextResponse.json(
+        { error: 'A data final deve ser maior ou igual à data inicial' },
+        { status: 400 }
+      );
+    }
+
+    const forcarTodas = validated.publicarEmTodas === true;
+    let organizacoesIds: string[] | undefined = validated.organizacoesIds;
+    if (forcarTodas) {
+      const organizacoes = await prisma.organizacao.findMany({
+        where: { ativo: true },
+        select: { id: true },
+      });
+      organizacoesIds = organizacoes.map((organizacao) => organizacao.id);
+      if (organizacoesIds.length === 0) {
+        return NextResponse.json({ error: 'Nenhuma organização ativa disponível' }, { status: 400 });
+      }
+    }
+
+    const agora = new Date();
     const data: Record<string, unknown> = {};
     if (validated.titulo !== undefined) data.titulo = validated.titulo;
     if (validated.conteudo !== undefined) data.conteudo = validated.conteudo;
     if (validated.tipo !== undefined) data.tipo = validated.tipo;
+    if (validated.publicarEmTodas !== undefined) data.publicarEmTodas = validated.publicarEmTodas;
+    if (validated.dataInicio !== undefined) data.dataInicio = parseDataPublicacao(validated.dataInicio);
+    if (validated.dataFim !== undefined) data.dataFim = parseDataPublicacao(validated.dataFim);
     if (validated.status !== undefined) {
       data.status = validated.status;
       if (validated.status === 'PUBLICADA' && existing.status !== 'PUBLICADA') {
-        data.publicadoEm = new Date();
-        data.publicadoPorId = (await requireAuth()).id;
+        data.publicadoEm = agora;
+        data.publicadoPorId = user.id;
+      }
+    }
+    if (forcarTodas) {
+      data.status = 'PUBLICADA';
+      if (existing.status !== 'PUBLICADA') {
+        data.publicadoEm = agora;
+        data.publicadoPorId = user.id;
       }
     }
 
@@ -100,7 +131,6 @@ export async function PUT(
       },
     });
 
-    const organizacoesIds = validated.organizacoesIds;
     if (organizacoesIds) {
       const currentOrgIds = existing.destinos.map(d => d.organizacaoId);
       const toAdd = organizacoesIds.filter(o => !currentOrgIds.includes(o));
@@ -109,7 +139,27 @@ export async function PUT(
       await prisma.$transaction(async (tx) => {
         for (const orgId of toAdd) {
           await tx.publicacaoOrganizacao.create({
-            data: { publicacaoId: id, organizacaoId: orgId, status: 'PENDENTE' },
+            data: {
+              publicacaoId: id,
+              organizacaoId: orgId,
+              status: forcarTodas ? 'PUBLICADO' : 'PENDENTE',
+              publicadoEm: forcarTodas ? agora : null,
+              publicadoPorId: forcarTodas ? user.id : null,
+            },
+          });
+        }
+        if (forcarTodas) {
+          await tx.publicacaoOrganizacao.updateMany({
+            where: {
+              publicacaoId: id,
+              organizacaoId: { in: organizacoesIds },
+              status: { not: 'PUBLICADO' },
+            },
+            data: {
+              status: 'PUBLICADO',
+              publicadoEm: agora,
+              publicadoPorId: user.id,
+            },
           });
         }
         if (toRemove.length > 0) {
@@ -121,23 +171,30 @@ export async function PUT(
     }
 
     await writeAudit({
-      userId: (await requireAuth()).id,
+      userId: user.id,
       acao: 'ATUALIZAR_PUBLICACAO',
       entidade: 'Publicacao',
       entidadeId: id,
       antes: { titulo: existing.titulo, status: existing.status },
-      depois: { titulo: publicacao.titulo, status: publicacao.status },
+      depois: {
+        titulo: publicacao.titulo,
+        status: publicacao.status,
+        publicarEmTodas: publicacao.publicarEmTodas,
+        dataInicio: publicacao.dataInicio,
+        dataFim: publicacao.dataFim,
+      },
       req: request,
     });
 
     return NextResponse.json(publicacao);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       const msg = error.issues.map(i => i.message).join('; ');
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao atualizar publicação' }, { status: 500 });
   }
 }
@@ -168,9 +225,10 @@ export async function DELETE(
     });
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao excluir publicação' }, { status: 500 });
   }
 }
@@ -184,7 +242,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json();
-    const validated = acaoDestinoSchema.parse(body);
+    const validated = acaoPublicacaoSchema.parse(body);
 
     const publicacao = await prisma.publicacao.findUnique({
       where: { id },
@@ -264,13 +322,14 @@ export async function PATCH(
     });
 
     return NextResponse.json({ ok: true, statusDestino: novoStatusDestino, statusPublicacao: novaStatusPublicacao });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       const msg = error.issues.map(i => i.message).join('; ');
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     return NextResponse.json({ error: 'Erro ao executar ação na publicação' }, { status: 500 });
   }
 }
