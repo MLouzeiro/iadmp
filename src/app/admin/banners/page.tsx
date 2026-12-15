@@ -12,6 +12,7 @@ import SearchBar from '@/components/ui/SearchBar';
 import { useToast } from '@/components/ui/Toast';
 import UploadField from '@/components/ui/UploadField';
 import styles from '@/components/ui/form.module.css';
+import pageStyles from './page.module.css';
 import { useOrganizacoes } from '@/hooks/useOrganizacoes';
 
 interface Banner {
@@ -210,50 +211,30 @@ export default function BannersAdminPage() {
           action={<Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Banner</Button>}
         />
       ) : (
-        <div style={{ display: 'grid', gap: '0.75rem' }}>
+        <div className={pageStyles.list}>
           {filtrados.map((b) => (
-            <div
-              key={b.id}
-              style={{
-                display: 'flex',
-                gap: '1rem',
-                padding: '0.75rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-card)',
-                alignItems: 'center',
-              }}
-            >
+            <div key={b.id} className={pageStyles.row}>
               <img
+                className={pageStyles.thumb}
                 src={b.imagemUrl}
                 alt={b.titulo || 'Banner'}
-                style={{
-                  width: '120px',
-                  height: '68px',
-                  objectFit: 'cover',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  flexShrink: 0,
-                }}
               />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                  <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                    {b.titulo || 'Sem título'}
-                  </span>
+              <div className={pageStyles.info}>
+                <div className={pageStyles.titleRow}>
+                  <span className={pageStyles.title}>{b.titulo || 'Sem título'}</span>
                   <Badge variant="gold">{b.tipo}</Badge>
                   <Badge variant={statusBadgeVariant(b.ativo ? 'ATIVO' : 'INATIVO')}>
                     {b.ativo ? 'ATIVO' : 'INATIVO'}
                   </Badge>
                 </div>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className={pageStyles.meta}>
                   {b.imagemUrl}
                   {' · '}Ordem {b.ordem}
                   {b.dataInicio ? ` · Desde ${paraInputDate(b.dataInicio)}` : ''}
                   {b.dataFim ? ` · Até ${paraInputDate(b.dataFim)}` : ''}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: '0.35rem', flexShrink: 0 }}>
+              <div className={pageStyles.actions}>
                 <Button variant="secondary" size="sm" icon={<Pencil size={13} />} onClick={() => openEditar(b)}>
                   Editar
                 </Button>
