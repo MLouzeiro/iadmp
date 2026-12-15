@@ -85,11 +85,19 @@ describe('GET /api/tarefas', () => {
     expect(await res.json()).toEqual([]);
   });
 
-  it('retorna contagem de tarefas abertas', async () => {
+  it('retorna contagem e assuntos dos chamados abertos', async () => {
+    const itens = [
+      { id: 't1', titulo: 'Erro no upload', tipo: 'BUG', status: 'BACKLOG', prioridade: 'ALTA', createdAt: '2026-12-15T10:00:00.000Z' },
+    ];
     (prisma.tarefaInterna.count as jest.Mock).mockResolvedValueOnce(4).mockResolvedValueOnce(1);
+    (prisma.tarefaInterna.findMany as jest.Mock).mockResolvedValueOnce(itens);
     const res = await tarefasGET(requisicao('http://localhost/api/tarefas?contagem=1'));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ abertas: 4, urgentes: 1 });
+    expect(await res.json()).toEqual({ abertas: 4, urgentes: 1, itens });
+    expect(prisma.tarefaInterna.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { status: { not: 'CONCLUIDO' } },
+      take: 10,
+    }));
   });
 });
 

@@ -40,13 +40,19 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     if (searchParams.get('contagem') === '1') {
-      const [abertas, urgentes] = await Promise.all([
+      const [abertas, urgentes, itens] = await Promise.all([
         prisma.tarefaInterna.count({ where: { status: { not: 'CONCLUIDO' } } }),
         prisma.tarefaInterna.count({
           where: { status: { not: 'CONCLUIDO' }, prioridade: 'URGENTE' },
         }),
+        prisma.tarefaInterna.findMany({
+          where: { status: { not: 'CONCLUIDO' } },
+          select: { id: true, titulo: true, tipo: true, status: true, prioridade: true, createdAt: true },
+          orderBy: [{ prioridade: 'desc' }, { createdAt: 'desc' }],
+          take: 10,
+        }),
       ]);
-      return NextResponse.json({ abertas, urgentes });
+      return NextResponse.json({ abertas, urgentes, itens });
     }
 
     const status = searchParams.get('status');

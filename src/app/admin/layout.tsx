@@ -41,6 +41,30 @@ interface Counts {
   tarefas: number;
 }
 
+interface ChamadoResumo {
+  id: string;
+  titulo: string;
+  tipo: string;
+  status: string;
+  prioridade: string;
+  createdAt: string;
+}
+
+const CHAMADO_TIPO_LABEL: Record<string, string> = {
+  BUG: 'Bug',
+  MELHORIA: 'Melhoria',
+  SUGESTAO: 'Sugestão',
+  TAREFA: 'Tarefa',
+};
+
+const CHAMADO_STATUS_LABEL: Record<string, string> = {
+  BACKLOG: 'Backlog',
+  A_FAZER: 'A fazer',
+  EM_ANDAMENTO: 'Em andamento',
+  REVISAO: 'Revisão',
+  CONCLUIDO: 'Concluído',
+};
+
 const grupos: { label: string; itens: NavItem[] }[] = [
   {
     label: 'Visão',
@@ -265,6 +289,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [counts, setCounts] = useState<Counts>({ membros: 0, eventos: 0, avisos: 0, tarefas: 0 });
+  const [chamados, setChamados] = useState<ChamadoResumo[]>([]);
   const [menuAccess, setMenuAccess] = useState({ batismos: false, aniversariantes: false });
 
   useEffect(() => {
@@ -322,7 +347,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       fetch('/api/tarefas?contagem=1', { signal: controller.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (d) setCounts((prev) => ({ ...prev, tarefas: Number(d.abertas) || 0 }));
+          if (!d) return;
+          setCounts((prev) => ({ ...prev, tarefas: Number(d.abertas) || 0 }));
+          setChamados(Array.isArray(d.itens) ? d.itens : []);
         })
         .catch(() => {});
     }
@@ -403,6 +430,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     (acc[item.group] = acc[item.group] || []).push(item);
     return acc;
   }, {});
+
+  const abrirNotificacoes = () => {
+    setNotificationsOpen(true);
+    if (session?.user?.role !== 'SUPER_ADMIN') return;
+    fetch('/api/tarefas?contagem=1', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setCounts((prev) => ({ ...prev, tarefas: Number(d.abertas) || 0 }));
+        setChamados(Array.isArray(d.itens) ? d.itens : []);
+      })
+      .catch(() => {});
+  };
 
   return (
     <div className={styles.adminWrap}>
@@ -574,10 +614,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <button
               type="button"
               className={styles.topIcon}
-              onClick={() => setNotificationsOpen(true)}
+              onClick={abrirNotificacoes}
               aria-label="Notificações"
             >
-              {counts.avisos > 0 && <span className={styles.ping} />}
+              {(counts.avisos > 0 || counts.tarefas > 0) && <span className={styles.ping} />}
               <Bell size={16} />
             </button>
             <button
@@ -671,7 +711,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div>
                 <h3 className={styles.modalTitle}>Notificações</h3>
                 <p className={styles.modalSub}>
-                  {counts.avisos > 0 ? `${counts.avisos} aviso(s) ativo(s)` : 'Nenhum aviso ativo'}
+                  {isMaster
+                    ? `${counts.tarefas} chamado(s) aberto(s)${counts.avisos > 0 ? ` · ${counts.avisos} aviso(s) ativo(s)` : ''}`
+                    : counts.avisos > 0
+                      ? `${counts.avisos} aviso(s) ativo(s)`
+                      : 'Nenhum aviso ativo'}
                 </p>
               </div>
               <button
@@ -684,6 +728,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </button>
             </div>
             <div className={styles.modalBody}>
+              {isMaster && (
+                <section className={styles.notifSection}>
+                  <div className={styles.notifSectionHead}>
+                    <strong>Assuntos dos chamados</strong>
+                    <span>{counts.tarefas} aberto(s)</span>
+                  </div>
+                  {chamados.length === 0 ? (
+                    <p className={styles.notifEmptyLine}>Nenhum chamado aberto no momento.</p>
+                  ) : (
+                    <ul className={styles.notifList}>
+                      {chamados.map((chamado) => (
+                        <li key={chamado.id}>
+                          <Link
+                            href="/admin/tarefas"
+                            className={styles.notifItem}
+                            onClick={() => setNotificationsOpen(false)}
+                          >
+                            <span className={styles.notifItemTitle}>{chamado.titulo}</span>
+                            <span className={styles.notifItemMeta}>
+                              {CHAMADO_TIPO_LABEL[chamado.tipo] || chamado.tipo}
+                              {' · '}
+                              {CHAMADO_STATUS_LABEL[chamado.status] || chamado.status}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
               <div className={styles.notifEmpty}>
                 <Bell size={30} />
                 <strong>Central de avisos</strong>
@@ -693,6 +767,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
             </div>
             <div className={styles.modalFoot}>
+              {isMaster && (
+                <Link href="/admin/tarefas" className={styles.modalGhost} onClick={() => setNotificationsOpen(false)}>
+                  Ver tarefas
+                </Link>
+              )}
               <Link href="/admin/avisos" className={styles.modalGhost} onClick={() => setNotificationsOpen(false)}>
                 Ver avisos
               </Link>

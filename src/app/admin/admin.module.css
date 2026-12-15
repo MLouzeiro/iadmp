@@ -762,6 +762,75 @@
   margin: 0;
 }
 
+.notifSection {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.notifSectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.notifSectionHead strong {
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.notifList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.notifItem:hover {
+  border-color: var(--color-primary);
+  background: var(--bg-card-hover);
+}
+
+.notifItemTitle {
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.notifItemMeta {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.notifEmptyLine {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .notifEmpty {
   text-align: center;
   color: var(--text-muted);
