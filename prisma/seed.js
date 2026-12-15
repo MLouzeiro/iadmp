@@ -21,6 +21,7 @@ const MODULOS = [
   { nome: 'Usuarios', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'ver_auditoria'] },
   { nome: 'Comunicacao', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'gerenciar_canais'] },
   { nome: 'Pregacoes', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'publicar', 'destacar'] },
+  { nome: 'Tarefas', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
 ];
 
 const PERFIS_CONFIG = {

@@ -66,6 +66,13 @@ export async function POST(request: NextRequest) {
     if ((e as Error).message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     if ((e as Error).message === ORG_FORBIDDEN) return NextResponse.json({ error: 'Sem permissão para esta organização.' }, { status: 403 });
     if ((e as Error).message === ORG_REQUIRED) return NextResponse.json({ error: 'Selecione uma organização.' }, { status: 400 });
-    return NextResponse.json({ error: `Erro no upload: ${(e as Error).message}` }, { status: 500 });
+    const msg = (e as Error).message || '';
+    if (/fetch failed|ENOTFOUND|getaddrinfo|ECONNREFUSED/i.test(msg)) {
+      return NextResponse.json(
+        { error: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a configuração do Supabase.', codigo: 'NAO_CONFIGURADO' },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json({ error: 'Erro interno no upload. Tente novamente em instantes.' }, { status: 500 });
   }
 }

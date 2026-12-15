@@ -38,6 +38,8 @@ model User {
   storedFilesUploaded         StoredFile[]        @relation("StoredFileUploader")
   eventosSolicitadosPortal    Evento[]            @relation("EventoSolicitadoPortal")
   eventosCuradoria            Evento[]            @relation("EventoCuradoria")
+  tarefasCriadas              TarefaInterna[]     @relation("TarefasCriadas")
+  tarefasAtribuidas           TarefaInterna[]     @relation("TarefasAtribuidas")
 }
 
 enum Role {
@@ -984,6 +986,33 @@ model Banner {
   organizacao    Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
 
   @@index([organizacaoId, ativo])
+}
+
+/// Tarefas internas de desenvolvimento: bugs, melhorias e sugestões
+/// enviadas pela equipe ou pelo assistente Levi.
+model TarefaInterna {
+  id            String    @id @default(cuid())
+  titulo        String
+  descricao     String?
+  tipo          String    @default("BUG")        // BUG | MELHORIA | SUGESTAO | TAREFA
+  status        String    @default("BACKLOG")    // BACKLOG | A_FAZER | EM_ANDAMENTO | REVISAO | CONCLUIDO
+  prioridade    String    @default("MEDIA")      // BAIXA | MEDIA | ALTA | URGENTE
+  origem        String    @default("USUARIO")    // USUARIO | LEVI | SISTEMA
+  rota          String?
+  contexto      Json?
+  resolucao     String?
+  notificar     Boolean   @default(true)
+  criadoPorId   String?
+  criadoPor     User?     @relation("TarefasCriadas", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  atribuidoAId  String?
+  atribuidoA    User?     @relation("TarefasAtribuidas", fields: [atribuidoAId], references: [id], onDelete: SetNull)
+  concluidaEm   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, prioridade])
+  @@index([criadoPorId])
+  @@index([createdAt])
 }
 
 model CanalOficial {

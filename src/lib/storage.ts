@@ -279,7 +279,15 @@ export async function uploadArquivo(params: {
     if (error) {
       // Erro típico de cota esgotada
       const msg = error.message || '';
-      if (msg.toLowerCase().includes('exceeded') || msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('limit')) {
+      const msgLower = msg.toLowerCase();
+      if (msgLower.includes('fetch failed') || msgLower.includes('enotfound') || msgLower.includes('getaddrinfo') || msgLower.includes('econnrefused')) {
+        return {
+          ok: false,
+          erro: 'Armazenamento indisponível: o servidor de imagens não respondeu. Verifique a URL do Supabase nas variáveis de ambiente.',
+          codigo: 'NAO_CONFIGURADO',
+        };
+      }
+      if (msgLower.includes('exceeded') || msgLower.includes('quota') || msgLower.includes('limit')) {
         await registrarAlertaNivel(organizacaoId, 100, 'Armazenamento cheio (falha no upload)', 'O upload falhou por possível esgotamento de cota no provedor.', ['Verifique arquivos grandes e duplicados', 'Considere comprimir imagens', 'Não é recomendado excluir automaticamente']);
         return { ok: false, erro: 'Upload falhou: possível esgotamento de espaço no armazenamento.', codigo: 'SEM_ESPACO' };
       }

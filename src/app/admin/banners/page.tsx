@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, Images } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Pencil, Trash2, Images, Sparkles } from 'lucide-react';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import Badge, { statusBadgeVariant } from '@/components/ui/Badge';
@@ -185,7 +186,14 @@ export default function BannersAdminPage() {
       <PageHead
         title="Banners e Flyers"
         subtitle="Carrossel interativo no topo do site público"
-        actions={<Button icon={<Plus size={16} />} onClick={openNovo} size="sm" disabled={orgsLoading}>Novo Banner</Button>}
+        actions={
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link href="/admin/banners/editor" style={{ textDecoration: 'none' }}>
+              <Button variant="secondary" icon={<Sparkles size={16} />} size="sm">Criar com editor</Button>
+            </Link>
+            <Button icon={<Plus size={16} />} onClick={openNovo} size="sm" disabled={orgsLoading}>Novo Banner</Button>
+          </div>
+        }
       />
 
       <div className={styles.toolbar}>

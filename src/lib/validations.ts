@@ -296,3 +296,33 @@ export const ministerioSchema = z.object({
   responsavel: z.string().optional(),
   ativo: z.boolean().optional(),
 });
+
+export const TIPOS_TAREFA = ['BUG', 'MELHORIA', 'SUGESTAO', 'TAREFA'] as const;
+export const STATUS_TAREFA = ['BACKLOG', 'A_FAZER', 'EM_ANDAMENTO', 'REVISAO', 'CONCLUIDO'] as const;
+export const PRIORIDADES_TAREFA = ['BAIXA', 'MEDIA', 'ALTA', 'URGENTE'] as const;
+export const ORIGENS_TAREFA = ['USUARIO', 'LEVI', 'SISTEMA'] as const;
+
+export const tarefaInternaSchema = z.object({
+  titulo: z.string().trim().min(3, 'Título deve ter ao menos 3 caracteres').max(160),
+  descricao: z.string().trim().max(4000).optional().or(z.literal('')),
+  tipo: z.enum(TIPOS_TAREFA).optional().default('BUG'),
+  status: z.enum(STATUS_TAREFA).optional().default('BACKLOG'),
+  prioridade: z.enum(PRIORIDADES_TAREFA).optional().default('MEDIA'),
+  origem: z.enum(ORIGENS_TAREFA).optional().default('USUARIO'),
+  rota: z.string().trim().max(300).optional().or(z.literal('')),
+  contexto: z.record(z.string(), z.unknown()).optional(),
+  notificar: z.boolean().optional().default(true),
+  atribuidoAId: z.string().optional().or(z.literal('')),
+});
+
+export const tarefaInternaUpdateSchema = z.object({
+  titulo: z.string().trim().min(3, 'Título deve ter ao menos 3 caracteres').max(160).optional(),
+  descricao: z.string().trim().max(4000).optional().or(z.literal('')),
+  tipo: z.enum(TIPOS_TAREFA).optional(),
+  status: z.enum(STATUS_TAREFA).optional(),
+  prioridade: z.enum(PRIORIDADES_TAREFA).optional(),
+  rota: z.string().trim().max(300).optional().or(z.literal('')),
+  resolucao: z.string().trim().max(4000).optional().or(z.literal('')),
+  notificar: z.boolean().optional(),
+  atribuidoAId: z.string().nullable().optional(),
+});

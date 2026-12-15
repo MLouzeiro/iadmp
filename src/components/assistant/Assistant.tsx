@@ -90,6 +90,13 @@ function pick<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
+function normalizarTexto(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 function formatDate(value?: string | null): string {
   if (!value) return '';
   const date = new Date(value);
@@ -397,6 +404,7 @@ export default function Assistant({ slug }: { slug?: string }) {
   const lastPathRef = useRef(pathname);
   const busyRef = useRef(false);
   const talkTimerRef = useRef<number | null>(null);
+  const awaitingReportRef = useRef(false);
 
   const nextId = useCallback(() => {
     idRef.current += 1;
@@ -541,6 +549,82 @@ export default function Assistant({ slug }: { slug?: string }) {
     };
   }, [buildApiUrl, publicHref]);
 
+  const answerReport = useCallback(
+    async (texto: string): Promise<AssistAnswer> => {
+      const consulta = (texto || '').trim();
+      const normalizada = normalizarTexto(consulta);
+      const genericos = [
+        'reportar problema', 'reportar um problema', 'relatar problema', 'relatar um problema',
+        'reportar bug', 'bug', 'tenho um problema', 'tive um problema', 'sugestao',
+      ];
+      if (genericos.includes(normalizada) || normalizada.length < 8) {
+        awaitingReportRef.current = true;
+        return {
+          text: 'Claro! Descreva o problema ou a sugestão na próxima mensagem. Vou registrar no Kanban com a tela atual e avisar o desenvolvedor.',
+        };
+      }
+
+      const ehBug = /(bug|erro|nao funciona|nao esta funcionando|quebrou|falhou|travou|nao abre|nao salva|nao carrega)/.test(normalizada);
+      const ehMelhoria = /(melhoria|melhorar)/.test(normalizada);
+      const tipo = ehBug ? 'BUG' : ehMelhoria ? 'MELHORIA' : 'SUGESTAO';
+      const semPrefixo = consulta
+        .replace(/^(por favor[,\s]*)?(quero|preciso|gostaria de)?\s*(reportar|relatar|registrar|avisar|sugerir|sugestao de)?\s*(um|uma|o|a)?\s*(bug|erro|problema|sugestao|melhoria|ideia)?[:\s-]*/i, '')
+        .trim();
+      const titulo = (semPrefixo || consulta).slice(0, 120);
+
+      try {
+        const res = await fetch('/api/tarefas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            titulo: titulo.length >= 3 ? titulo : consulta.slice(0, 120),
+            descricao: consulta,
+            tipo,
+            prioridade: tipo === 'BUG' ? 'ALTA' : 'MEDIA',
+            origem: 'LEVI',
+            rota: pathname,
+            contexto: {
+              pathname,
+              url: typeof window !== 'undefined' ? window.location.href : pathname,
+              tela: currentContextLabel(mode, pathname),
+              userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+            },
+          }),
+        });
+        if (!res.ok) throw new Error('falha');
+        const criada = await res.json().catch(() => null);
+        return {
+          text: `Registrei no Kanban como ${tipo.toLowerCase()}${criada?.id ? ` (#${String(criada.id).slice(-6)})` : ''}. O desenvolvedor verá a tarefa com a tela e o contexto capturados.`,
+          links: [{ label: 'Abrir Kanban de tarefas', href: '/admin/tarefas' }],
+        };
+      } catch {
+        return {
+          text: 'Não consegui registrar a tarefa agora. Tente novamente em instantes ou abra o Kanban para criar manualmente.',
+          links: [{ label: 'Abrir Kanban de tarefas', href: '/admin/tarefas' }],
+        };
+      }
+    },
+    [mode, pathname]
+  );
+
+  const answerBanner = useCallback(
+    (texto: string): AssistAnswer => {
+      const limpo = texto
+        .replace(/^(por favor[,\s]*)?(crie|criar|cria|faca|fazer|gere|gerar|monte|montar|quero|preciso de)\s+/i, '')
+        .replace(/^(um|uma|o|a)?\s*(novo|nova)?\s*banner\s*(de|para|sobre|com)?\s*/i, '')
+        .replace(/^["'“”]|["'“”]$/g, '')
+        .trim();
+      const href = `/admin/banners/editor${limpo ? `?titulo=${encodeURIComponent(limpo.slice(0, 80))}` : ''}`;
+      return {
+        text: limpo
+          ? `Vou abrir o editor com o tema "${limpo}". Lá você escolhe o modelo, as cores e exporta o PNG pronto para publicar.`
+          : 'Vou abrir o editor de banners. Escolha um modelo, escreva o título e exporte o PNG pronto para publicar.',
+        links: [{ label: 'Abrir editor de banners', href }],
+      };
+    },
+    []
+  );
+
   const runIntent = useCallback(
     async (intent: DetectedIntent): Promise<AssistAnswer> => {
       switch (intent.kind) {
@@ -552,11 +636,15 @@ export default function Assistant({ slug }: { slug?: string }) {
           return answerEventos();
         case 'pregacoes':
           return answerPregacoes();
+        case 'report':
+          return answerReport(intent.query || '');
+        case 'banner':
+          return answerBanner(intent.query || '');
         default:
           return buildStaticAnswer(intent, mode, pathname);
       }
     },
-    [answerVerse, answerProgramacao, answerEventos, answerPregacoes, mode, pathname]
+    [answerVerse, answerProgramacao, answerEventos, answerPregacoes, answerReport, answerBanner, mode, pathname]
   );
 
   const openPanel = useCallback(() => {
@@ -618,7 +706,11 @@ export default function Assistant({ slug }: { slug?: string }) {
     pulseTalking();
     setMessages((prev) => [...prev, { id: nextId(), role: 'user', text }]);
 
-    const intent = detectIntent(text, mode, pathname);
+    let intent = detectIntent(text, mode, pathname);
+    if (awaitingReportRef.current) {
+      awaitingReportRef.current = false;
+      if (intent.kind !== 'report') intent = { kind: 'report', query: text };
+    }
 
     let answer: AssistAnswer;
     try {

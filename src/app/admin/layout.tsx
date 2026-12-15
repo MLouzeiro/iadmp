@@ -22,7 +22,7 @@ interface NavItem {
   name: string;
   path: string;
   icon: React.ElementType;
-  countKey?: 'membros' | 'eventos';
+  countKey?: 'membros' | 'eventos' | 'tarefas';
   somenteMaster?: boolean;
   sub?: { name: string; path: string; icon: React.ElementType }[];
 }
@@ -38,6 +38,7 @@ interface Counts {
   membros: number;
   eventos: number;
   avisos: number;
+  tarefas: number;
 }
 
 const grupos: { label: string; itens: NavItem[] }[] = [
@@ -47,6 +48,7 @@ const grupos: { label: string; itens: NavItem[] }[] = [
       { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
       { name: 'Centro de Gestão', path: '/admin/gestao', icon: BarChart3 },
       { name: 'Auditoria', path: '/admin/gestao/auditoria', icon: ClipboardList },
+      { name: 'Tarefas', path: '/admin/tarefas', icon: ClipboardList, countKey: 'tarefas', somenteMaster: true },
       { name: 'Relatórios', path: '/admin/relatorios', icon: FileText },
     ],
   },
@@ -118,6 +120,7 @@ const screenTitles: Record<string, string> = {
   '/admin': 'Dashboard',
   '/admin/gestao': 'Centro de Gestão',
   '/admin/gestao/auditoria': 'Auditoria',
+  '/admin/tarefas': 'Tarefas Internas',
   '/admin/relatorios': 'Relatórios',
   '/admin/membros': 'Membros',
   '/admin/lideranca': 'Liderança',
@@ -261,7 +264,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [counts, setCounts] = useState<Counts>({ membros: 0, eventos: 0, avisos: 0 });
+  const [counts, setCounts] = useState<Counts>({ membros: 0, eventos: 0, avisos: 0, tarefas: 0 });
   const [menuAccess, setMenuAccess] = useState({ batismos: false, aniversariantes: false });
 
   useEffect(() => {
@@ -310,9 +313,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           membros: Number(d.totalMembros) || 0,
           eventos: Number(d.eventosFuturos) || 0,
           avisos: Number(d.avisosAtivos) || 0,
+          tarefas: 0,
         });
       })
       .catch(() => {});
+
+    if (session?.user?.role === 'SUPER_ADMIN') {
+      fetch('/api/tarefas?contagem=1', { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) setCounts((prev) => ({ ...prev, tarefas: Number(d.abertas) || 0 }));
+        })
+        .catch(() => {});
+    }
 
     return () => controller.abort();
   }, [pathname, sessionStatus, session?.user?.role]);

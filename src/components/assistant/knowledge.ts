@@ -793,11 +793,14 @@ export type IntentKind =
   | 'admin-tour'
   | 'admin-module'
   | 'admin-current'
+  | 'report'
+  | 'banner'
   | 'fallback';
 
 export interface DetectedIntent {
   kind: IntentKind;
   guideKey?: string;
+  query?: string;
 }
 
 export function detectIntent(text: string, mode: AssistantMode, pathname: string): DetectedIntent {
@@ -825,6 +828,26 @@ export function detectIntent(text: string, mode: AssistantMode, pathname: string
   }
 
   if (mode === 'admin') {
+    if (
+      hasAny(value, [
+        'bug', 'deu erro', 'erro ao', 'erro no', 'esta com erro', 'nao funciona', 'nao esta funcionando',
+        'nao salvou', 'nao salva', 'nao carrega', 'nao abre', 'quebrou', 'falhou', 'travou',
+        'sugestao', 'sugerir', 'melhoria', 'melhorar', 'ideia', 'implementar', 'nova funcionalidade',
+        'adicionar funcionalidade', 'reportar', 'relatar problema', 'avisar o desenvolvedor',
+        'avise o desenvolvedor', 'corrigir',
+      ])
+    ) {
+      return { kind: 'report', query: text };
+    }
+    if (
+      !value.startsWith('como ') &&
+      hasAny(value, [
+        'criar banner', 'novo banner', 'fazer banner', 'gerar banner', 'montar banner',
+        'banner de', 'banner para', 'criar um banner', 'banner novo',
+      ])
+    ) {
+      return { kind: 'banner', query: text };
+    }
     if (hasAny(value, ['tour', 'tutorial do painel', 'primeiros passos', 'onboarding', 'me guia', 'guia do painel', 'como comecar'])) {
       return { kind: 'admin-tour' };
     }
@@ -901,7 +924,7 @@ function skipGuideLabelMatch(guide: ModuleGuide): boolean {
 
 export function quickPrompts(mode: AssistantMode, pathname: string): string[] {
   if (mode === 'admin') {
-    return ['Ensine este módulo', 'Tour do painel', 'Visão geral do painel'];
+    return ['Ensine este módulo', 'Criar banner', 'Reportar um problema', 'Tour do painel', 'Visão geral do painel'];
   }
   if (pathname.startsWith('/eventos')) {
     return ['Próximos cultos', 'Como se inscrever', 'Versículo e reflexão'];
