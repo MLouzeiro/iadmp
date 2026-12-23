@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { assertOrgAccess } from '@/lib/tenant';
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -20,10 +20,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const existing = await prisma.liturgia.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Liturgia não encontrada' }, { status: 404 });
-
-    const podeAlterar = await canManageOrganization(user.id, existing.organizacaoId);
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
-    if (!podeAlterar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     if (status === 'EM_ANDAMENTO') {
       const hasPermIniciar = await hasPermission(user.id, 'liturgia', 'iniciar_culto');

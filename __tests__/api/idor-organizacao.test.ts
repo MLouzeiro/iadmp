@@ -113,16 +113,13 @@ describe('GET listas com organizacaoId (query) exigem membership', () => {
     expect(await res.json()).toEqual(ORG403);
   });
 
-  it('GET /api/liturgia sem organizacaoId restringe nao-SUPER_ADMIN aos vinculos', async () => {
+  it('GET /api/liturgia sem organizacaoId restringe nao-SUPER_ADMIN a propria organizacao', async () => {
+    // Sem o model user no mock, resolveOrgScope usa os vínculos como escopo da própria organização.
     const res = await liturgiaGET(new NextRequest('http://localhost/api/liturgia'));
     expect(res.status).toBe(200);
     expect(mockCan).not.toHaveBeenCalled();
-    expect(prisma.usuarioOrganizacao.findMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', ativo: true, organizacao: { ativo: true } },
-      select: { organizacaoId: true },
-    });
     expect(prisma.liturgia.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ organizacaoId: { in: ['org-vinculo'] } }) })
+      expect.objectContaining({ where: expect.objectContaining({ organizacaoId: 'org-vinculo' }) })
     );
   });
 
@@ -359,5 +356,36 @@ describe('canais, pregações e versículos: escopo pela congregação do usuár
     const res = await canaisGET(new NextRequest('http://localhost/api/comunicacao/canais'));
     expect(res.status).toBe(200);
     expect((prisma.canalOficial.findMany as jest.Mock).mock.calls[0][0].where.organizacaoId).toBeUndefined();
+  });
+});
+
+describe('liturgia e músicas: permissão visualizar e checagem única de organização', () => {
+  it('GETs de liturgia e músicas retornam 403 sem liturgia:visualizar', async () => {
+    mockPerm.mockResolvedValue(false);
+    const respostas = [
+      await liturgiaGET(new NextRequest('http://localhost/api/liturgia')),
+      await litGET(new NextRequest('http://localhost/api/liturgia/lit1'), idParams()),
+      await modoGET(new NextRequest('http://localhost/api/liturgia/lit1/modo-culto'), idParams()),
+      await musicasGET(new NextRequest('http://localhost/api/liturgia/musicas')),
+      await musicaGET(new NextRequest('http://localhost/api/liturgia/musicas/mus1'), idParams()),
+    ];
+    for (const res of respostas) expect(res.status).toBe(403);
+    expect(mockPerm).toHaveBeenCalledWith('u1', 'liturgia', 'visualizar');
+    expect(prisma.liturgia.findMany).not.toHaveBeenCalled();
+    expect(prisma.liturgiaMusica.findMany).not.toHaveBeenCalled();
+  });
+
+  it('GET /api/liturgia com organizacao de vinculo extra retorna 403 mesmo se o helper antigo liberasse', async () => {
+    mockCan.mockResolvedValue(true);
+    const res = await liturgiaGET(new NextRequest('http://localhost/api/liturgia?organizacaoId=org-outra'));
+    expect(res.status).toBe(403);
+    expect(prisma.liturgia.findMany).not.toHaveBeenCalled();
+  });
+
+  it('PUT /api/liturgia/[id]: nao-SUPER_ADMIN nao move liturgia para outra organizacao', async () => {
+    mockCan.mockResolvedValue(true);
+    (prisma.liturgia.findUnique as jest.Mock).mockResolvedValueOnce({ id: 'lit1', organizacaoId: 'org-vinculo', congregacaoId: null });
+    const res = await litPUT(jsonRequest('http://localhost/api/liturgia/lit1', 'PUT', { organizacaoId: 'org-outra' }), idParams('lit1'));
+    expect(res.status).toBe(403);
   });
 });

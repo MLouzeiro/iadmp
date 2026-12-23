@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { assertOrgAccess } from '@/lib/tenant';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'liturgia', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar liturgia' }, { status: 403 });
+    }
     const { id } = await params;
 
     const musica = await prisma.liturgiaMusica.findUnique({ where: { id } });
     if (!musica) return NextResponse.json({ error: 'Música não encontrada' }, { status: 404 });
-
-    const podeVer = await canManageOrganization(user.id, musica.organizacaoId);
     await assertOrgAccess(user.id, musica.organizacaoId, request, musica.congregacaoId);
-    if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     return NextResponse.json({ musica });
   } catch (error: any) {
@@ -33,10 +33,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     const existing = await prisma.liturgiaMusica.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Música não encontrada' }, { status: 404 });
-
-    const podeEditar = await canManageOrganization(user.id, existing.organizacaoId);
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
-    if (!podeEditar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     const body = await request.json();
     const musica = await prisma.liturgiaMusica.update({
@@ -72,10 +69,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     const existing = await prisma.liturgiaMusica.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Música não encontrada' }, { status: 404 });
-
-    const podeExcluir = await canManageOrganization(user.id, existing.organizacaoId);
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
-    if (!podeExcluir) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
     await prisma.liturgiaMusica.update({ where: { id }, data: { ativo: false } });
 

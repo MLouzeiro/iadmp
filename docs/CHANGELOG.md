@@ -15,6 +15,7 @@
   - `limit` limitado a 2000 em `/api/membros` e `/api/usuarios`.
   - GETs de membros, usuários, financeiro (lançamento, campanha, categoria), liderança (lista, item, indicadores) e configuração de aniversariantes passam a exigir `modulo:visualizar` (403); o próprio usuário continua vendo o seu cadastro.
   - canais, pregações e versículos: leitura restrita à organização da congregação do usuário (`getEscopoOrganizacao`), com auditoria; vínculos extras em `UsuarioOrganizacao` não liberam mais outras organizações; exigem `comunicacao:visualizar` / `pregacoes:visualizar`. Modelos de liturgia: exigem `liturgia:visualizar` e perderam checagens redundantes.
+  - liturgia e músicas: GETs exigem `liturgia:visualizar`; lista de liturgias filtra pela organização da congregação (não mais pelos vínculos) e nega outra organização; só o SUPER_ADMIN move liturgia entre organizações; `canManageOrganization` redundante removido (fica só `assertOrgAccess`).
 - `AGENTS.md`: regras de escopo multi-tenant e do Financeiro v2.
 - Documentação reorganizada: índice em `docs/README.md`, docs substituídos movidos para `docs/arquivo/`, STATUS, DECISOES e CHANGELOG criados.
 
