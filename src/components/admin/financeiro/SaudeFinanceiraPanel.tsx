@@ -95,6 +95,15 @@ interface Congregacao {
   organizacao?: { nome: string };
 }
 
+function mascararCnpj(v: string): string {
+  const d = v.replace(/\D/g, '').slice(0, 14);
+  return d
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
 function nivelBadge(nivel: string): 'ok' | 'warn' | 'err' | 'info' {
   if (nivel === 'SAUDAVEL') return 'ok';
   if (nivel === 'ATENCAO') return 'warn';
@@ -191,8 +200,17 @@ export default function SaudeFinanceiraPanel() {
       fundoReservaAtual: String(config?.fundoReservaAtual ?? 0),
       despesaFixaMensal: String(config?.despesaFixaMensal ?? 0),
       mesesHistorico: String(config?.mesesHistorico ?? 6),
+      cnpj: '',
     });
     setConfigOpen(true);
+    const orgId = orgAtualId || orgs[0]?.id || '';
+    fetch(`/api/financeiro/configuracao${orgId ? `?organizacaoId=${encodeURIComponent(orgId)}` : ''}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const c = typeof d?.cnpj === 'string' ? mascararCnpj(d.cnpj) : '';
+        if (c) setConfigForm((p) => ({ ...p, cnpj: c }));
+      })
+      .catch(() => {});
   };
 
   const salvarConfig = async () => {
@@ -207,6 +225,7 @@ export default function SaudeFinanceiraPanel() {
           fundoReservaAtual: Number(configForm.fundoReservaAtual || 0),
           despesaFixaMensal: Number(configForm.despesaFixaMensal || 0),
           mesesHistorico: Number(configForm.mesesHistorico || 6),
+          cnpj: (configForm.cnpj || '').replace(/\D/g, ''),
         }),
       });
       if (!res.ok) {
@@ -377,6 +396,7 @@ export default function SaudeFinanceiraPanel() {
     { name: 'fundoReservaAtual', label: 'Fundo de reserva atual (R$)', type: 'number', min: 0, step: 0.01 },
     { name: 'despesaFixaMensal', label: 'Despesa fixa mensal (R$)', type: 'number', min: 0, step: 0.01 },
     { name: 'mesesHistorico', label: 'Meses de histórico', type: 'number', min: 3, max: 24, step: 1 },
+    { name: 'cnpj', label: 'CNPJ (usado como fonte pagadora no informe de rendimentos)', type: 'text', placeholder: '00.000.000/0000-00', full: true },
   ];
 
   const despesaFields: ModalField[] = [
@@ -641,7 +661,7 @@ export default function SaudeFinanceiraPanel() {
         description="A reserva é informada manualmente; a despesa fixa mensal alimenta o indicador de cobertura."
         fields={configFields}
         values={configForm}
-        onChange={onChange(setConfigForm)}
+        onChange={(name, value) => onChange(setConfigForm)(name, name === 'cnpj' ? mascararCnpj(String(value)) : value)}
         onClose={() => setConfigOpen(false)}
         onSave={salvarConfig}
         saveLabel={salvandoConfig ? 'Salvando...' : 'Salvar metas'}

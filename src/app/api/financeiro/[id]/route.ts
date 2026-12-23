@@ -6,6 +6,15 @@ import { parseDataFinanceira } from '@/lib/datas';
 import { financeiroSchema } from '@/lib/validations';
 import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
 import { assertPeriodoAberto, PERIODO_FECHADO, periodoFechadoResponse } from '@/lib/financeiro-periodo';
+
+/** Lançamentos da prebenda (líquido ou recolhimento) só mudam pela aba Prebenda, para não desalinhar o cálculo. */
+async function vinculadoAPrebenda(lancamentoId: string): Promise<boolean> {
+  const vinculo = await prisma.pagamentoPrebenda.findFirst({
+    where: { OR: [{ lancamentoId }, { recolhimentoLancamentoId: lancamentoId }] },
+    select: { id: true },
+  });
+  return !!vinculo;
+}
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -56,6 +65,9 @@ export async function PUT(
     const { id } = await params;
     const existing = await prisma.eventoFinanceiro.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
+    if (await vinculadoAPrebenda(id)) {
+      return NextResponse.json({ error: 'Lançamento gerado pela prebenda: altere ou cancele pela aba Prebenda' }, { status: 400 });
+    }
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await assertPeriodoAberto(existing.organizacaoId, existing.quando);
@@ -190,6 +202,9 @@ export async function DELETE(
     const { id } = await params;
     const existing = await prisma.eventoFinanceiro.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
+    if (await vinculadoAPrebenda(id)) {
+      return NextResponse.json({ error: 'Lançamento gerado pela prebenda: altere ou cancele pela aba Prebenda' }, { status: 400 });
+    }
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await assertPeriodoAberto(existing.organizacaoId, existing.quando);

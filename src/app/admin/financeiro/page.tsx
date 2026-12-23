@@ -16,6 +16,7 @@ import CategoriasManager from '@/components/admin/CategoriasManager';
 import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraPanel';
 import FechamentoMensal from '@/components/admin/financeiro/FechamentoMensal';
 import PlanoContas from '@/components/admin/financeiro/PlanoContas';
+import PrebendaPanel from '@/components/admin/financeiro/PrebendaPanel';
 import { useSession } from 'next-auth/react';
 import CampanhasManager, { EventoComCampanhas } from '@/components/admin/financeiro/CampanhasManager';
 import { Tag } from 'lucide-react';
@@ -294,6 +295,7 @@ export default function FinanceiroPage() {
           { id: 'campanhas', label: 'Campanhas' },
           { id: 'fechamento', label: 'Fechamento mensal' },
           { id: 'plano', label: 'Plano de contas' },
+          { id: 'prebenda', label: 'Prebenda' },
           { id: 'saude', label: 'Saúde e alertas' },
         ]}
         active={aba}
@@ -307,6 +309,8 @@ export default function FinanceiroPage() {
       {aba === 'fechamento' && <FechamentoMensal isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
       {aba === 'plano' && <PlanoContas />}
+
+      {aba === 'prebenda' && <PrebendaPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
       {aba === 'saude' && <SaudeFinanceiraPanel />}
 

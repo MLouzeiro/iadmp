@@ -13,6 +13,7 @@ function serializar(config: {
   fundoReservaAtual: { toString(): string } | number;
   despesaFixaMensal: { toString(): string } | number;
   mesesHistorico: number;
+  cnpj?: string | null;
   updatedAt: Date;
 } | null) {
   if (!config) {
@@ -23,6 +24,7 @@ function serializar(config: {
       fundoReservaAtual: 0,
       despesaFixaMensal: 0,
       mesesHistorico: 6,
+      cnpj: null,
       updatedAt: null,
     };
   }
@@ -33,6 +35,7 @@ function serializar(config: {
     fundoReservaAtual: valorNumerico(config.fundoReservaAtual),
     despesaFixaMensal: valorNumerico(config.despesaFixaMensal),
     mesesHistorico: config.mesesHistorico,
+    cnpj: config.cnpj ?? null,
     updatedAt: config.updatedAt.toISOString(),
   };
 }
@@ -97,6 +100,7 @@ export async function PATCH(request: NextRequest) {
     if (validado.fundoReservaAtual !== undefined) data.fundoReservaAtual = validado.fundoReservaAtual;
     if (validado.despesaFixaMensal !== undefined) data.despesaFixaMensal = validado.despesaFixaMensal;
     if (validado.mesesHistorico !== undefined) data.mesesHistorico = validado.mesesHistorico;
+    if (validado.cnpj !== undefined) data.cnpj = validado.cnpj || null;
 
     const config = await prisma.configuracaoFinanceira.upsert({
       where: { organizacaoId },

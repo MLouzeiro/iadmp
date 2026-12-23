@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { cpfValido, limparCpf } from '@/lib/cpf';
+import { validarFaixas } from '@/lib/irrf';
 import { combinarDataHora } from '@/lib/datas';
 
 export const membroSchema = z.object({
@@ -241,6 +243,11 @@ export const configuracaoFinanceiraSchema = z.object({
   fundoReservaAtual: z.number().min(0, 'Reserva não pode ser negativa').optional(),
   despesaFixaMensal: z.number().min(0, 'Despesa fixa não pode ser negativa').optional(),
   mesesHistorico: z.number().int().min(3, 'Use ao menos 3 meses').max(24).optional(),
+  cnpj: z
+    .string()
+    .transform((v) => v.replace(/\D/g, ''))
+    .refine((v) => v === '' || v.length === 14, 'CNPJ deve ter 14 dígitos')
+    .nullish(),
 });
 
 export const orcamentoCategoriaSchema = z.object({
@@ -685,3 +692,96 @@ export const storageLimitesSchema = z.looseObject({
 });
 
 export const usuarioStatusSchema = z.looseObject({ ativo: bool });
+
+// ---------------------------------------------------------------------------
+// Sprint 4B — prebenda pastoral
+// ---------------------------------------------------------------------------
+
+const valorMonetario = (msg: string) => z.number({ error: msg }).finite().min(0, msg).max(10_000_000, 'Valor muito alto');
+const competencia = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Competência deve estar no formato AAAA-MM');
+const dataIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato AAAA-MM-DD');
+
+export const beneficiarioSchema = z.object({
+  organizacaoId: z.string().optional(),
+  nome: z.string().trim().min(3, 'Informe o nome completo').max(200),
+  cpf: z.string().transform(limparCpf).refine(cpfValido, 'CPF inválido'),
+  tipo: z.enum(['PASTOR', 'AUTONOMO'], { error: 'Tipo deve ser PASTOR ou AUTONOMO' }).default('PASTOR'),
+  dependentes: z.number().int().min(0).max(30).default(0),
+  reterInss: z.boolean().default(false),
+  valorPadrao: valorMonetario('Valor padrão inválido').nullish(),
+});
+
+export const beneficiarioUpdateSchema = z.object({
+  nome: z.string().trim().min(3, 'Informe o nome completo').max(200).optional(),
+  tipo: z.enum(['PASTOR', 'AUTONOMO'], { error: 'Tipo deve ser PASTOR ou AUTONOMO' }).optional(),
+  dependentes: z.number().int().min(0).max(30).optional(),
+  reterInss: z.boolean().optional(),
+  valorPadrao: valorMonetario('Valor padrão inválido').nullish(),
+  ativo: z.boolean().optional(),
+});
+
+const faixaIrrfSchema = z.object({
+  ate: z.number().positive().nullable(),
+  aliquota: z.number().min(0).max(100),
+  deducao: z.number().min(0),
+});
+
+export const tabelaFiscalSchema = z.object({
+  ano: z.number().int().min(2020).max(2100),
+  faixasIrrf: z.array(faixaIrrfSchema).min(1).max(10).superRefine((faixas, ctx) => {
+    const erro = validarFaixas(faixas);
+    if (erro) ctx.addIssue({ code: 'custom', message: erro });
+  }),
+  deducaoDependente: z.number().min(0),
+  descontoSimplificado: z.number().min(0),
+  redutor: z
+    .object({
+      ate: z.number().positive(),
+      reducaoMaxima: z.number().min(0),
+      ateParcial: z.number().positive(),
+      constante: z.number().min(0),
+      fator: z.number().min(0),
+    })
+    .refine((r) => r.ateParcial >= r.ate, 'Limite parcial do redutor deve ser maior que o limite de isenção')
+    .nullish(),
+  minimoRetencao: z.number().min(0).default(10),
+  inssAliquota: z.number().min(0).max(100),
+  inssTeto: z.number().positive(),
+  prazos: z.object({
+    darfDia: z.number().int().min(1).max(31),
+    reinfDia: z.number().int().min(1).max(31),
+    dctfwebDia: z.number().int().min(1).max(31),
+    informeMes: z.number().int().min(1).max(12),
+    informeDia: z.number().int().min(1).max(31),
+    ecfMes: z.number().int().min(1).max(12),
+    ecfDia: z.number().int().min(1).max(31),
+  }),
+  conferida: z.boolean().default(false),
+  observacoes: z.string().max(2000).nullish(),
+});
+
+export const simulacaoPrebendaSchema = z.object({
+  valorBruto: valorMonetario('Valor bruto inválido'),
+  dependentes: z.number().int().min(0).max(30).default(0),
+  reterInss: z.boolean().default(false),
+  dataPagamento: dataIso,
+});
+
+export const pagamentoPrebendaSchema = z.object({
+  beneficiarioId: z.string().min(1, 'Selecione o beneficiário'),
+  competencia,
+  dataPagamento: dataIso,
+  valorBruto: valorMonetario('Valor bruto inválido').refine((v) => v > 0, 'Valor bruto deve ser maior que zero'),
+  dependentes: z.number().int().min(0).max(30).optional(),
+  observacoes: z.string().max(1000).nullish(),
+});
+
+export const cancelamentoPrebendaSchema = z.object({
+  motivo: z.string().trim().max(500, { error: 'Motivo muito longo (máx. 500 caracteres)' }).optional(),
+});
+
+export const recolhimentoPrebendaSchema = z.object({
+  organizacaoId: z.string().optional(),
+  mesPagamento: competencia,
+  dataRecolhimento: dataIso,
+});

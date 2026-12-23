@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-23
+- Financeiro v2, Sprint 4B (prebenda pastoral):
+  - beneficiários (CPF mascarado nas listas), tabela fiscal anual (sugestão 2026 marcada como "não conferida"), simulação e pagamento com IRRF 2026 (redutor da Lei 15.270/2025) e INSS opcional;
+  - o pagamento lança o LÍQUIDO no caixa; o recolhimento (DARF 0588) lança IRRF+INSS do mês e marca RECOLHIDO, com trava contra duplicidade (409);
+  - cancelamento lógico (CANCELADO, motivo, usuário e data), auditado; cancelados ficam fora de informe, relatório e obrigações;
+  - informe de rendimentos imprimível (alerta de CNPJ ausente), relatório mensal e calendário de obrigações (DARF, EFD-Reinf, DCTFWeb, informe, ECF);
+  - lançamentos gerados pela prebenda não podem ser editados nem apagados pela tela comum;
+  - CNPJ da fonte pagadora na configuração financeira; aba "Prebenda" no painel; tudo exige `financeiro:aprovar`.
 - Financeiro v2, Sprints 0 e 1: plano de contas (ITG 2002), fechamento mensal por organização com reabertura auditada, trava de período em lançamentos, pagamentos e estornos, abas no painel.
 - Plano: Sprint 4B (prebenda, IRRF/INSS, informe de rendimentos, obrigações fiscais).
 - Revisão estrutural (comportamento preservado):

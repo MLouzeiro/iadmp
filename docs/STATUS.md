@@ -10,7 +10,7 @@ _Atualizado em 2026-12-23. Branch de trabalho: `feat/portal-v2`._
 | 2: aprovação de despesas por alçada | ⬜ |
 | 3: repasse à sede (entre organizações) | ⬜ |
 | 4: recibos numerados (estrutura para NFS-e) | ⬜ |
-| 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ⬜ |
+| 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ✅ (tabela 2026 aguarda conferência do contador) |
 | 5: relatórios contábeis | ⬜ |
 | 6: consultor financeiro no painel | ⬜ |
 

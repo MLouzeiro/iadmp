@@ -251,6 +251,7 @@
 ---
 
 ## Sprint 4B — Prebenda pastoral e obrigações fiscais
+> **Status (2026-12-23): implementada.** Backend, telas, testes e revisão contábil aplicados. Pendências com o contador em `docs/DECISOES.md`.
 > Origem: a igreja paga prebenda ao pastor (2026-12-23). Dízimos e doações **não** são dedutíveis no IRPF do membro (o aviso vai no recibo da Sprint 4). A igreja é imune ao IRPJ, mas como fonte pagadora retém o IR do pastor e tem obrigações acessórias. O sistema **calcula e prepara**; a transmissão à Receita (EFD-Reinf, DCTFWeb, ECF) continua com o contador, porque exige certificado digital.
 > Dependências: Sprint 1 (fechamento/trava) · Revisão obrigatória: agente `contador` + `seguranca` (dado salarial e CPF)
 

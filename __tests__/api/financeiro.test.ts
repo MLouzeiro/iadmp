@@ -33,6 +33,11 @@ gi.__pagCount = pagCount;
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => unknown) => fn((globalThis as unknown as Record<string, unknown>).__tx),
+    // Vínculo com a prebenda (Sprint 4B): padrão sem vínculo; um teste troca via __ppFindFirst.
+    pagamentoPrebenda: {
+      findFirst: (...a: unknown[]) =>
+        ((globalThis as unknown as Record<string, jest.Mock | undefined>).__ppFindFirst ?? (async () => null))(...a),
+    },
     eventoFinanceiro: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__efFindUnique(...a),
@@ -258,5 +263,27 @@ describe('Trava de período fechado', () => {
     const res = await lancamentoDELETE(jsonRequest('http://localhost/api/financeiro/l1', 'DELETE'), idParams('l1'));
     expect(res.status).toBe(400);
     expect(efDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('Lançamento gerado pela prebenda', () => {
+  afterEach(() => {
+    delete (globalThis as unknown as Record<string, unknown>).__ppFindFirst;
+  });
+
+  it('DELETE e PUT de lançamento vinculado à prebenda retornam 400', async () => {
+    (globalThis as unknown as Record<string, unknown>).__ppFindFirst = jest.fn().mockResolvedValue({ id: 'pp1' });
+    (globalThis as unknown as Record<string, jest.Mock>).__efFindUnique = jest.fn().mockResolvedValue({
+      id: 'l1', organizacaoId: 'org1', congregacaoId: null, quando: new Date('2026-11-10T15:00:00Z'), eventoId: null, campanhaId: null,
+    });
+    const { DELETE, PUT } = await import('@/app/api/financeiro/[id]/route');
+    const del = await DELETE(new NextRequest('http://localhost/api/financeiro/l1', { method: 'DELETE' }), { params: Promise.resolve({ id: 'l1' }) });
+    expect(del.status).toBe(400);
+    expect((await del.json()).error).toMatch(/prebenda/);
+    const put = await PUT(
+      new NextRequest('http://localhost/api/financeiro/l1', { method: 'PUT', body: JSON.stringify({ descricao: 'x' }) }),
+      { params: Promise.resolve({ id: 'l1' }) }
+    );
+    expect(put.status).toBe(400);
   });
 });
