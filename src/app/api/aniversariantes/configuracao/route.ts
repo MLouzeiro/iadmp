@@ -8,6 +8,9 @@ import { resolveOrgScope, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tena
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'aniversariantes', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar aniversariantes' }, { status: 403 });
+    }
     const scope = await resolveOrgScope(user, null, new URL(request.url).searchParams.get('congregacaoId'));
     const where = scope.congregacaoId
       ? { congregacaoId: scope.congregacaoId }

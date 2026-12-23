@@ -26,6 +26,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const requester = await requireAuth();
     const { id } = await params;
+    // O próprio usuário pode consultar o seu cadastro.
+    if (requester.id !== id && !(await hasPermission(requester.id, 'usuarios', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar usuários' }, { status: 403 });
+    }
 
     const usuario = await prisma.user.findUnique({
       where: { id },

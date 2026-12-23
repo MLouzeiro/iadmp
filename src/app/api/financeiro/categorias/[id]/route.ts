@@ -14,6 +14,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'financeiro', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar financeiro' }, { status: 403 });
+    }
     const { id } = await params;
     const categoria = await prisma.categoriaFinanceira.findUnique({ where: { id } });
     if (!categoria) return NextResponse.json({ error: 'Categoria não encontrada' }, { status: 404 });

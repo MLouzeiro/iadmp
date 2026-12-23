@@ -13,6 +13,7 @@
 - Segurança:
   - status de usuário só pode ser alterado por quem tem nível superior (`canAssignRole`);
   - `limit` limitado a 2000 em `/api/membros` e `/api/usuarios`.
+  - GETs de membros, usuários, financeiro (lançamento, campanha, categoria), liderança (lista, item, indicadores) e configuração de aniversariantes passam a exigir `modulo:visualizar` (403); o próprio usuário continua vendo o seu cadastro.
 - `AGENTS.md`: regras de escopo multi-tenant e do Financeiro v2.
 - Documentação reorganizada: índice em `docs/README.md`, docs substituídos movidos para `docs/arquivo/`, STATUS, DECISOES e CHANGELOG criados.
 

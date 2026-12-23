@@ -16,6 +16,9 @@ import {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'membros', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar membros' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
     // Teto de 2000: protege o banco sem quebrar telas que listam todos os membros.

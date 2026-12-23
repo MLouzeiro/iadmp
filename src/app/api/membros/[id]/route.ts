@@ -16,6 +16,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'membros', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar membros' }, { status: 403 });
+    }
     const { id } = await params;
     const membro = await prisma.membro.findUnique({
       where: { id },

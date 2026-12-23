@@ -19,6 +19,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'financeiro', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar financeiro' }, { status: 403 });
+    }
     const { id } = await params;
     const lancamento = await prisma.eventoFinanceiro.findUnique({
       where: { id },
