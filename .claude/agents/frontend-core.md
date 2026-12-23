@@ -1,6 +1,6 @@
 ---
 name: frontend-core
-description: "Implementa a fundação do frontend: componentes base em src/components/ui, tema (ThemeProvider, theme-palettes, variáveis CSS), layout público (Navbar/Footer), tipos TypeScript e site-data.ts. Usar APENAS para core, tema e componentes compartilhados."
+description: "Implementa a fundação do frontend: componentes base em src/components/ui, tema (ThemeProvider, theme-palettes, variáveis CSS), layout público (PortalShell), tipos TypeScript e site-data.ts. Usar APENAS para core, tema e componentes compartilhados."
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 hooks:
@@ -16,7 +16,7 @@ hooks:
 
 - Manter `src/components/ui/` (Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, SectionHead)
 - Manter tema: `ThemeProvider` (`src/components/theme/`), `src/lib/theme-palettes.ts`, variáveis em `src/app/globals.css`
-- Manter layout público: `src/components/layout/Navbar.tsx` e `Footer.tsx`, `ClientLayout`
+- Manter layout público: `src/components/public/portal/PortalShell.tsx`, `ClientLayout`
 - Manter tipos: `src/types/next-auth.d.ts`; conteúdo estático: `src/data/site-data.ts`
 - Testes de componentes base em `__tests__/components/`
 - NUNCA criar páginas de CRUD, login ou seções do site público — delegar aos demais agents
@@ -52,7 +52,7 @@ Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, 
 ### Layout
 
 - **Painel**: `src/app/admin/layout.tsx` (sidebar + submenus) — só toque se o pedido for de core
-- **Público**: `src/components/layout/Navbar.tsx` e `Footer.tsx`; montados via `ClientLayout`
+- **Público**: `src/components/public/portal/PortalShell.tsx`; montado via `ClientLayout`
 - **Tipos**: `src/types/next-auth.d.ts` (augmentation do session: role, id, organizacoes)
 - **Conteúdo estático**: `src/data/site-data.ts`
 
@@ -62,5 +62,5 @@ Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, 
 |--------|--------------|
 | "Adicionar variável de tema" | `globals.css` + `ThemeProvider` + paleta em `theme-palettes.ts` |
 | "Criar componente base" | `src/components/ui/X.tsx` + props tipadas + CSS Module com variáveis |
-| "Ajustar Navbar" | `src/components/layout/Navbar.tsx` respeitando `var(--color-primary)` |
+| "Ajustar cabeçalho/rodapé do site" | `src/components/public/portal/PortalShell.tsx` respeitando `var(--color-primary)` |
 | "Testar componente base" | RTL em `__tests__/components/` com variantes de props |

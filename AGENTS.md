@@ -48,7 +48,6 @@
 │   │       └── admin/versiculos/
 │   ├── components/
 │   │   ├── ui/                 # Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, SectionHead
-│   │   ├── layout/             # Navbar, Footer (site público)
 │   │   ├── public/             # Seções do site (EventosSection, PregacoesSection, ChurchInfo, ...)
 │   │   └── theme/              # ThemeProvider, ClientLayout (injeta variáveis CSS do tema)
 │   ├── lib/
@@ -100,7 +99,7 @@ npm test
 
 ## Padrões de código
 
-- Nomenclatura de componentes: **PascalCase** (`Button.tsx`, `Navbar.tsx`); arquivos utilitários em camelCase (`auth.ts`, `validations.ts`); rotas de API em `route.ts`
+- Nomenclatura de componentes: **PascalCase** (`Button.tsx`, `PortalShell.tsx`); arquivos utilitários em camelCase (`auth.ts`, `validations.ts`); rotas de API em `route.ts`
 - Estrutura de endpoints: `/api/{recurso}` para lista/criação, `/api/{recurso}/[id]` para item específico, verbos HTTP semânticos (GET, POST, PATCH, DELETE)
 - Estrutura de componentes: um componente por arquivo, `export default` para páginas, export nomeado para componentes reutilizáveis
 - Estilização: CSS Modules (`*.module.css`) + variáveis CSS do tema (`var(--color-primary)`, `var(--bg-card)`, ...) — **não** usar Tailwind nem cores hardcoded
@@ -164,7 +163,7 @@ npm test
 - **Componentes base**: `src/components/ui/` (Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, SectionHead)
 - **Tema**: `ThemeProvider` busca `/api/configuracoes` e injeta variáveis CSS no `:root` (`--color-primary: #C8960C`, fundo `#0A1628`, texto `#F0ECE2`); paletas em `src/lib/theme-palettes.ts`; docs em `docs/IDENTIDADE_VISUAL.md`
 - **Tipografia**: Playfair Display (títulos) + Montserrat (corpo)
-- **Layout público**: Navbar/Footer em `src/components/layout/`
+- **Layout público**: `PortalShell` (`src/components/public/portal/`), montado via `ClientLayout`
 
 ### Infra & Setup (infra)
 - **Banco**: PostgreSQL (Neon) — `DATABASE_URL` com driver adapter (`@prisma/adapter-neon`) e `previewFeatures = ["driverAdapters"]`
