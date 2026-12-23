@@ -19,6 +19,7 @@
   - validação Zod nas 29 rotas de escrita que gravavam sem validar: `lerCorpo(request, schema)` e `erroValidacao` (`@/lib/validacao-http`), schemas em `validations.ts`; tipo e tamanho dos campos, URLs sem `javascript:`/`data:` não-imagem, enums de status, JSON malformado vira 400 (antes 500).
   - GETs de avisos (lista e item), eventos (lista e item) e item da galeria passam a exigir `modulo:visualizar` (403).
   - GETs de item de banners, oportunidades e ministérios passam a exigir `modulo:visualizar` (as listas já exigiam).
+  - painel de comunicação (`/api/comunicacao/dashboard`) passa a exigir `comunicacao:visualizar`.
 - `AGENTS.md`: regras de escopo multi-tenant e do Financeiro v2.
 - Documentação reorganizada: índice em `docs/README.md`, docs substituídos movidos para `docs/arquivo/`, STATUS, DECISOES e CHANGELOG criados.
 

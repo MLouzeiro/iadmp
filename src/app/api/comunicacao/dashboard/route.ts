@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import {
   resolveOrgScope,
   ORG_FORBIDDEN,
@@ -14,6 +14,9 @@ import { indicadoresComunicacaoLegado } from '@/lib/indicadores';
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'comunicacao', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar comunicação' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
     const congregacaoId = searchParams.get('congregacaoId');
