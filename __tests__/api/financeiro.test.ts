@@ -3,7 +3,8 @@
  */
 import { NextRequest } from 'next/server';
 import { GET as financeiroGET, POST as financeiroPOST } from '@/app/api/financeiro/route';
-import { DELETE as lancamentoDELETE } from '@/app/api/financeiro/[id]/route';
+import { DELETE as lancamentoDELETE, PUT as lancamentoPUT } from '@/app/api/financeiro/[id]/route';
+import { assertPeriodoAberto } from '@/lib/financeiro-periodo';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 
 const efCreate = jest.fn();
@@ -74,6 +75,12 @@ jest.mock('@/lib/tenant', () => ({
   orgForbiddenResponse: () => new Response(JSON.stringify({ error: 'Acesso negado' }), { status: 403 }),
 }));
 
+jest.mock('@/lib/financeiro-periodo', () => ({
+  ...jest.requireActual('@/lib/financeiro-periodo'),
+  assertPeriodoAberto: jest.fn(),
+}));
+
+const mockPeriodo = assertPeriodoAberto as jest.Mock;
 const mockAuth = requireAuth as jest.Mock;
 const mockPerm = hasPermission as jest.Mock;
 
@@ -89,6 +96,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'ADMIN', congregacao: { id: 'cg1' } });
   mockPerm.mockResolvedValue(true);
+  mockPeriodo.mockResolvedValue(undefined);
   efCreate.mockResolvedValue({ id: 'ef1', valor: 100 });
   efAggregate.mockResolvedValue({ _sum: { valor: 100 } });
   efFindUnique.mockResolvedValue(null);
@@ -212,5 +220,43 @@ describe('DELETE /api/financeiro/[id]', () => {
     expect(eventoUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'ev1' }, data: { totalReceitas: 100, totalDespesas: 100 } })
     );
+  });
+});
+
+describe('Trava de período fechado', () => {
+  const fechado = () => mockPeriodo.mockRejectedValue(new Error('PERIODO_FECHADO'));
+
+  it('POST em mês fechado retorna 400 e não cria lançamento', async () => {
+    fechado();
+    const res = await financeiroPOST(
+      jsonRequest('http://localhost/api/financeiro', 'POST', { descricao: 'Oferta', valor: 10, tipo: 'ENTRADA', data: '2026-01-10' })
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/fechado/i);
+    expect(efCreate).not.toHaveBeenCalled();
+    expect(mockPeriodo).toHaveBeenCalledWith('cg1', expect.any(Date));
+  });
+
+  it('PUT de lançamento em mês fechado retorna 400', async () => {
+    efFindUnique.mockResolvedValue({ id: 'l1', eventoId: null, organizacaoId: 'org1', congregacaoId: 'cg1', quando: new Date('2026-01-10T12:00:00Z') });
+    fechado();
+    const res = await lancamentoPUT(jsonRequest('http://localhost/api/financeiro/l1', 'PUT', { descricao: 'Novo' }), idParams('l1'));
+    expect(res.status).toBe(400);
+  });
+
+  it('PUT que move o lançamento para mês fechado retorna 400', async () => {
+    efFindUnique.mockResolvedValue({ id: 'l1', eventoId: null, organizacaoId: 'org1', congregacaoId: 'cg1', quando: new Date('2026-03-10T12:00:00Z') });
+    mockPeriodo.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('PERIODO_FECHADO'));
+    const res = await lancamentoPUT(jsonRequest('http://localhost/api/financeiro/l1', 'PUT', { data: '2026-01-10' }), idParams('l1'));
+    expect(res.status).toBe(400);
+    expect(mockPeriodo).toHaveBeenCalledTimes(2);
+  });
+
+  it('DELETE em mês fechado retorna 400 e não exclui', async () => {
+    efFindUnique.mockResolvedValue({ id: 'l1', eventoId: null, organizacaoId: 'org1', congregacaoId: 'cg1', quando: new Date('2026-01-10T12:00:00Z') });
+    fechado();
+    const res = await lancamentoDELETE(jsonRequest('http://localhost/api/financeiro/l1', 'DELETE'), idParams('l1'));
+    expect(res.status).toBe(400);
+    expect(efDelete).not.toHaveBeenCalled();
   });
 });

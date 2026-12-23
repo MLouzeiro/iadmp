@@ -135,6 +135,7 @@ beforeEach(() => {
   (gi as unknown as Record<string, unknown>).__tx = {
     inscricao: { findUnique: inscricaoFindUnique, update: inscricaoUpdate },
     eventoFinanceiro: { create: efCreate, aggregate: efAggregate },
+    fechamentoMensal: { findFirst: jest.fn().mockResolvedValue(null) },
     evento: { update: eventoUpdate },
     campanha: { findMany: campanhaFindMany, update: campanhaUpdate },
     pagamento: { create: pagCreate, findUnique: pagFindUnique, update: pagUpdate },

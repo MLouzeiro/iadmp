@@ -14,6 +14,9 @@ import Tabs from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import CategoriasManager from '@/components/admin/CategoriasManager';
 import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraPanel';
+import FechamentoMensal from '@/components/admin/financeiro/FechamentoMensal';
+import PlanoContas from '@/components/admin/financeiro/PlanoContas';
+import { useSession } from 'next-auth/react';
 import CampanhasManager, { EventoComCampanhas } from '@/components/admin/financeiro/CampanhasManager';
 import { Tag } from 'lucide-react';
 import { formatarDataBR } from '@/lib/datas';
@@ -69,6 +72,7 @@ interface RelatorioFinanceiro {
 
 export default function FinanceiroPage() {
   const { toast, confirm } = useToast();
+  const { data: session } = useSession();
   const { orgs, multiOrg } = useOrganizacoes();
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [loading, setLoading] = useState(true);
@@ -206,7 +210,8 @@ export default function FinanceiroPage() {
         toast('Lançamento excluído.', 'ok');
         fetchLancamentos();
       } else {
-        toast('Erro ao excluir lançamento.', 'err');
+        const d = await res.json().catch(() => ({}));
+        toast(d.error || 'Erro ao excluir lançamento.', 'err');
       }
     }, { title: 'Excluir lançamento', danger: true });
   };
@@ -287,6 +292,8 @@ export default function FinanceiroPage() {
         items={[
           { id: 'lancamentos', label: 'Lançamentos' },
           { id: 'campanhas', label: 'Campanhas' },
+          { id: 'fechamento', label: 'Fechamento mensal' },
+          { id: 'plano', label: 'Plano de contas' },
           { id: 'saude', label: 'Saúde e alertas' },
         ]}
         active={aba}
@@ -296,6 +303,10 @@ export default function FinanceiroPage() {
       {aba === 'campanhas' && (
         <CampanhasManager eventos={eventos} loadingEventos={eventosLoading} onChanged={fetchEventos} />
       )}
+
+      {aba === 'fechamento' && <FechamentoMensal congregacaoId={session?.user?.congregacao?.id ?? null} />}
+
+      {aba === 'plano' && <PlanoContas />}
 
       {aba === 'saude' && <SaudeFinanceiraPanel />}
 

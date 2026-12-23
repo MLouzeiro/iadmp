@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
-import { parseDataDateOnly } from '@/lib/datas';
+import { parseDataFinanceira } from '@/lib/datas';
+import { financeiroSchema } from '@/lib/validations';
 import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
+import { assertPeriodoAberto, PERIODO_FECHADO, periodoFechadoResponse } from '@/lib/financeiro-periodo';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -34,6 +36,7 @@ export async function GET(
     if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (mensagem === PERIODO_FECHADO) return periodoFechadoResponse();
     return NextResponse.json({ error: 'Erro ao buscar lançamento' }, { status: 500 });
   }
 }
@@ -52,8 +55,11 @@ export async function PUT(
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
+    await assertPeriodoAberto(existing.congregacaoId, existing.quando);
 
     const body = await request.json();
+    // Backend nunca confia no cliente: valida tipos/enum dos campos enviados.
+    financeiroSchema.partial().parse(body);
     const data: Record<string, unknown> = {};
     if (body.descricao !== undefined) data.descricao = body.descricao;
     if (body.valor !== undefined) data.valor = body.valor;
@@ -63,7 +69,7 @@ export async function PUT(
     if (body.responsavel !== undefined) data.responsavel = body.responsavel || null;
     if (body.observacoes !== undefined) data.observacoes = body.observacoes || null;
     if (body.categoriaFinanceiraId !== undefined) data.categoriaFinanceiraId = body.categoriaFinanceiraId || null;
-    if (body.data !== undefined) data.quando = body.data ? parseDataDateOnly(body.data) : new Date();
+    if (body.data !== undefined) data.quando = body.data ? parseDataFinanceira(body.data) : new Date();
     if (body.eventoId !== undefined) data.eventoId = body.eventoId === '' ? null : body.eventoId;
     if (body.congregacaoId !== undefined || body.congregacao !== undefined) {
       data.congregacaoId = await resolveCongregacaoId(existing.organizacaoId, {
@@ -121,6 +127,14 @@ export async function PUT(
       }
     }
 
+    // O destino (nova data e/ou congregação) também precisa estar em período aberto.
+    if (data.quando !== undefined || data.congregacaoId !== undefined) {
+      await assertPeriodoAberto(
+        (data.congregacaoId as string | null | undefined) ?? existing.congregacaoId,
+        (data.quando as Date | undefined) ?? existing.quando
+      );
+    }
+
     const lancamento = await prisma.$transaction(async (tx) => {
       const atualizado = await tx.eventoFinanceiro.update({
         where: { id },
@@ -156,6 +170,10 @@ export async function PUT(
     if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (mensagem === PERIODO_FECHADO) return periodoFechadoResponse();
+    if (error instanceof Error && error.name === 'ZodError') {
+      return NextResponse.json({ error: 'Dados inválidos para o lançamento' }, { status: 400 });
+    }
     return NextResponse.json({ error: 'Erro ao atualizar lançamento' }, { status: 500 });
   }
 }
@@ -174,6 +192,7 @@ export async function DELETE(
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
+    await assertPeriodoAberto(existing.congregacaoId, existing.quando);
 
     await prisma.$transaction(async (tx) => {
       await tx.eventoFinanceiro.delete({ where: { id } });
@@ -196,6 +215,7 @@ export async function DELETE(
     if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (mensagem === PERIODO_FECHADO) return periodoFechadoResponse();
     return NextResponse.json({ error: 'Erro ao excluir lançamento' }, { status: 500 });
   }
 }

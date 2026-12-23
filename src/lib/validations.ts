@@ -326,3 +326,28 @@ export const tarefaInternaUpdateSchema = z.object({
   notificar: z.boolean().optional(),
   atribuidoAId: z.string().nullable().optional(),
 });
+
+// ── Financeiro v2: fechamento mensal e plano de contas ──────────────────────
+export const fechamentoMensalSchema = z.object({
+  anoMes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve estar em YYYY-MM'),
+  congregacaoId: z.string().optional(),
+});
+
+export const reaberturaFechamentoSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(10, 'Informe o motivo da reabertura (mínimo 10 caracteres)')
+    .max(500, 'Motivo muito longo'),
+});
+
+export const contaContabilSchema = z.object({
+  codigo: z.string().trim().regex(/^\d+(\.\d+)*$/, 'Código deve ter o formato 3, 3.1, 3.1.01...'),
+  nome: z.string().trim().min(1, 'Nome é obrigatório').max(120),
+  tipo: z.enum(['RECEITA', 'DESPESA', 'ATIVO', 'PASSIVO'], { message: 'Tipo inválido' }),
+  paiId: z.string().optional().nullable(),
+});
+
+export const contaContabilUpdateSchema = contaContabilSchema.partial().extend({
+  ativo: z.boolean().optional(),
+});

@@ -10,7 +10,7 @@ const MODULOS = [
   { nome: 'Aniversariantes', permissoes: ['visualizar', 'editar'] },
   { nome: 'Lideranca', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Eventos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
-  { nome: 'Financeiro', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Financeiro', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'fechar', 'aprovar', 'recibos'] },
   { nome: 'Liturgia', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'publicar', 'imprimir', 'gerenciar_musicas', 'gerenciar_modelos', 'iniciar_culto', 'finalizar_culto'] },
   { nome: 'Avisos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Galeria', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
@@ -38,6 +38,7 @@ const PERFIS_CONFIG = {
       'lideranca:visualizar', 'lideranca:criar', 'lideranca:editar', 'lideranca:excluir',
       'eventos:visualizar', 'eventos:criar', 'eventos:editar', 'eventos:excluir',
       'financeiro:visualizar', 'financeiro:criar', 'financeiro:editar', 'financeiro:excluir',
+      'financeiro:fechar', 'financeiro:aprovar', 'financeiro:recibos',
       'liturgia:visualizar', 'liturgia:criar', 'liturgia:editar', 'liturgia:excluir',
       'avisos:visualizar', 'avisos:criar', 'avisos:editar', 'avisos:excluir',
       'galeria:visualizar', 'galeria:criar', 'galeria:editar', 'galeria:excluir',
@@ -175,6 +176,17 @@ async function main() {
       data: { slug: uniqueSlug },
     });
     console.log('Slug atualizado para organizacao existente:', organizacao.slug);
+  }
+
+  // Plano de contas padrão (Financeiro v2) — idempotente
+  const planoIds = {};
+  for (const conta of require('../src/data/plano-contas-padrao.json')) {
+    const c = await prisma.contaContabil.upsert({
+      where: { organizacaoId_codigo: { organizacaoId: organizacao.id, codigo: conta.codigo } },
+      update: {},
+      create: { organizacaoId: organizacao.id, codigo: conta.codigo, nome: conta.nome, tipo: conta.tipo, paiId: conta.pai ? planoIds[conta.pai] : null },
+    });
+    planoIds[conta.codigo] = c.id;
   }
 
   const adminPasswordHash = await bcrypt.hash('admin123', 10);

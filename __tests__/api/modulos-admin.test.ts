@@ -23,6 +23,7 @@ jest.mock('@/lib/prisma', () => {
       update: jest.fn().mockResolvedValue({ id: 'a1' }),
       delete: jest.fn().mockResolvedValue({}),
     },
+    fechamentoMensal: { findFirst: jest.fn().mockResolvedValue(null) },
     eventoFinanceiro: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),

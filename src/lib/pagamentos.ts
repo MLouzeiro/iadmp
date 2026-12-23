@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 import { atualizarTotaisEvento, valorNumerico } from '@/lib/financeiro-calculo';
+import { periodoFechado, MENSAGEM_PERIODO_FECHADO } from '@/lib/financeiro-periodo';
 
 /**
  * PONTO ÚNICO de escrita de pagamentos de inscrição.
@@ -155,6 +156,10 @@ export async function registrarPagamento(
       new Date();
     const descricao = `Inscrição — ${inscricao.evento.nome} — ${inscricao.nome}`;
 
+    if (await periodoFechado(input.congregacaoId ?? null, dataPagamento, tx)) {
+      throw new PagamentoError(400, MENSAGEM_PERIODO_FECHADO);
+    }
+
     // Regime de CAIXA: o recebimento gera lançamento no livro-razão na data do pagamento.
     const lancamento = await tx.eventoFinanceiro.create({
       data: {
@@ -280,6 +285,11 @@ export async function estornarPagamento(
       ? `Estorno de inscrição — ${pagamento.inscricao.evento.nome} — ${pagamento.inscricao.nome}`
       : `Estorno — ${pagamento.descricao}`;
 
+    const dataEstorno = new Date();
+    if (await periodoFechado(input.congregacaoId ?? pagamento.congregacaoId, dataEstorno, tx)) {
+      throw new PagamentoError(400, MENSAGEM_PERIODO_FECHADO);
+    }
+
     // Histórico preservado: o lançamento original continua no livro-razão;
     // o estorno entra como SAÍDA marcada com o id do pagamento.
     const saida = await tx.eventoFinanceiro.create({
@@ -288,7 +298,7 @@ export async function estornarPagamento(
         congregacaoId: input.congregacaoId ?? pagamento.congregacaoId,
         descricao,
         valor,
-        quando: new Date(),
+        quando: dataEstorno,
         generoMovimentacao: 'SAIDA',
         categoria: 'OUTRO',
         eventoId: pagamento.inscricao?.eventoId ?? null,

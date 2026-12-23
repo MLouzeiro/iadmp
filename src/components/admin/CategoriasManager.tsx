@@ -15,6 +15,7 @@ export interface CategoriaFinanceira {
   genero: string;
   descricao: string | null;
   ativo: boolean;
+  contaContabilId?: string | null;
 }
 
 interface Props {
@@ -29,7 +30,8 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState<CategoriaFinanceira | null>(null);
-  const [form, setForm] = useState({ nome: '', genero: 'ENTRADA', descricao: '' });
+  const [form, setForm] = useState({ nome: '', genero: 'ENTRADA', descricao: '', contaContabilId: '' });
+  const [contas, setContas] = useState<{ id: string; codigo: string; nome: string; ativo: boolean }[]>([]);
 
   const fetchCategorias = useCallback(() => {
     fetch('/api/financeiro/categorias')
@@ -40,18 +42,24 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
   }, []);
 
   useEffect(() => {
-    if (open) fetchCategorias();
+    if (open) {
+      fetchCategorias();
+      fetch('/api/financeiro/contas')
+        .then((r) => (r.ok ? r.json() : []))
+        .then((d) => setContas(Array.isArray(d) ? d : []))
+        .catch(() => setContas([]));
+    }
   }, [open, fetchCategorias]);
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ nome: '', genero: 'ENTRADA', descricao: '' });
+    setForm({ nome: '', genero: 'ENTRADA', descricao: '', contaContabilId: '' });
     setModalOpen(true);
   };
 
   const openEditar = (c: CategoriaFinanceira) => {
     setEditando(c);
-    setForm({ nome: c.nome, genero: c.genero, descricao: c.descricao || '' });
+    setForm({ nome: c.nome, genero: c.genero, descricao: c.descricao || '', contaContabilId: c.contaContabilId || '' });
     setModalOpen(true);
   };
 
@@ -63,7 +71,7 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
     const res = await fetch(editando ? `/api/financeiro/categorias/${editando.id}` : '/api/financeiro/categorias', {
       method: editando ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
+      body: JSON.stringify(editando ? { ...form, contaContabilId: form.contaContabilId || null } : { nome: form.nome, genero: form.genero, descricao: form.descricao }),
     });
     if (res.ok) {
       toast(editando ? 'Categoria atualizada.' : 'Categoria criada.', 'ok');
@@ -113,6 +121,13 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
       ],
     },
     { name: 'descricao', label: 'Descrição', value: form.descricao, full: true, placeholder: 'Opcional' },
+    ...(editando && contas.length > 0 ? [{
+      name: 'contaContabilId', label: 'Conta contábil', type: 'select' as const, value: form.contaContabilId, full: true,
+      options: [
+        { value: '', label: 'Nenhuma' },
+        ...contas.filter((c) => c.ativo || c.id === form.contaContabilId).map((c) => ({ value: c.id, label: `${c.codigo} - ${c.nome}` })),
+      ],
+    }] : []),
   ];
 
   return (

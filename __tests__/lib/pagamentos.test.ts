@@ -18,6 +18,7 @@ const pagUpdate = jest.fn();
 const txObj = {
   inscricao: { findUnique: inscricaoFindUnique, update: inscricaoUpdate },
   eventoFinanceiro: { create: efCreate, aggregate: efAggregate },
+  fechamentoMensal: { findFirst: jest.fn().mockResolvedValue(null) },
   evento: { update: eventoUpdate },
   campanha: { findMany: campanhaFindMany, update: campanhaUpdate },
   pagamento: { create: pagCreate, findUnique: pagFindUnique, update: pagUpdate },
@@ -68,6 +69,23 @@ beforeEach(() => {
 });
 
 describe('registrarPagamento', () => {
+  it('bloqueia recebimento com data em mês fechado (Financeiro v2)', async () => {
+    pagFindUnique.mockResolvedValue({ id: 'pag-px', status: 'PENDENTE', eventoFinanceiroId: null, valor: '100', forma: 'PIX' });
+    txObj.fechamentoMensal.findFirst.mockResolvedValueOnce({ id: 'f1' });
+
+    await expect(
+      registrarPagamento({
+        inscricaoId: 'insc1',
+        pagamentoExistenteId: 'pag-px',
+        createdById: 'u1',
+        organizacaoId: 'org1',
+        congregacaoId: 'cg1',
+        dataPagamento: new Date('2026-11-13T10:00:00Z'),
+      })
+    ).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/Período fechado/) });
+    expect(efCreate).not.toHaveBeenCalled();
+  });
+
   it('cria lancamento ENTRADA/INSCRICAO, quita pagamento e soma valorPago', async () => {
     pagFindUnique.mockResolvedValue({ id: 'pag-px', status: 'PENDENTE', eventoFinanceiroId: null, valor: '100', forma: 'PIX' });
 

@@ -31,6 +31,18 @@ export function parseDataDateOnly(valor: string): Date {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
 }
 
+/**
+ * Data CIVIL de movimentação financeira (`YYYY-MM-DD`), gravada ao MEIO-DIA de
+ * Fortaleza (15:00 UTC). Mantém o mesmo dia tanto nos componentes UTC (exibição)
+ * quanto no fuso da igreja — o que garante que um lançamento do dia 1 pertença ao
+ * mês correto no fechamento mensal (meia-noite UTC cairia no mês anterior em UTC-3).
+ */
+export function parseDataFinanceira(valor: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
+  if (!m) return new Date(valor);
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 15));
+}
+
 /** Converte Date/ISO em `YYYY-MM-DD` (componentes UTC) — pronto para `<input type="date">`. */
 export function paraInputDate(valor: string | Date | null | undefined): string {
   if (!valor) return '';

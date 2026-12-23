@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { financeiroSchema } from '@/lib/validations';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { assertPeriodoAberto, PERIODO_FECHADO, periodoFechadoResponse } from '@/lib/financeiro-periodo';
 import { writeAudit } from '@/lib/audit';
-import { parseDataDateOnly } from '@/lib/datas';
+import { parseDataFinanceira } from '@/lib/datas';
 import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
 import {
   resolveOrgScope,
@@ -124,6 +125,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const quando = validated.data ? parseDataFinanceira(validated.data) : new Date();
+    await assertPeriodoAberto(congregacaoId, quando);
+
     const lancamento = await prisma.$transaction(async (tx) => {
       const criado = await tx.eventoFinanceiro.create({
         data: {
@@ -131,7 +135,7 @@ export async function POST(request: NextRequest) {
           congregacaoId,
           descricao: validated.descricao,
           valor: validated.valor,
-          quando: validated.data ? parseDataDateOnly(validated.data) : new Date(),
+          quando,
           generoMovimentacao: validated.tipo,
           categoria: (validated.categoria as 'DIZIMO' | 'OFERTA' | 'DOACAO' | 'INSCRICAO' | 'DESPESA' | 'OUTRO') || 'OUTRO',
           fornecedor: validated.fornecedor || null,
@@ -168,6 +172,7 @@ export async function POST(request: NextRequest) {
     if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (mensagem === PERIODO_FECHADO) return periodoFechadoResponse();
     if (mensagem === ORG_REQUIRED) {
       return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o do registro' }, { status: 400 });
     }

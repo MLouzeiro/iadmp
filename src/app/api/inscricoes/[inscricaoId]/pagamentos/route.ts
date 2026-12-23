@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { pagamentoInscricaoSchema } from '@/lib/validations';
-import { parseDataDateOnly } from '@/lib/datas';
+import { parseDataFinanceira } from '@/lib/datas';
 import { registrarPagamento, PagamentoError } from '@/lib/pagamentos';
 import { getEscopo, garantirPertence, congregacaoIdParaCriar, organizacaoIdParaCriar, type EscopoSessao } from '@/lib/escopo';
 
@@ -106,7 +106,7 @@ export async function POST(
       congregacaoId,
       valor: validated.valor,
       forma: validated.forma,
-      dataPagamento: validated.data ? parseDataDateOnly(validated.data) : new Date(),
+      dataPagamento: validated.data ? parseDataFinanceira(validated.data) : new Date(),
       observacoes: validated.observacoes || null,
     });
 

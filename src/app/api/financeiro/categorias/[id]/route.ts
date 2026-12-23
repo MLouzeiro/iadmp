@@ -49,6 +49,18 @@ export async function PUT(
     if (body.genero !== undefined) data.genero = body.genero;
     if (body.descricao !== undefined) data.descricao = body.descricao || null;
     if (body.ativo !== undefined) data.ativo = Boolean(body.ativo);
+    if (body.contaContabilId !== undefined) {
+      if (body.contaContabilId) {
+        const conta = await prisma.contaContabil.findFirst({
+          where: { id: String(body.contaContabilId), organizacaoId: existing.organizacaoId, ativo: true },
+          select: { id: true },
+        });
+        if (!conta) return NextResponse.json({ error: 'Conta contábil inválida para esta organização' }, { status: 400 });
+        data.contaContabilId = conta.id;
+      } else {
+        data.contaContabilId = null;
+      }
+    }
 
     const categoria = await prisma.categoriaFinanceira.update({ where: { id }, data });
 
