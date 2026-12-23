@@ -17,6 +17,7 @@
   - canais, pregações e versículos: leitura restrita à organização da congregação do usuário (`getEscopoOrganizacao`), com auditoria; vínculos extras em `UsuarioOrganizacao` não liberam mais outras organizações; exigem `comunicacao:visualizar` / `pregacoes:visualizar`. Modelos de liturgia: exigem `liturgia:visualizar` e perderam checagens redundantes.
   - liturgia e músicas: GETs exigem `liturgia:visualizar`; lista de liturgias filtra pela organização da congregação (não mais pelos vínculos) e nega outra organização; só o SUPER_ADMIN move liturgia entre organizações; `canManageOrganization` redundante removido (fica só `assertOrgAccess`).
   - validação Zod nas 29 rotas de escrita que gravavam sem validar: `lerCorpo(request, schema)` e `erroValidacao` (`@/lib/validacao-http`), schemas em `validations.ts`; tipo e tamanho dos campos, URLs sem `javascript:`/`data:` não-imagem, enums de status, JSON malformado vira 400 (antes 500).
+  - GETs de avisos (lista e item), eventos (lista e item) e item da galeria passam a exigir `modulo:visualizar` (403).
 - `AGENTS.md`: regras de escopo multi-tenant e do Financeiro v2.
 - Documentação reorganizada: índice em `docs/README.md`, docs substituídos movidos para `docs/arquivo/`, STATUS, DECISOES e CHANGELOG criados.
 

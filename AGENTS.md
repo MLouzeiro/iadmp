@@ -215,4 +215,4 @@ npm test
 - [x] Multi-igreja: cada igreja local é uma `Organizacao` (dados reais, 2026-12-23)
 - [ ] PASTOR com visão da organização inteira (hoje fica restrito à própria congregação)
 - [ ] Unificar os mecanismos de escopo (`tenant.ts` × `escopo.ts`), o que muda comportamento
-- [~] Exigir `hasPermission(modulo,'visualizar')` nos GETs: feito em membros, usuários, financeiro, liderança e aniversariantes (2026-12-23); faltam avisos, eventos, galeria, banners, oportunidades, ministérios, liturgia e comunicação
+- [~] Exigir `hasPermission(modulo,'visualizar')` nos GETs: feito em membros, usuários, financeiro, liderança, aniversariantes, liturgia, comunicação, avisos, eventos e galeria (2026-12-23); faltam banners, oportunidades e ministérios

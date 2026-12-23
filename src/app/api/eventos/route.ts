@@ -16,6 +16,9 @@ import {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'eventos', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar eventos' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
     const congregacaoId = searchParams.get('congregacaoId');

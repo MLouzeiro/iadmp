@@ -16,6 +16,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'galeria', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar galeria' }, { status: 403 });
+    }
     const { id } = await params;
     const item = await prisma.galeriaItem.findUnique({
       where: { id },
