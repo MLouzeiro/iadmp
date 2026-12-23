@@ -16,6 +16,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'ministerios', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar ministérios' }, { status: 403 });
+    }
     const { id } = await params;
     const ministerio = await prisma.ministerio.findUnique({ where: { id } });
     if (!ministerio) return NextResponse.json({ error: 'Ministério não encontrado' }, { status: 404 });

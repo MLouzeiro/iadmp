@@ -18,6 +18,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'oportunidades', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar oportunidades' }, { status: 403 });
+    }
     const { id } = await params;
     const oportunidade = await prisma.oportunidade.findUnique({
       where: { id },

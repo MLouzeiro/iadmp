@@ -51,6 +51,9 @@ const casos: Array<{ rota: string; modulo: string; carregar: () => Promise<{ GET
   { rota: 'eventos', modulo: 'eventos', carregar: () => import('@/app/api/eventos/route') },
   { rota: 'eventos/[id]', modulo: 'eventos', carregar: () => import('@/app/api/eventos/[id]/route') },
   { rota: 'galeria/[id]', modulo: 'galeria', carregar: () => import('@/app/api/galeria/[id]/route') },
+  { rota: 'banners/[id]', modulo: 'banners', carregar: () => import('@/app/api/banners/[id]/route') },
+  { rota: 'oportunidades/[id]', modulo: 'oportunidades', carregar: () => import('@/app/api/oportunidades/[id]/route') },
+  { rota: 'ministerios/[id]', modulo: 'ministerios', carregar: () => import('@/app/api/ministerios/[id]/route') },
 ];
 
 const membro = { id: 'u-membro', role: 'MEMBER', organizacoes: ['org-a'] };

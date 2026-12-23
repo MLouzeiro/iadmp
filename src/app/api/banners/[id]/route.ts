@@ -17,6 +17,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'banners', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar banners' }, { status: 403 });
+    }
     const { id } = await params;
     const banner = await prisma.banner.findUnique({ where: { id } });
     if (!banner) return NextResponse.json({ error: 'Banner não encontrado' }, { status: 404 });
