@@ -250,6 +250,61 @@
 
 ---
 
+## Sprint 4B — Prebenda pastoral e obrigações fiscais
+> Origem: a igreja paga prebenda ao pastor (2026-12-23). Dízimos e doações **não** são dedutíveis no IRPF do membro (o aviso vai no recibo da Sprint 4). A igreja é imune ao IRPJ, mas como fonte pagadora retém o IR do pastor e tem obrigações acessórias. O sistema **calcula e prepara**; a transmissão à Receita (EFD-Reinf, DCTFWeb, ECF) continua com o contador, porque exige certificado digital.
+> Dependências: Sprint 1 (fechamento/trava) · Revisão obrigatória: agente `contador` + `seguranca` (dado salarial e CPF)
+
+### Fase 4B.1 — Backend
+#### Task 4B.1.1 — Beneficiários e tabelas tributárias
+- **Agent:** backend-crud
+- **Output esperado:**
+  - `Beneficiario`: organização, nome, CPF, tipo PASTOR/AUTONOMO, ativo. CPF mascarado nas respostas (LGPD), completo só no informe.
+  - `TabelaIrrf` por ano: faixas, alíquotas, deduções, dedução por dependente, desconto simplificado e regras de isenção/redutor vigentes. **Cadastrada por ano e conferida pelo contador, nunca fixa no código.**
+  - Teto e alíquota do INSS de contribuinte individual configuráveis.
+- **Testes críticos:**
+  - [ ] CPF inválido → 400; CPF nunca aparece completo na listagem
+  - [ ] Só `financeiro:aprovar` vê e edita valores de prebenda (403 para os demais)
+
+#### Task 4B.1.2 — Pagamento de prebenda com cálculo de IRRF/INSS
+- **Agent:** backend-crud
+- **Output esperado:**
+  - `PagamentoPrebenda`: beneficiário, competência YYYY-MM, bruto, INSS, base de cálculo, IRRF, líquido, dependentes, data de pagamento, status
+  - Lib `src/lib/irrf.ts`, com funções puras para calcular IRRF e INSS
+  - Ao pagar, gera os lançamentos: DESPESA conta 4.3 (bruto) e "IRRF a recolher" (conta 2.2), respeitando a trava de período
+  - Unique `[beneficiarioId, competencia]`
+- **Testes críticos:**
+  - [ ] Cálculo bate com a tabela cadastrada em cada faixa (incluindo isenção e limites), arredondado a centavos
+  - [ ] Competência de mês fechado → 400
+  - [ ] Não duplica pagamento da mesma competência
+
+#### Task 4B.1.3 — Informe de Rendimentos e calendário de obrigações
+- **Agent:** backend-metrics
+- **Output esperado:**
+  - `GET /api/financeiro/prebenda/informe?ano=&beneficiarioId=` com rendimentos tributáveis, INSS e IRRF retido por mês e total anual, e dados da fonte pagadora (CNPJ da organização)
+  - `GET /api/financeiro/obrigacoes?ano=` com a lista de vencimentos e pendências: DARF do IRRF, EFD-Reinf R-4010, DCTFWeb, ECF, entrega do informe
+  - Prazos configuráveis e conferidos pelo contador
+  - Relatório mensal para o contador (base, retenções)
+- **Testes críticos:**
+  - [ ] Totais anuais = soma das competências pagas
+  - [ ] Informe só para quem tem `financeiro:aprovar`
+
+### Fase 4B.2 — Frontend
+#### Task 4B.2.1 — Telas de prebenda, informe e obrigações
+- **Agent:** frontend-admin
+- **Output esperado:**
+  - Aba "Prebenda": beneficiários, pagamento mensal com o cálculo exibido (bruto → INSS → base → IRRF → líquido)
+  - Página imprimível do Informe de Rendimentos
+  - Card "Obrigações do mês" com alertas de vencimento
+- **Testes críticos:**
+  - [ ] Valores exibidos batem com a API
+  - [ ] Aviso "conferir com o contador" visível no cálculo e no informe
+
+### Fora do escopo (decisão)
+- NFS-e: só se a igreja passar a cobrar por serviços (cursos, eventos pagos, aluguel do salão). Preferir o emissor nacional gratuito, se São Luís aderir.
+- Transmissão de declarações à Receita: fica com o contador.
+
+---
+
 ## Sprint 5 — Relatórios contábeis
 
 ### Fase 5.1 — Backend
