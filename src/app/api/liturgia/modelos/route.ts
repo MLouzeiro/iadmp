@@ -1,11 +1,14 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
-import { resolveOrgScope, resolveTargetOrgId, resolveCongregacaoId, withOrgScope } from '@/lib/tenant';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { resolveOrgScope, resolveTargetOrgId, resolveCongregacaoId, withOrgScope, assertOrgAccess } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'liturgia', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar liturgia' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
 
@@ -39,8 +42,7 @@ export async function POST(request: NextRequest) {
     if (!nome) return NextResponse.json({ error: 'Informe o nome' }, { status: 400 });
     const targetOrgId = await resolveTargetOrgId(user, organizacaoId);
     const targetCongregacaoId = await resolveCongregacaoId(targetOrgId, { congregacaoId: body.congregacaoId });
-    const podeCriar = await canManageOrganization(user.id, targetOrgId);
-    if (!podeCriar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await assertOrgAccess(user.id, targetOrgId, request);
 
     const modelo = await prisma.liturgiaModelo.create({
       data: {

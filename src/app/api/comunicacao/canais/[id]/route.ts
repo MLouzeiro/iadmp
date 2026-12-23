@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireAuth();
+    const escopo = await getEscopoOrganizacao(request);
+    if (!(await hasPermission(escopo.user.id, 'comunicacao', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar canais' }, { status: 403 });
+    }
     const { id } = await params;
 
     const canal = await prisma.canalOficial.findUnique({
@@ -14,13 +18,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!canal) return NextResponse.json({ error: 'Canal não encontrado' }, { status: 404 });
 
-    const podeVer = await canManageOrganization(user.id, canal.organizacaoId);
-    if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await garantirOrganizacao(escopo, canal.organizacaoId, { entidade: 'CanalOficial', entidadeId: id, req: request });
 
     return NextResponse.json({ canal });
   } catch (error: unknown) {
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/comunicacao/canais/[id] error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }

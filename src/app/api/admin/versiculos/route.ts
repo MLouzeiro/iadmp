@@ -1,29 +1,23 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireAuth();
+    const escopo = await getEscopoOrganizacao(request);
+    if (!(await hasPermission(escopo.user.id, 'comunicacao', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar versículos' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
     const ativo = searchParams.get('ativo');
 
-    const where: Record<string, unknown> = {};
-    if (organizacaoId) {
-      const podeVer = await canManageOrganization(user.id, organizacaoId);
-      if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
-      where.organizacaoId = organizacaoId;
-    }
+    const where: Record<string, unknown> = {
+      ...(await filtroOrganizacao(escopo, organizacaoId, { entidade: 'VersiculoDiario', req: request })),
+    };
     if (ativo !== null && ativo !== undefined && ativo !== '') where.ativo = ativo === 'true';
 
-    if (!organizacaoId && user.role !== 'SUPER_ADMIN') {
-      const vinculos = await prisma.usuarioOrganizacao.findMany({
-        where: { userId: user.id, ativo: true, organizacao: { ativo: true } },
-        select: { organizacaoId: true },
-      });
-      where.organizacaoId = { in: vinculos.map(v => v.organizacaoId) };
-    }
 
     const versiculos = await prisma.versiculoDiario.findMany({
       where,
@@ -38,7 +32,7 @@ export async function GET(request: NextRequest) {
   } catch (error: unknown) {
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/admin/versiculos error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }

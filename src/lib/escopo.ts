@@ -199,3 +199,55 @@ export function congregacaoIdParaCriar(escopo: EscopoSessao, solicitado?: string
   if (solicitado) return solicitado;
   throw new Error('CONGREGACAO_REQUIRED');
 }
+
+/**
+ * Escopo para modelos ligados só à organização (sem `congregacaoId`):
+ * canais oficiais, pregações e versículos.
+ * - SUPER_ADMIN: sem restrição; o filtro vem só do `?organizacaoId` explícito.
+ * - Demais: a organização da própria congregação (via `getEscopo`). Vínculos
+ *   extras em `UsuarioOrganizacao` não liberam outras organizações.
+ */
+export interface EscopoOrganizacao {
+  user: EscopoSessao['user'];
+  isMaster: boolean;
+  organizacaoId: string | null;
+}
+
+export async function getEscopoOrganizacao(request?: Request | { url: string } | null): Promise<EscopoOrganizacao> {
+  const user = await requireAuth();
+  if (user.role === 'SUPER_ADMIN') return { user, isMaster: true, organizacaoId: null };
+  const escopo = await getEscopo(request);
+  return { user: escopo.user, isMaster: false, organizacaoId: escopo.organizacaoId };
+}
+
+/** Nega (com auditoria) registro de outra organização. SUPER_ADMIN passa sempre. */
+export async function garantirOrganizacao(
+  escopo: EscopoOrganizacao,
+  organizacaoId: string | null | undefined,
+  opts?: { entidade?: string; entidadeId?: string | null; req?: Request }
+): Promise<void> {
+  if (escopo.isMaster) return;
+  if (organizacaoId && organizacaoId === escopo.organizacaoId) return;
+  await writeAudit({
+    userId: escopo.user.id,
+    organizacaoId: organizacaoId ?? escopo.organizacaoId,
+    acao: 'ACESSO_NEGADO',
+    entidade: opts?.entidade || 'Organizacao',
+    entidadeId: opts?.entidadeId ?? organizacaoId ?? null,
+    resultado: 'NEGADO',
+    detalhes: { motivo: 'registro pertence a outra organização' },
+    req: opts?.req,
+  });
+  throw new Error('FORBIDDEN');
+}
+
+/** Filtro `where` de listagem; `solicitado` de outra organização é negado. */
+export async function filtroOrganizacao(
+  escopo: EscopoOrganizacao,
+  solicitado?: string | null,
+  opts?: { entidade?: string; req?: Request }
+): Promise<{ organizacaoId?: string }> {
+  if (escopo.isMaster) return solicitado ? { organizacaoId: solicitado } : {};
+  if (solicitado) await garantirOrganizacao(escopo, solicitado, opts);
+  return { organizacaoId: escopo.organizacaoId as string };
+}

@@ -190,6 +190,7 @@ npm test
 
 ### Escopo multi-tenant (qual helper usar)
 - **Rotas novas:** `@/lib/escopo` (`getEscopo`, `filtroEscopo`, `organizacaoIdParaCriar`, `garantirPertence`). Ele relê o banco e audita negações.
+- Modelos sem `congregacaoId` (canais, pregações, versículos): `getEscopoOrganizacao`, `filtroOrganizacao`, `garantirOrganizacao` de `@/lib/escopo`.
 - `@/lib/tenant` (`resolveOrgScope`, `assertOrgAccess`) continua nas rotas antigas. **Não migrar em lote**: os dois têm diferenças reais (mensagem de erro, auditoria, organização inativa, `?organizacaoId` do SUPER_ADMIN).
 - Evitar `canManageOrganization` direto: ele libera a organização inteira e ignora a congregação.
 - Na prática, cada igreja local é uma `Organizacao`. Usuário que não é SUPER_ADMIN fica restrito à própria congregação/organização.
