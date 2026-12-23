@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { assertOrgAccess } from '@/lib/tenant';
+import { liturgiaStatusSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
     const { id } = await params;
-    const body = await request.json();
+    const body = await lerCorpo(request, liturgiaStatusSchema);
     const { status } = body;
 
     if (!status || !['RASCUNHO', 'EM_PREPARACAO', 'PRONTA', 'EM_ANDAMENTO', 'REALIZADA', 'CANCELADA'].includes(status)) {
@@ -40,6 +42,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return NextResponse.json({ liturgia });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('PATCH /api/liturgia/[id]/status error:', error);

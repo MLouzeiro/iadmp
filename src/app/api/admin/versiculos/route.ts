@@ -2,6 +2,8 @@
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
 import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
+import { versiculoEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,6 +32,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ versiculos });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
@@ -45,7 +49,7 @@ export async function POST(request: NextRequest) {
     const hasPerm = await hasPermission(user.id, 'comunicacao', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar versículos' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, versiculoEscritaSchema);
     const { organizacaoId, referencia, versiculo, reflexao, ativo } = body;
 
     if (!organizacaoId || !referencia || !versiculo || !reflexao) {
@@ -71,6 +75,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ versiculo: novoVersiculo }, { status: 201 });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

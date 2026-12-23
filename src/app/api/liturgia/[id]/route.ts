@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { resolveCongregacaoId, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
 import { assertOrgAccess } from '@/lib/tenant';
+import { liturgiaEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -26,6 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json({ liturgia });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();
     console.error('GET /api/liturgia/[id] error:', error);
@@ -40,7 +44,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const hasPerm = await hasPermission(user.id, 'liturgia', 'editar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para editar liturgias' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, liturgiaEscritaSchema);
     const { organizacaoId, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, itens } = body;
 
     const existing = await prisma.liturgia.findUnique({ where: { id } });
@@ -113,6 +117,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json({ liturgia });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();
@@ -136,6 +142,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();

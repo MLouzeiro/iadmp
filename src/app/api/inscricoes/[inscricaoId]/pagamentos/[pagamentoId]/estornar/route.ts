@@ -4,6 +4,8 @@ import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { estornarPagamento, PagamentoError } from '@/lib/pagamentos';
 import { getEscopo, garantirPertence, congregacaoIdParaCriar, organizacaoIdParaCriar, type EscopoSessao } from '@/lib/escopo';
+import { estornoPagamentoSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 const DENIED = 'FORBIDDEN';
 
@@ -36,13 +38,9 @@ export async function POST(
     const congregacaoId = congregacaoIdParaCriar(escopo, inscricao.congregacaoId);
     const organizacaoId = organizacaoIdParaCriar(escopo, inscricao.organizacaoId);
 
-    let motivo: string | null = null;
-    try {
-      const body = await request.json();
-      if (body?.motivo && typeof body.motivo === 'string') motivo = body.motivo.slice(0, 300);
-    } catch {
-      // Sem body é permitido.
-    }
+    // Corpo facultativo; se vier, é validado.
+    const body = await lerCorpo(request, estornoPagamentoSchema, { opcional: true });
+    const motivo: string | null = body.motivo ? body.motivo.slice(0, 300) : null;
 
     const resultado = await estornarPagamento({
       pagamentoId,
@@ -70,6 +68,8 @@ export async function POST(
 
     return NextResponse.json(resultado.inscricao ?? { pagamento: resultado.pagamento, saida: resultado.saida });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error instanceof Error && error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error instanceof Error && error?.message === DENIED) return NextResponse.json({ error: 'Registro fora do seu escopo de congregação' }, { status: 403 });
     if (error instanceof PagamentoError) {

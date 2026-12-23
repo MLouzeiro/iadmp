@@ -2,6 +2,8 @@
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { resolveOrgScope, resolveTargetOrgId, resolveCongregacaoId, withOrgScope, assertOrgAccess } from '@/lib/tenant';
+import { modeloLiturgiaEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +25,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ modelos });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/liturgia/modelos error:', error);
@@ -36,7 +40,7 @@ export async function POST(request: NextRequest) {
     const hasPerm = await hasPermission(user.id, 'liturgia', 'gerenciar_modelos');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para gerenciar modelos' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, modeloLiturgiaEscritaSchema);
     const { organizacaoId, nome, descricao, tipoCulto, momentos } = body;
 
     if (!nome) return NextResponse.json({ error: 'Informe o nome' }, { status: 400 });
@@ -70,6 +74,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ modelo }, { status: 201 });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === 'ORG_FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });

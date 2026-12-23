@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
+import { ministerioAtualizarSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 import {
   assertOrgAccess,
   ORG_FORBIDDEN,
@@ -20,6 +22,8 @@ export async function GET(
     await assertOrgAccess(user.id, ministerio.organizacaoId, request, ministerio.congregacaoId);
     return NextResponse.json(ministerio);
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -43,7 +47,7 @@ export async function PATCH(
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
-    const body = await request.json();
+    const body = await lerCorpo(request, ministerioAtualizarSchema);
     const data: Record<string, unknown> = {};
     if (body.nome !== undefined) data.nome = body.nome;
     if (body.descricao !== undefined) data.descricao = body.descricao || null;
@@ -65,6 +69,8 @@ export async function PATCH(
 
     return NextResponse.json(ministerio);
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -106,6 +112,8 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

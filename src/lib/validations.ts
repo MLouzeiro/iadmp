@@ -351,3 +351,337 @@ export const contaContabilSchema = z.object({
 export const contaContabilUpdateSchema = contaContabilSchema.partial().extend({
   ativo: z.boolean().optional(),
 });
+
+// ---------------------------------------------------------------------------
+// Schemas de escrita das rotas que gravavam sem validar (revisão 2026-12-23).
+// Validam tipo e tamanho dos campos que cada rota lê; as regras de negócio
+// (obrigatórios, enums, escopo) continuam nas rotas. `looseObject` preserva
+// campos extras para não quebrar formulários existentes.
+// ---------------------------------------------------------------------------
+
+const txt = (max = 255) =>
+  z.string({ error: 'deve ser um texto' }).max(max, `deve ter até ${max} caracteres`).nullish();
+const txtLongo = txt(50000);
+/** Texto de coluna obrigatória: pode faltar no PATCH, mas não vir null. */
+const txtReq = (max = 255) =>
+  z.string({ error: 'deve ser um texto' }).max(max, `deve ter até ${max} caracteres`).optional();
+const idRef = txt(100);
+const dataTxt = txt(40);
+const hora = txt(10);
+const bool = z.boolean({ error: 'deve ser verdadeiro ou falso' }).optional();
+/** Campos convertidos com Boolean(...) na rota: aceita os formatos que já funcionavam. */
+const boolFlex = z.union([z.boolean(), z.string().max(10), z.number()], { error: 'deve ser verdadeiro ou falso' }).nullish();
+/** Número ou texto numérico; entrega number ("1,5" -> 1.5) e texto vazio vira null. */
+const numero = z
+  .union([z.number().finite(), z.string().regex(/^\s*(-?\d+([.,]\d+)?)?\s*$/)], { error: 'deve ser um número' })
+  .transform((v) => (typeof v === 'number' ? v : v.trim() === '' ? null : Number(v.trim().replace(',', '.'))))
+  .nullish();
+/** Bloqueia esquemas executáveis (javascript:, vbscript:, data: que não seja imagem). */
+const urlSegura = (max = 2000) =>
+  z
+    .string({ error: 'deve ser um texto' })
+    .max(max, `deve ter até ${max} caracteres`)
+    .refine((v) => {
+      const s = v.trim().toLowerCase();
+      if (s.startsWith('javascript:') || s.startsWith('vbscript:')) return false;
+      return !s.startsWith('data:') || s.startsWith('data:image/');
+    }, 'endereço não permitido')
+    .nullish();
+const listaDe = <T extends z.ZodType>(item: T, max = 200) =>
+  z.array(item, { error: 'deve ser uma lista' }).max(max, `deve ter até ${max} itens`).nullish();
+
+export const versiculoEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  referencia: txtReq(200),
+  versiculo: txtReq(5000),
+  reflexao: txtReq(10000),
+  ativo: bool,
+});
+
+export const bannerAtualizarSchema = z.looseObject({
+  titulo: txt(200),
+  imagemUrl: urlSegura(),
+  tipo: txt(50),
+  link: urlSegura(),
+  ordem: numero,
+  ativo: bool,
+  dataInicio: dataTxt,
+  dataFim: dataTxt,
+});
+
+export const canalEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  tipo: txt(30),
+  nome: txt(200),
+  url: urlSegura(),
+  descricao: txt(2000),
+  ativo: bool,
+  ordem: numero,
+});
+
+export const pregacaoEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  liturgiaId: idRef,
+  titulo: txt(300),
+  descricao: txtLongo,
+  tema: txt(300),
+  tipo: txt(100),
+  pregadorId: idRef,
+  pregadorNome: txt(200),
+  data: dataTxt,
+  referenciaLivro: txt(100),
+  referenciaCapitulo: numero,
+  referenciaVersIni: numero,
+  referenciaVersFim: numero,
+  videoUrl: urlSegura(),
+  capaUrl: urlSegura(),
+  observacoes: txtLongo,
+  status: z.enum(['RASCUNHO', 'PUBLICADA', 'ARQUIVADA'], { error: 'status inválido' }).optional(),
+  destaque: bool,
+});
+
+const imagemConfig = urlSegura(8_000_000);
+export const configuracoesEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  nomeIgreja: txt(200),
+  logoUrl: imagemConfig,
+  logoDarkUrl: imagemConfig,
+  faviconUrl: imagemConfig,
+  corPrincipal: txt(50),
+  corSecundaria: txt(50),
+  corDestaque: txt(50),
+  corFundo: txt(50),
+  corFundoClaro: txt(50),
+  corSuperficie: txt(50),
+  corTexto: txt(50),
+  corTextoSecundario: txt(50),
+  corBorda: txt(50),
+  tema: txt(50),
+  anoFundacao: numero,
+  rodapeDescricao: txt(2000),
+  rodapeEndereco: txt(500),
+  rodapeTelefone: txt(50),
+  rodapeEmail: txt(200),
+  rodapeWhatsapp: txt(50),
+  rodapeYoutube: urlSegura(),
+  rodapeInstagram: urlSegura(),
+  rodapeFacebook: urlSegura(),
+  statMembros: bool,
+  statCongregacoes: bool,
+  statLideres: bool,
+  statAnosHistoria: bool,
+  statMinisterios: bool,
+  paletaSite: txt(50),
+});
+
+export const inscricaoAtualizarSchema = z.looseObject({
+  status: txt(30),
+  nome: txt(200),
+  email: txt(200),
+  telefone: txt(50),
+  observacoes: txtLongo,
+  valorPago: numero,
+  checkIn: boolFlex,
+  confirmarPagamento: boolFlex,
+});
+
+export const eventoAtualizarSchema = z.looseObject({
+  nome: txt(300),
+  categoriaId: idRef,
+  dataEvento: dataTxt,
+  horaInicio: hora,
+  dataInicio: dataTxt,
+  dataFim: dataTxt,
+  horaFim: hora,
+  inscricoesAbremEm: dataTxt,
+  inscricoesFechamEm: dataTxt,
+  tema: txt(300),
+  preletores: listaDe(z.string({ error: 'deve ser um texto' }).max(200), 50),
+  diasDuracao: numero,
+  status: txt(30),
+  observacoes: txtLongo,
+  local: txt(500),
+  responsavelGeral: txt(200),
+  imagemUrl: urlSegura(),
+  publicarNoSite: bool,
+  destaqueNoPortalGeral: bool,
+  exibirContagemRegressiva: bool,
+  orcamentoPrevisto: numero,
+  aceitaInscricoes: boolFlex,
+  limiteInscricoes: numero,
+  taxaInscricao: numero,
+  chavePix: txt(200),
+  tipoChavePix: txt(30),
+  nomeRecebedor: txt(200),
+  cidadeRecebedor: txt(100),
+  congregacaoId: idRef,
+  congregacao: txt(200),
+  organizadores: listaDe(
+    z.looseObject({ liderancaId: idRef, membroId: idRef, userId: idRef, funcao: txt(50), principal: bool }),
+    100
+  ),
+});
+
+export const categoriaFinanceiraAtualizarSchema = z.looseObject({
+  nome: txt(100),
+  genero: txt(20),
+  descricao: txt(1000),
+  ativo: boolFlex,
+  contaContabilId: idRef,
+});
+
+export const organizacaoAlvoSchema = z.looseObject({ organizacaoId: idRef });
+
+export const galeriaAtualizarSchema = z.looseObject({
+  titulo: txt(200),
+  descricao: txt(2000),
+  url: urlSegura(),
+  classArquivo: txt(30),
+  ordem: numero,
+  albumId: idRef,
+  eventoId: idRef,
+});
+
+export const estornoPagamentoSchema = z.looseObject({ motivo: txt(2000) });
+
+export const liderancaAtualizarSchema = z.looseObject({
+  nome: txt(200),
+  cargo: txtReq(100),
+  foto: urlSegura(8_000_000),
+  biografia: txtLongo,
+  ordemExibicao: numero,
+  publico: bool,
+  ativo: bool,
+  dataInicio: dataTxt,
+  dataFim: dataTxt,
+  membroId: idRef,
+  ministerioId: idRef,
+  congregacaoId: idRef,
+  congregacao: txt(200),
+  motivoCargo: txt(500),
+});
+
+export const duplicarLiturgiaSchema = z.looseObject({ data: dataTxt, tema: txt(300) });
+
+const liturgiaItemEscrita = z.looseObject({
+  ordem: numero,
+  tipo: txt(50),
+  titulo: txt(300),
+  horarioPrevisto: hora,
+  duracaoPrevista: numero,
+  responsavel: txt(200),
+  descricao: txtLongo,
+  observacoes: txtLongo,
+  musicaId: idRef,
+  referenciaBiblica: txt(200),
+  livroBiblico: txt(100),
+  capituloBiblico: numero,
+  versiculoInicio: numero,
+  versiculoFim: numero,
+  textoBiblico: txtLongo,
+  temaPregacao: txt(300),
+  prioridade: txt(20),
+});
+
+export const liturgiaEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  congregacaoId: idRef,
+  congregacao: txt(200),
+  data: dataTxt,
+  horarioInicio: hora,
+  horarioFimPrevisto: hora,
+  tipoCulto: txt(100),
+  tema: txt(300),
+  dirigente: txt(200),
+  pregador: txt(200),
+  responsavel: txt(200),
+  observacoes: txtLongo,
+  modeloId: idRef,
+  exibirContagemRegressiva: bool,
+  itens: listaDe(liturgiaItemEscrita),
+});
+
+export const liturgiaStatusSchema = z.looseObject({
+  status: z.enum(['RASCUNHO', 'EM_PREPARACAO', 'PRONTA', 'EM_ANDAMENTO', 'REALIZADA', 'CANCELADA'], { error: 'Status inválido' }),
+});
+
+export const modeloLiturgiaEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  congregacaoId: idRef,
+  nome: txtReq(200),
+  descricao: txt(2000),
+  tipoCulto: txt(100),
+  momentos: listaDe(
+    z.looseObject({
+      ordem: numero,
+      tipo: txt(50),
+      titulo: txt(300),
+      duracaoPrevista: numero,
+      descricao: txtLongo,
+      observacoes: txtLongo,
+      musicaId: idRef,
+      referenciaBiblica: txt(200),
+    })
+  ),
+});
+
+export const musicaEscritaSchema = z.looseObject({
+  organizacaoId: idRef,
+  congregacaoId: idRef,
+  titulo: txtReq(300),
+  compositor: txt(200),
+  artista: txt(200),
+  tom: txt(20),
+  categoria: txtReq(100),
+  letra: txtLongo,
+  link: urlSegura(),
+  observacoes: txtLongo,
+});
+
+export const membroAtualizarSchema = z.looseObject({
+  nome: txt(200),
+  email: txt(200),
+  telefone: txt(50),
+  autorizaMensagens: boolFlex,
+  whatsapp: txt(50),
+  dataNascimento: dataTxt,
+  endereco: txt(500),
+  status: txt(30),
+  observacoes: txtLongo,
+  ministerioId: idRef,
+  departamentoId: idRef,
+  congregacaoId: idRef,
+  congregacao: txt(200),
+});
+
+export const ministerioAtualizarSchema = z.looseObject({
+  nome: txt(200),
+  descricao: txt(2000),
+  responsavel: txt(200),
+  ativo: bool,
+});
+
+export const oportunidadeAtualizarSchema = z.looseObject({
+  titulo: txt(300),
+  descricao: txtLongo,
+  generoOportunidade: txt(50),
+  responsavel: txt(200),
+  prazo: dataTxt,
+  vagas: numero,
+  abrirOportunidade: bool,
+  observacoes: txtLongo,
+  congregacaoId: idRef,
+  congregacao: txt(200),
+});
+
+export const storageAlertaAcaoSchema = z.looseObject({ acao: txt(20) });
+
+export const storageLimitesSchema = z.looseObject({
+  organizacaoId: idRef,
+  limiteBytes: numero,
+  alertaAtencao: numero,
+  alertaCritico: numero,
+  alertaUrgente: numero,
+});
+
+export const usuarioStatusSchema = z.looseObject({ ativo: bool });

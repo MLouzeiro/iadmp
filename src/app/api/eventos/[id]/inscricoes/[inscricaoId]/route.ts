@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { registrarPagamento, PagamentoError } from '@/lib/pagamentos';
+import { inscricaoAtualizarSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 import {
   assertOrgAccess,
   ORG_FORBIDDEN,
@@ -27,7 +29,7 @@ export async function PATCH(
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
-    const body = await request.json();
+    const body = await lerCorpo(request, inscricaoAtualizarSchema);
     const data: Record<string, unknown> = {};
     if (body.status !== undefined) data.status = body.status;
     if (body.nome !== undefined) data.nome = body.nome;
@@ -81,6 +83,8 @@ export async function PATCH(
 
     return NextResponse.json(inscricao);
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error instanceof Error && error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error instanceof Error && error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error instanceof PagamentoError) {
@@ -120,6 +124,8 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();

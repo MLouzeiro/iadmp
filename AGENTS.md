@@ -144,7 +144,7 @@ npm test
 
 ### M2 — CRUD dos módulos (backend-crud, frontend-admin)
 - **Módulos**: membros, liderança, eventos, avisos, liturgia, galeria, oportunidades, usuários, comunicação (canais/pregações/versículos), configurações
-- **Validação**: sempre via schema Zod de `src/lib/validations.ts` antes de criar/editar; erro `400` com `{ error: "mensagem" }`
+- **Validação**: sempre via schema Zod de `src/lib/validations.ts` antes de criar/editar; erro `400` com `{ error: "mensagem" }`. Padrão: `const body = await lerCorpo(request, schema)` e, no `catch`, `erroValidacao(error)` (`@/lib/validacao-http`)
 - **Soft delete/inativação**: preferir flags (`ativo`, `status`, `situacaoAviso`) — não deletar registros com referências
 - **Auditoria**: ações sensíveis de usuários podem registrar em `AuditLog`
 - **Params Next.js**: `{ params }: { params: Promise<{ id: string }> }` com `await params`

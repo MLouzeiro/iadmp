@@ -3,6 +3,8 @@ import { requireAuth } from '@/lib/auth-helpers';
 import { prisma } from '@/lib/prisma';
 import { coletarUso, obterConfigLimites, avaliarEAlertar, type ResumoUso } from '@/lib/storage';
 import { writeAudit } from '@/lib/audit';
+import { storageLimitesSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 // GET /api/storage/monitoramento — coleta uso + avalia alertas (sob demanda)
 export async function GET(request: NextRequest) {
@@ -82,6 +84,8 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (e) {
+    const invalido = erroValidacao(e);
+    if (invalido) return invalido;
     return NextResponse.json({ error: `Erro ao monitorar armazenamento: ${(e as Error).message}` }, { status: 500 });
   }
 }
@@ -94,7 +98,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Apenas SUPER_ADMIN pode alterar limites de armazenamento.' }, { status: 403 });
     }
 
-    const body = await request.json();
+    const body = await lerCorpo(request, storageLimitesSchema);
     const { organizacaoId, limiteBytes, alertaAtencao, alertaCritico, alertaUrgente } = body;
 
     // Validação
@@ -155,6 +159,8 @@ export async function PUT(request: NextRequest) {
       alertaUrgente: config.alertaUrgente,
     });
   } catch (e) {
+    const invalido = erroValidacao(e);
+    if (invalido) return invalido;
     return NextResponse.json({ error: `Erro ao salvar config: ${(e as Error).message}` }, { status: 500 });
   }
 }

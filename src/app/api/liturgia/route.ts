@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { resolveCongregacaoId, resolveOrgScope, resolveTargetOrgId, ORG_FORBIDDEN, orgForbiddenResponse, assertOrgAccess } from '@/lib/tenant';
 import { parseDataDateOnly } from '@/lib/datas';
+import { liturgiaEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,6 +66,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ liturgias, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
     const hasPerm = await hasPermission(user.id, 'liturgia', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar liturgias' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, liturgiaEscritaSchema);
     const { organizacaoId: organizacaoSolicitada, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, modeloId, itens } = body;
 
     if (!data || !horarioInicio) {
@@ -145,6 +149,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ liturgia }, { status: 201 });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();

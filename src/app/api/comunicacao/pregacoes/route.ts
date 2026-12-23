@@ -2,6 +2,8 @@
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
 import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
+import { pregacaoEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 function slugify(text: string): string {
   return text
@@ -85,6 +87,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ pregacoes, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
@@ -100,7 +104,7 @@ export async function POST(request: NextRequest) {
     const hasPerm = await hasPermission(user.id, 'pregacoes', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar pregações' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, pregacaoEscritaSchema);
     const {
       organizacaoId, liturgiaId, titulo, descricao, tema, tipo, pregadorId, pregadorNome,
       data, referenciaLivro, referenciaCapitulo, referenciaVersIni, referenciaVersFim,
@@ -184,6 +188,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ pregacao }, { status: 201 });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

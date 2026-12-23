@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { combinarDataHora, parseDataDateOnly, separarDataHora } from '@/lib/datas';
+import { eventoAtualizarSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -43,6 +45,8 @@ export async function GET(
     await assertOrgAccess(user.id, evento.organizacaoId, request, evento.congregacaoId);
     return NextResponse.json(evento);
   } catch (error) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const msg = error instanceof Error ? error.message : '';
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -69,7 +73,7 @@ export async function PUT(
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
-    const body = await request.json();
+    const body = await lerCorpo(request, eventoAtualizarSchema);
     const data: Record<string, unknown> = {};
     if (body.nome !== undefined) data.nome = body.nome;
     if (body.categoriaId !== undefined) data.categoriaId = body.categoriaId || null;
@@ -87,7 +91,7 @@ export async function PUT(
       const inicioInstante = combinarDataHora(dataBase, horaBase);
       data.dataEvento = inicioInstante;
       data.dataInicio = inicioInstante;
-    } else if (body.dataInicio !== undefined) {
+    } else if (body.dataInicio !== undefined && body.dataInicio !== null) {
       data.dataInicio = parseDataDateOnly(body.dataInicio);
     }
     if (body.dataFim !== undefined) {
@@ -208,6 +212,8 @@ export async function PUT(
 
     return NextResponse.json(evento);
   } catch (error) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const msg = error instanceof Error ? error.message : '';
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -244,6 +250,8 @@ export async function DELETE(
 
     return NextResponse.json({ message: 'Evento excluído' });
   } catch (error) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const msg = error instanceof Error ? error.message : '';
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

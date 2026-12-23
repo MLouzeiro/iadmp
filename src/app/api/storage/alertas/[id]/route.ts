@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth-helpers';
 import { prisma } from '@/lib/prisma';
 import { writeAudit } from '@/lib/audit';
+import { storageAlertaAcaoSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 // PATCH /api/storage/alertas/[id] — marcar como lido ou resolvido
 export async function PATCH(
@@ -19,7 +21,7 @@ export async function PATCH(
     if (!alerta) {
       return NextResponse.json({ error: 'Alerta não encontrado.' }, { status: 404 });
     }
-    const body = await request.json();
+    const body = await lerCorpo(request, storageAlertaAcaoSchema);
     const { acao } = body; // 'lido' | 'resolvido'
 
     if (acao !== 'lido' && acao !== 'resolvido') {
@@ -44,6 +46,8 @@ export async function PATCH(
 
     return NextResponse.json({ id: atualizado.id, status: atualizado.status });
   } catch (e) {
+    const invalido = erroValidacao(e);
+    if (invalido) return invalido;
     return NextResponse.json({ error: `Erro ao atualizar alerta: ${(e as Error).message}` }, { status: 500 });
   }
 }

@@ -4,6 +4,8 @@ import { defaultColors } from '@/lib/theme-palettes';
 import { PALETAS_SITE } from '@/lib/site-palettes';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
+import { configuracoesEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 import {
   assertOrgAccess,
   resolveTargetOrgId,
@@ -40,6 +42,8 @@ export async function GET(request?: NextRequest) {
     }
     return NextResponse.json(config);
   } catch (error) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     console.error('Error fetching church config:', error);
     return NextResponse.json(defaultColors);
   }
@@ -54,7 +58,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Sem permissão para editar configurações' }, { status: 403 });
     }
 
-    const body = await request.json();
+    const body = await lerCorpo(request, configuracoesEscritaSchema);
     const organizacaoId = await resolveTargetOrgId(user, body.organizacaoId);
 
     await assertOrgAccess(user.id, organizacaoId, request);
@@ -120,6 +124,8 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json(config);
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
