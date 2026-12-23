@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, X, Play, Pause, SkipForward } from 'lucide-react';
-import styles from '../../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const MOMENTO_LABELS: Record<string, string> = {
   ABERTURA: 'Abertura', LOUVOR: 'Louvor', ORACAO: 'Oração', DIZIMOS: 'Dízimos',

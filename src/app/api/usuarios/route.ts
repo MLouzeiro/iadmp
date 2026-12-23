@@ -36,7 +36,8 @@ export async function GET(request: Request) {
     const congregacaoId = searchParams.get('congregacaoId') || '';
     const ativo = searchParams.get('ativo');
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    // Teto de 2000: protege o banco sem quebrar telas que listam todos os membros.
+    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20') || 20, 1), 2000);
 
     const where: Prisma.UserWhereInput = {};
 

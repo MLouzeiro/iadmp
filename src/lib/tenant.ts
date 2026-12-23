@@ -130,31 +130,6 @@ export async function resolveOrgScope(
   };
 }
 
-export async function resolveTargetCongregacaoId(
-  user: SessionUserLike,
-  organizacaoId: string,
-  requestedCongregacaoId?: string | null
-): Promise<string> {
-  if (user.role === 'SUPER_ADMIN') {
-    if (!requestedCongregacaoId) throw new Error('CONGREGACAO_REQUIRED');
-    const congregacao = await prisma.congregacao.findFirst({
-      where: { id: requestedCongregacaoId, organizacaoId, ativo: true },
-      select: { id: true },
-    });
-    if (!congregacao) throw new Error(ORG_FORBIDDEN);
-    return congregacao.id;
-  }
-
-  const requester = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { congregacao: { select: { id: true, organizacaoId: true, ativo: true } } },
-  });
-  if (!requester?.congregacao?.ativo || requester.congregacao.organizacaoId !== organizacaoId) {
-    throw new Error(ORG_FORBIDDEN);
-  }
-  return requester.congregacao.id;
-}
-
 /**
  * Resolve a organizacao alvo de uma escrita.
  * - Se `requestedOrgId` vier do corpo, valida o acesso.

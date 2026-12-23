@@ -53,3 +53,6 @@ next-env.d.ts
 # scripts temporários de debug
 scripts/temp-*.js
 devserver.log
+
+# logs locais do dev server
+*.log

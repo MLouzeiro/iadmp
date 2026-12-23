@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission, canAssignRole } from '@/lib/auth-helpers';
 import { assertTargetUserScope, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -33,6 +33,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (target.role === 'SUPER_ADMIN' && requester.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Não e possível alterar status de SUPER_ADMIN' }, { status: 403 });
+    }
+
+    // Hierarquia: só altera o status de usuários de nível inferior ao seu (regra de segurança).
+    if (!(await canAssignRole(requester.id, target.role))) {
+      return NextResponse.json({ error: 'Sem permissão para alterar o status de um usuário de nível igual ou superior' }, { status: 403 });
     }
 
     const updated = await prisma.$transaction(async (tx) => {

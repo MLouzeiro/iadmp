@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import SectionHead from '@/components/ui/SectionHead';
 import { LayoutTemplate, Plus, Trash2, Edit, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const MOMENTO_TYPES = [
   { value: 'ABERTURA', label: 'Abertura' }, { value: 'LOUVOR', label: 'Louvor' },
@@ -140,7 +140,7 @@ export default function ModelosPage() {
                 </select>
                 <input type="text" value={m.titulo} onChange={e => updateMomento(idx, 'titulo', e.target.value)} placeholder="Título" style={{ flex: 1, padding: '0.4rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: '0.8rem' }} />
                 <input type="number" value={m.duracaoPrevista || ''} onChange={e => updateMomento(idx, 'duracaoPrevista', e.target.value ? parseInt(e.target.value) : null)} placeholder="Min" style={{ width: '60px', padding: '0.4rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: '0.8rem' }} />
-                <button onClick={() => removeMomento(idx)} style={{ background: 'none', border: 'none', color: '#f44336', cursor: 'pointer', padding: '0.25rem' }}><Trash2 size={14} /></button>
+                <button aria-label="Remover momento" onClick={() => removeMomento(idx)} style={{ background: 'none', border: 'none', color: '#f44336', cursor: 'pointer', padding: '0.25rem' }}><Trash2 size={14} /></button>
               </div>
             ))}
           </div>
@@ -173,8 +173,8 @@ export default function ModelosPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.35rem' }} onClick={e => e.stopPropagation()}>
-                  <button onClick={() => startEdit(m)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Edit size={14} /></button>
-                  <button onClick={() => handleDelete(m.id)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Trash2 size={14} /></button>
+                  <button aria-label="Editar modelo" onClick={() => startEdit(m)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Edit size={14} /></button>
+                  <button aria-label="Excluir modelo" onClick={() => handleDelete(m.id)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Trash2 size={14} /></button>
                 </div>
               </div>
               {expandedId === m.id && (

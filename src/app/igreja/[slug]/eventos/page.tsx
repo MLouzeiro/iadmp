@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { Calendar, MapPin, Clock, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { formatarDataHoraInicio } from '@/lib/datas';
-import styles from '../page.module.css';
+import styles from '@/app/igreja/[slug]/page.module.css';
 
 interface Evento {
   id: string;

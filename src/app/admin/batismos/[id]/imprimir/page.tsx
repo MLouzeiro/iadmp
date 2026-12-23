@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Button from '@/components/ui/Button';
-import styles from '../../batismos.module.css';
+import styles from '@/app/admin/batismos/batismos.module.css';
 
 interface Impressao { id: string; data: string; hora: string; local: string; ministrante: string; congregacao: { nome: string }; candidatos: { id: string; nome: string | null; membro: { nome: string } | null }[] }
 

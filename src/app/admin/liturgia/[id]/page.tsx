@@ -6,7 +6,7 @@ import Link from 'next/link';
 import SectionHead from '@/components/ui/SectionHead';
 import { BookOpen, ArrowLeft, Edit, Copy, Play, Printer, Trash2, Clock, User, CheckCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const STATUS_LABELS: Record<string, string> = {
@@ -111,7 +111,7 @@ export default function LiturgiaViewPage() {
           <button onClick={handleDuplicar} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.85rem' }}>
             <Copy size={16} /> Duplicar
           </button>
-          <button onClick={handleDelete} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1rem', background: 'rgba(244,67,54,0.1)', border: '1px solid rgba(244,67,54,0.3)', borderRadius: 'var(--radius-sm)', color: '#f44336', cursor: 'pointer', fontSize: '0.85rem' }}>
+          <button aria-label="Excluir programação" onClick={handleDelete} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1rem', background: 'rgba(244,67,54,0.1)', border: '1px solid rgba(244,67,54,0.3)', borderRadius: 'var(--radius-sm)', color: '#f44336', cursor: 'pointer', fontSize: '0.85rem' }}>
             <Trash2 size={16} />
           </button>
         </div>

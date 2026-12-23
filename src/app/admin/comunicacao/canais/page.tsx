@@ -210,7 +210,7 @@ export default function CanaisPage() {
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{canal.tipo.charAt(0).toUpperCase() + canal.tipo.slice(1)}</div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.35rem' }}>
-                  <button onClick={() => toggleAtivo(canal)} title={canal.ativo ? 'Desativar' : 'Ativar'} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: canal.ativo ? '#4caf50' : 'var(--text-muted)', cursor: 'pointer' }}>
+                  <button onClick={() => toggleAtivo(canal)} title={canal.ativo ? 'Desativar' : 'Ativar'} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: canal.ativo ? 'var(--color-success)' : 'var(--text-muted)', cursor: 'pointer' }}>
                     {canal.ativo ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
                   </button>
                   <button onClick={() => handleEdit(canal)} title="Editar" style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}>

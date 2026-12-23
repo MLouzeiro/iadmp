@@ -206,7 +206,7 @@ export default function VersiculosPage() {
                   <button onClick={() => handleEdit(v)} title="Editar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => handleDelete(v.id)} title="Excluir" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c' }}>
+                  <button onClick={() => handleDelete(v.id)} title="Excluir" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-danger)' }}>
                     <Trash2 size={16} />
                   </button>
                 </div>

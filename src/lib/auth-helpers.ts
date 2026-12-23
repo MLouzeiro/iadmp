@@ -147,22 +147,6 @@ export async function canManageOrganization(userId: string, organizacaoId: strin
   return !!vinculo;
 }
 
-export async function canManageCongregacao(userId: string, congregacaoId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, ativo: true, congregacaoId: true },
-  });
-  if (!user?.ativo) return false;
-  if (user.role === 'SUPER_ADMIN') {
-    const congregacao = await prisma.congregacao.findFirst({
-      where: { id: congregacaoId, ativo: true, organizacao: { ativo: true } },
-      select: { id: true },
-    });
-    return !!congregacao;
-  }
-  return user.congregacaoId === congregacaoId;
-}
-
 export async function canAssignRole(requesterId: string, targetRole: string): Promise<boolean> {
   const requester = await prisma.user.findUnique({
     where: { id: requesterId },

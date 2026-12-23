@@ -12,6 +12,7 @@ import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import styles from './dashboard.module.css';
+import { formatarMoeda } from '@/lib/formatar';
 import { calcularAniversariantes } from '@/lib/aniversariantes';
 
 interface Membro {
@@ -111,10 +112,6 @@ function inicioDaSemana(data: Date) {
 
 function formatarNumero(valor: number) {
   return new Intl.NumberFormat('pt-BR').format(valor);
-}
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
 }
 
 function valorNumerico(valor: number | string) {

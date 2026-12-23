@@ -222,6 +222,23 @@ describe('/api/usuarios/[id]/status respeita escopo', () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  it('nao desativa usuario de nivel igual ou superior (hierarquia)', async () => {
+    mockUserFindUnique.mockResolvedValue({
+      id: 'alvo',
+      role: 'ADMIN_IGREJA',
+      congregacaoId: 'cong-a',
+      organizacoes: [{ organizacaoId: 'org-a' }],
+    });
+    mockAssign.mockResolvedValue(false);
+    const res = await statusPATCH(
+      jsonRequest('http://localhost/api/usuarios/alvo/status', 'PATCH', { ativo: false }),
+      idParams('alvo')
+    );
+    expect(res.status).toBe(403);
+    expect(mockAssign).toHaveBeenCalledWith('u1', 'ADMIN_IGREJA');
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
   it('nao permite auto-desativacao', async () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'u1',

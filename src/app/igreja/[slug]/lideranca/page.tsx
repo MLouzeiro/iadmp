@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { UserCheck, Building2 } from 'lucide-react';
 import LiderancaList from '@/components/public/LiderancaList';
-import styles from '../page.module.css';
+import styles from '@/app/igreja/[slug]/page.module.css';
 
 interface IgrejaConfig {
   id: string;

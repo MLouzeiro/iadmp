@@ -76,9 +76,8 @@ export interface ResultadoScore {
 const MESES_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DIA_MS = 86400000;
 
-export function arredondar2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
+import { arredondar2 } from '@/lib/financeiro-calculo';
+export { arredondar2 };
 
 function numero(v: number | null | undefined): number {
   const n = typeof v === 'number' ? v : 0;
@@ -642,8 +641,7 @@ export function construirSaudeFinanceira(input: EntradaSaudeFinanceira): SaudeFi
   };
 }
 
-export function formatarMoeda(valor: number): string {
-  return (numero(valor)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
+import { formatarMoeda } from '@/lib/formatar';
+export { formatarMoeda };
 
 export { DIA_MS };

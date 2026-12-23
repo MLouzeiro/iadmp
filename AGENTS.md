@@ -188,7 +188,30 @@ npm test
 - **Como usar**: `npx ts-node -P tsconfig.rag.json .claude/scripts/embed.ts <dir|file>` para popular; `search.ts` para consultar
 - **`.gitignore`**: `.claude/rag.db` cobre o banco local
 
+### Escopo multi-tenant (qual helper usar)
+- **Rotas novas:** `@/lib/escopo` (`getEscopo`, `filtroEscopo`, `organizacaoIdParaCriar`, `garantirPertence`). Ele relê o banco e audita negações.
+- `@/lib/tenant` (`resolveOrgScope`, `assertOrgAccess`) continua nas rotas antigas. **Não migrar em lote**: os dois têm diferenças reais (mensagem de erro, auditoria, organização inativa, `?organizacaoId` do SUPER_ADMIN).
+- Evitar `canManageOrganization` direto: ele libera a organização inteira e ignora a congregação.
+- Na prática, cada igreja local é uma `Organizacao`. Usuário que não é SUPER_ADMIN fica restrito à própria congregação/organização.
+
+### Financeiro v2 ([plano](docs/planos/financeiro-v2.md))
+- **Fonte única:** `EventoFinanceiro` (regime de caixa). Valores em `Decimal`; somas com `Prisma.Decimal`, nunca float.
+- **Fechamento mensal por ORGANIZAÇÃO** (`FechamentoMensal`):
+  - toda escrita que afete o caixa chama `assertPeriodoAberto(organizacaoId, data)` / `periodoFechado(...)` de `@/lib/financeiro-periodo`;
+  - o mês fechado **e os anteriores** ficam imutáveis.
+- **Datas de movimentação:** `parseDataFinanceira` (meio-dia de Fortaleza), nunca `parseDataDateOnly`.
+- **Permissões:** `financeiro:fechar`, `financeiro:aprovar` (reabrir, plano de contas) e `financeiro:recibos`.
+- Erros das rotas novas via `respostaErroFinanceiro` (`@/lib/financeiro-http`).
+- Moeda no front: `formatarMoeda` de `@/lib/formatar`.
+- Revisão de regras contábeis: agente `contador`. Indicadores e dicas: agente `economista`.
+
+## Documentação de continuidade
+- `docs/STATUS.md` (situação atual), `docs/DECISOES.md` (decisões com motivo) e `docs/CHANGELOG.md`. Índice em `docs/README.md`; documentos históricos em `docs/arquivo/`.
+
 ## Decisões em aberto
 
-- [ ] Escopo do módulo financeiro (dízimos vs. eventos com campanha)
-- [ ] Multi-igreja: manter `Organizacao` multi-tenant ou simplificar para uma igreja
+- [x] Escopo do módulo financeiro: definido no plano financeiro-v2 (2026-12-23)
+- [x] Multi-igreja: cada igreja local é uma `Organizacao` (dados reais, 2026-12-23)
+- [ ] PASTOR com visão da organização inteira (hoje fica restrito à própria congregação)
+- [ ] Unificar os mecanismos de escopo (`tenant.ts` × `escopo.ts`), o que muda comportamento
+- [ ] Exigir `hasPermission(modulo,'visualizar')` nos GETs que hoje só exigem login

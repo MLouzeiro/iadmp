@@ -174,7 +174,7 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
                 >
                   {c.ativo ? 'Desativar' : 'Ativar'}
                 </button>
-                <button
+                <button aria-label="Editar categoria"
                   type="button"
                   onClick={() => openEditar(c)}
                   style={{
@@ -185,7 +185,7 @@ export default function CategoriasManager({ open, onClose, onChanged }: Props) {
                 >
                   <Pencil size={13} />
                 </button>
-                <button
+                <button aria-label="Excluir categoria"
                   type="button"
                   onClick={() => excluir(c)}
                   style={{

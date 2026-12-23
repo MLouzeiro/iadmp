@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Images, Image, Grid, Search } from 'lucide-react';
 import GaleriaGrid from '@/components/public/GaleriaGrid';
-import styles from '../page.module.css';
+import styles from '@/app/igreja/[slug]/page.module.css';
 
 export default function IgrejaGaleriaPage() {
   const params = useParams();

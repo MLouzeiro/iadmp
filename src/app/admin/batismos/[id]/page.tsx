@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Plus, Printer, CheckCircle2, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import styles from '../batismos.module.css';
+import styles from '@/app/admin/batismos/batismos.module.css';
 
 interface Candidato { id: string; nome: string | null; telefone: string | null; status: string; membro?: { nome: string } | null }
 interface Cerimonia { id: string; data: string; hora: string; local: string; ministrante: string; status: string; observacoes: string | null; candidatos: Candidato[] }

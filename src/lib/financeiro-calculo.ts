@@ -11,7 +11,7 @@ import type { Prisma } from '@prisma/client';
  * defasados nem dependentes de campos fixos em 0.
  */
 
-function arredondar2(n: number): number {
+export function arredondar2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 

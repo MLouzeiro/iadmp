@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
     const user = await requireAuth();
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    // Teto de 2000: protege o banco sem quebrar telas que listam todos os membros.
+    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20') || 20, 1), 2000);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || '';
     const organizacaoId = searchParams.get('organizacaoId');

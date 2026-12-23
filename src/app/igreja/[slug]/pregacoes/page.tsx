@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { BookOpen, Play, Calendar, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import PregacoesList from '@/components/public/PregacoesList';
-import styles from '../page.module.css';
+import styles from '@/app/igreja/[slug]/page.module.css';
 
 export default function IgrejaPregacoesPage() {
   const params = useParams();

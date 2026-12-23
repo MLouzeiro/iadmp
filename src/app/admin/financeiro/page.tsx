@@ -409,7 +409,7 @@ export default function FinanceiroPage() {
                   <td><Badge variant={entrada ? 'ok' : 'err'}>{l.categoria}</Badge></td>
                   <td>{dataBR(l.quando)}</td>
                   <td style={{ color: 'var(--text-muted)' }}>{l.responsavel || '—'}</td>
-                  <td style={{ textAlign: 'right', fontWeight: 600, color: entrada ? '#7ee08a' : '#ff8a80' }}>
+                  <td style={{ textAlign: 'right', fontWeight: 600, color: entrada ? 'var(--color-success)' : 'var(--color-danger)' }}>
                     {entrada ? '+' : '−'} {money(v)}
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>

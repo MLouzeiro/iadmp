@@ -51,8 +51,8 @@ export default function ComunicacaoPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         {[
           { label: 'Total Pregações', value: data?.totalPregacoes ?? 0, color: 'var(--color-secondary)' },
-          { label: 'Publicadas', value: data?.publicadas ?? 0, color: '#4caf50' },
-          { label: 'Rascunhos', value: data?.rascunhos ?? 0, color: '#ff9800' },
+          { label: 'Publicadas', value: data?.publicadas ?? 0, color: 'var(--color-success)' },
+          { label: 'Rascunhos', value: data?.rascunhos ?? 0, color: 'var(--color-warning)' },
           { label: 'Canais Ativos', value: data?.canaisAtivos ?? 0, color: 'var(--color-primary)' },
         ].map((s) => (
           <div key={s.label} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1.25rem', textAlign: 'center' }}>

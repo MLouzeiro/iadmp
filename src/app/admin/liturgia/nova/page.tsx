@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import SectionHead from '@/components/ui/SectionHead';
 import { BookOpen, Plus, Trash2, GripVertical, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const MOMENTO_TYPES = [
   { value: 'ABERTURA', label: 'Abertura' },
@@ -307,7 +307,7 @@ export default function NovaLiturgiaPage() {
                     <button onClick={() => moveMomento(idx, 1)} disabled={idx === itens.length - 1} style={{ background: 'none', border: 'none', color: idx === itens.length - 1 ? 'var(--text-muted)' : 'var(--text-primary)', cursor: idx === itens.length - 1 ? 'not-allowed' : 'pointer', padding: '0.25rem', opacity: idx === itens.length - 1 ? 0.3 : 1 }}>&#9660;</button>
                   </div>
                   <button onClick={() => addMomento(idx)} title="Adicionar após" style={{ background: 'none', border: 'none', color: 'var(--color-secondary)', cursor: 'pointer', padding: '0.25rem' }}><Plus size={16} /></button>
-                  <button onClick={() => removeMomento(idx)} className={styles.momentoFormRemove}><Trash2 size={16} /></button>
+                  <button aria-label="Remover momento" onClick={() => removeMomento(idx)} className={styles.momentoFormRemove}><Trash2 size={16} /></button>
                 </div>
 
                 <div className={styles.momentoFormFields}>

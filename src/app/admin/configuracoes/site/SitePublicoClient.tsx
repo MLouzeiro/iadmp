@@ -226,7 +226,7 @@ function PilaresEditor({ valor, onChange }: { valor: any; onChange: (v: any) => 
             <button
               type="button"
               onClick={() => removeItem(idx)}
-              style={{ background: 'none', border: 'none', color: '#C41E1E', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem' }}
+              style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem' }}
             >
               <Trash2 size={14} /> Remover
             </button>
@@ -324,10 +324,10 @@ function RodapeInfoEditor({ valor, onChange }: { valor: any; onChange: (v: any) 
           <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: '0.5rem', marginBottom: '0.5rem', alignItems: 'center' }}>
             <input type="text" value={h.dia} onChange={(e) => updateHorario(idx, { dia: e.target.value })} style={inputStyle} placeholder="Domingo" />
             <input type="text" value={h.horario} onChange={(e) => updateHorario(idx, { horario: e.target.value })} style={inputStyle} placeholder="09h00 e 18h00 — Culto de Celebração" />
-            <button
+            <button aria-label="Remover horário"
               type="button"
               onClick={() => onChange({ ...current, horariosCulto: horarios.filter((_, i) => i !== idx) })}
-              style={{ background: 'none', border: 'none', color: '#C41E1E', cursor: 'pointer', display: 'flex' }}
+              style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', display: 'flex' }}
             >
               <Trash2 size={16} />
             </button>

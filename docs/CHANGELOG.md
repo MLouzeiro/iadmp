@@ -1,0 +1,32 @@
+# Changelog
+
+## 2026-12-23
+- Financeiro v2, Sprints 0 e 1: plano de contas (ITG 2002), fechamento mensal por organização com reabertura auditada, trava de período em lançamentos, pagamentos e estornos, abas no painel.
+- Plano: Sprint 4B (prebenda, IRRF/INSS, informe de rendimentos, obrigações fiscais).
+- Revisão estrutural (comportamento preservado):
+  - código morto removido de `tenant.ts` e `auth-helpers.ts`;
+  - `formatarMoeda` e `arredondar2` unificados;
+  - imports relativos trocados pelo alias `@/`;
+  - cores fixas trocadas por variáveis do tema;
+  - `admin/layout.tsx` dividido em `admin-nav.ts` e `admin-nav-utils.ts`;
+  - 13 botões só com ícone ganharam `aria-label`.
+- Segurança:
+  - status de usuário só pode ser alterado por quem tem nível superior (`canAssignRole`);
+  - `limit` limitado a 2000 em `/api/membros` e `/api/usuarios`.
+- `AGENTS.md`: regras de escopo multi-tenant e do Financeiro v2.
+- Documentação reorganizada: índice em `docs/README.md`, docs substituídos movidos para `docs/arquivo/`, STATUS, DECISOES e CHANGELOG criados.
+
+## 2026-12-22
+- Agentes do Claude Code migrados para o formato reconhecido; `.gitattributes` força LF em `.sh`.
+
+## 2026-12-15
+- Comunicação: publicações, versículo diário, congregações inativas.
+- Uploads migrados para o Neon Object Storage.
+- Admin: notificações com assuntos dos chamados; ações de banners responsivas.
+
+## 2026-12-14
+- Kanban de tarefas, editor de banners com o Levi, tour de onboarding, logos das congregações por slug.
+
+## 2026-11
+- Financeiro: saúde financeira (score, previsão, reserva), orçamento, despesas pendentes, múltiplas campanhas por evento.
+- `EventoFinanceiro` como fonte única do financeiro.

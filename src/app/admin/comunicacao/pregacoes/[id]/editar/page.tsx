@@ -7,7 +7,7 @@ import SectionHead from '@/components/ui/SectionHead';
 import UploadField from '@/components/ui/UploadField';
 import { Mic, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../../pregacoes.module.css';
+import styles from '@/app/admin/comunicacao/pregacoes/pregacoes.module.css';
 import formStyles from '@/components/ui/form.module.css';
 
 interface Liturgia {

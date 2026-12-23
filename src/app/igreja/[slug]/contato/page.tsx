@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Mail, MapPin, Phone, MessageSquare, Send, Building2 } from 'lucide-react';
 import ContatoForm from '@/components/public/ContatoForm';
-import styles from '../page.module.css';
+import styles from '@/app/igreja/[slug]/page.module.css';
 
 interface IgrejaConfig {
   id: string;

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import SectionHead from '@/components/ui/SectionHead';
 import { Music, Plus, Trash2, Edit, Search, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const CATEGORIAS = ['Adoração', 'Louvor', 'Comunhão', 'Celestial', 'Natalino', 'Outro'];
 
@@ -180,8 +180,8 @@ export default function MusicasPage() {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '0.35rem' }}>
-                <button onClick={() => startEdit(m)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Edit size={14} /></button>
-                <button onClick={() => handleDelete(m.id)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Trash2 size={14} /></button>
+                <button aria-label="Editar música" onClick={() => startEdit(m)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Edit size={14} /></button>
+                <button aria-label="Excluir música" onClick={() => handleDelete(m.id)} style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.35rem', color: 'var(--text-muted)', cursor: 'pointer' }}><Trash2 size={14} /></button>
               </div>
             </div>
           ))}
