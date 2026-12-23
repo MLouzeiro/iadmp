@@ -59,6 +59,8 @@ enum Role {
 
 model Organizacao {
   id                 String                @id @default(cuid())
+  /// Igreja sede: recebe os repasses das demais organizações (Financeiro v2).
+  sede               Boolean               @default(false)
   nome               String
   slug               String?               @unique
   descricao          String?
@@ -137,8 +139,6 @@ model Congregacao {
   nome            String
   descricao       String?
   ativo           Boolean       @default(true)
-  /// Congregação sede: recebe os repasses das demais (Financeiro v2).
-  sede            Boolean       @default(false)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   organizacao     Organizacao   @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
@@ -165,7 +165,6 @@ model Congregacao {
   aniversarioConfig ConfiguracaoAniversariantes?
   orcamentosCategoria OrcamentoCategoria[]
   despesasPendentes DespesaPendente[]
-  fechamentosMensais FechamentoMensal[]
 
   @@unique([organizacaoId, nome])
   @@index([organizacaoId])
@@ -698,12 +697,12 @@ model ContaContabil {
   @@index([organizacaoId, tipo])
 }
 
-/// Fechamento mensal de caixa por congregação. Mês FECHADO não aceita
-/// lançamentos/edições/exclusões; reabertura exige motivo (AuditLog).
+/// Fechamento mensal de caixa por organização (cada igreja local). Cobre todos os
+/// lançamentos da organização, com ou sem congregação. Mês FECHADO (e anteriores)
+/// não aceita lançamentos/edições/exclusões; reabertura exige motivo (AuditLog).
 model FechamentoMensal {
   id               String    @id @default(cuid())
   organizacaoId    String
-  congregacaoId    String
   anoMes           String
   saldoInicial     Decimal   @db.Decimal(12, 2)
   totalEntradas    Decimal   @db.Decimal(12, 2)
@@ -717,12 +716,10 @@ model FechamentoMensal {
   motivoReabertura String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
-  // Restrict: registros contábeis não podem sumir junto com a congregação/organização.
+  // Restrict: registros contábeis não podem sumir junto com a organização.
   organizacao      Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Restrict)
-  congregacao      Congregacao @relation(fields: [congregacaoId], references: [id], onDelete: Restrict)
 
-  @@unique([congregacaoId, anoMes])
-  @@index([organizacaoId, anoMes])
+  @@unique([organizacaoId, anoMes])
 }
 
 model Avaliacao {

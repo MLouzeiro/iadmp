@@ -330,7 +330,7 @@ export const tarefaInternaUpdateSchema = z.object({
 // ── Financeiro v2: fechamento mensal e plano de contas ──────────────────────
 export const fechamentoMensalSchema = z.object({
   anoMes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve estar em YYYY-MM'),
-  congregacaoId: z.string().optional(),
+  organizacaoId: z.string().optional(),
 });
 
 export const reaberturaFechamentoSchema = z.object({

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
-import { getEscopo, garantirPertence } from '@/lib/escopo';
+import { getEscopo } from '@/lib/escopo';
 import { reaberturaFechamentoSchema } from '@/lib/validations';
 import { reabrirMes, type FechamentoTx } from '@/lib/financeiro-fechamento';
 import { respostaErroFinanceiro, serializarFechamento } from '@/lib/financeiro-http';
@@ -18,7 +18,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!existente) return NextResponse.json({ error: 'Fechamento não encontrado' }, { status: 404 });
 
     const escopo = await getEscopo(request);
-    await garantirPertence(escopo, existente, { entidade: 'FechamentoMensal', entidadeId: id, req: request });
+    if (!escopo.isMaster && existente.organizacaoId !== escopo.organizacaoId) {
+      await writeAudit({
+        userId: user.id, organizacaoId: existente.organizacaoId, acao: 'ACESSO_NEGADO', entidade: 'FechamentoMensal',
+        entidadeId: id, resultado: 'NEGADO', detalhes: { motivo: 'fechamento de outra organização' }, req: request,
+      });
+      return NextResponse.json({ error: 'Registro fora do seu escopo' }, { status: 403 });
+    }
 
     const { motivo } = reaberturaFechamentoSchema.parse(await request.json());
     const reaberto = await prisma.$transaction((tx) =>
@@ -28,7 +34,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await writeAudit({
       userId: user.id,
       organizacaoId: existente.organizacaoId,
-      congregacaoId: existente.congregacaoId,
       acao: 'REABERTURA_MES',
       entidade: 'FechamentoMensal',
       entidadeId: id,

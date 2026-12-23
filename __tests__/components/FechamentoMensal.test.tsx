@@ -8,8 +8,8 @@ import FechamentoMensal from '@/components/admin/financeiro/FechamentoMensal';
 import { ToastProvider } from '@/components/ui/Toast';
 
 const base = {
-  congregacaoId: 'c1',
-  congregacao: { id: 'c1', nome: 'Sede' },
+  organizacaoId: 'org1',
+  organizacao: { id: 'org1', nome: 'Sede' },
   saldoInicial: 100,
   totalEntradas: 500,
   totalSaidas: 200,
@@ -27,7 +27,7 @@ const lista = [
 function renderizar() {
   return render(
     <ToastProvider>
-      <FechamentoMensal congregacaoId="c1" />
+      <FechamentoMensal />
     </ToastProvider>,
   );
 }

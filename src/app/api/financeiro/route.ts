@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
     }
 
     const quando = validated.data ? parseDataFinanceira(validated.data) : new Date();
-    await assertPeriodoAberto(congregacaoId, quando);
+    await assertPeriodoAberto(organizacaoId, quando);
 
     const lancamento = await prisma.$transaction(async (tx) => {
       const criado = await tx.eventoFinanceiro.create({

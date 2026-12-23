@@ -4,9 +4,9 @@ import { chaveMesFortaleza } from '@/lib/financeiro-saude';
 
 /**
  * Trava de período (Financeiro v2).
- * Um mês está travado se ele OU algum mês posterior estiver FECHADO
- * (FechamentoMensal): não aceita criar, editar, excluir ou estornar lançamentos.
- * Lançamentos sem congregação não são travados (o fechamento é por congregação).
+ * A unidade do fechamento é a ORGANIZAÇÃO (cada igreja local): vale para todos os
+ * lançamentos dela, com ou sem congregação. Um mês está travado se ele OU algum mês
+ * posterior estiver FECHADO: não aceita criar, editar, excluir ou estornar lançamentos.
  */
 export const PERIODO_FECHADO = 'PERIODO_FECHADO';
 export const MENSAGEM_PERIODO_FECHADO =
@@ -15,7 +15,7 @@ export const MENSAGEM_PERIODO_FECHADO =
 type FechamentoClient = {
   fechamentoMensal: {
     findFirst: (args: {
-      where: { congregacaoId: string; anoMes: { gte: string }; status: string };
+      where: { organizacaoId: string; anoMes: { gte: string }; status: string };
       select: { id: true };
     }) => Promise<{ id: string } | null>;
   };
@@ -27,26 +27,26 @@ export function anoMesDe(data: Date): string {
 }
 
 export async function periodoFechado(
-  congregacaoId: string | null | undefined,
+  organizacaoId: string | null | undefined,
   data: Date,
   client: FechamentoClient = prisma as unknown as FechamentoClient
 ): Promise<boolean> {
-  if (!congregacaoId) return false;
+  if (!organizacaoId) return false;
   const fechamento = await client.fechamentoMensal.findFirst({
     // Fechado = o próprio mês ou qualquer mês posterior já fechado (a cadeia de
     // saldos depende de todo o histórico até o último fechamento).
-    where: { congregacaoId, anoMes: { gte: anoMesDe(data) }, status: 'FECHADO' },
+    where: { organizacaoId, anoMes: { gte: anoMesDe(data) }, status: 'FECHADO' },
     select: { id: true },
   });
   return !!fechamento;
 }
 
 export async function assertPeriodoAberto(
-  congregacaoId: string | null | undefined,
+  organizacaoId: string | null | undefined,
   data: Date,
   client?: FechamentoClient
 ): Promise<void> {
-  if (await periodoFechado(congregacaoId, data, client)) throw new Error(PERIODO_FECHADO);
+  if (await periodoFechado(organizacaoId, data, client)) throw new Error(PERIODO_FECHADO);
 }
 
 export function periodoFechadoResponse() {

@@ -234,7 +234,7 @@ describe('Trava de período fechado', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/fechado/i);
     expect(efCreate).not.toHaveBeenCalled();
-    expect(mockPeriodo).toHaveBeenCalledWith('cg1', expect.any(Date));
+    expect(mockPeriodo).toHaveBeenCalledWith('org1', expect.any(Date));
   });
 
   it('PUT de lançamento em mês fechado retorna 400', async () => {

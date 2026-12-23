@@ -7,8 +7,8 @@ Plano: `docs/planos/financeiro-v2.md`. Entrega: plano de contas, fechamento mens
 |---|---|
 | `ContaContabil` | Plano de contas por organização (`codigo` único por org, `tipo` RECEITA/DESPESA/ATIVO/PASSIVO, hierarquia `paiId`, inativação por `ativo`) |
 | `CategoriaFinanceira.contaContabilId` | Vínculo categoria → conta |
-| `FechamentoMensal` | Fechamento por `congregacaoId + anoMes` (único): saldos `Decimal(12,2)`, status FECHADO/ABERTO, quem fechou e quem reabriu, motivo. `onDelete: Restrict` |
-| `Congregacao.sede` | Marca a sede, para os repasses da Sprint 3 |
+| `FechamentoMensal` | Fechamento por **organização** (`organizacaoId + anoMes` único), cobrindo todos os lançamentos dela: saldos `Decimal(12,2)`, status FECHADO/ABERTO, quem fechou e quem reabriu, motivo. `onDelete: Restrict` |
+| `Organizacao.sede` | Marca a igreja sede, para os repasses entre organizações da Sprint 3 |
 
 Aplicação: `npm run db:push`, que só acrescenta tabelas e colunas (**pendente de autorização**).
 
@@ -24,17 +24,17 @@ fechar(anoMes)
 
 reabrir(id, motivo≥10)  → só o último FECHADO; status ABERTO + AuditLog REABERTURA_MES
 
-trava(congregação, data) → bloqueia se existir FECHADO com anoMes ≥ mês da data
+trava(organização, data) → bloqueia se existir FECHADO com anoMes ≥ mês da data
 ```
-- A trava vale em POST/PUT/DELETE de `/api/financeiro` (no PUT confere a origem e o destino), em `registrarPagamento` e em `estornarPagamento`.
-- Lançamentos sem congregação não são travados (risco aceito por enquanto, ver pendências).
+- A trava vale em POST/PUT/DELETE de `/api/financeiro` (no PUT confere a data original e a nova), em `registrarPagamento` e em `estornarPagamento`.
+- A unidade é a organização: lançamentos com ou sem congregação entram no mesmo fechamento.
 - Datas de movimentação gravadas ao meio-dia de Fortaleza (`parseDataFinanceira`, 15:00 UTC). Assim o dia 1 fica no mês certo, e a exibição por componentes UTC continua igual.
 
 ## Endpoints
 | Método e rota | Permissão | Observação |
 |---|---|---|
 | GET `/api/financeiro/fechamentos?ano=` | financeiro:visualizar | Escopo `getEscopo` |
-| POST `/api/financeiro/fechamentos` | financeiro:fechar | `{ anoMes, congregacaoId? }`. Não-master usa sempre a própria congregação |
+| POST `/api/financeiro/fechamentos` | financeiro:fechar | `{ anoMes, organizacaoId? }`. Não-master usa sempre a própria organização; SUPER_ADMIN informa a organização |
 | PATCH `/api/financeiro/fechamentos/[id]/reabrir` | financeiro:aprovar | `{ motivo }` |
 | GET/POST `/api/financeiro/contas` | visualizar / aprovar | Valida código duplicado e hierarquia (prefixo + mesmo tipo) |
 | PATCH `/api/financeiro/contas/[id]` | financeiro:aprovar | Sem DELETE: inativação |
@@ -52,7 +52,7 @@ trava(congregação, data) → bloqueia se existir FECHADO com anoMes ≥ mês d
 - Sem dependências novas.
 
 ## Revisão contábil: pendências (próximas sprints)
-1. Lançamentos sem `congregacaoId` ficam fora do fechamento. Exigir congregação (sede como congregação).
+1. ~~Lançamentos sem congregação fora do fechamento~~: resolvido ao usar a organização como unidade.
 2. Corrida entre a trava e a gravação. Checar dentro da transação com lock (`FOR UPDATE`/advisory).
 3. AuditLog da reabertura fora da transação; falta histórico de reaberturas; permissão própria `financeiro:reabrir`.
 4. `generoMovimentacao` como String livre. Migrar para enum.

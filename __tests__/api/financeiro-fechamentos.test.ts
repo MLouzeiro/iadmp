@@ -13,7 +13,7 @@ const g = () => globalThis as unknown as Record<string, jest.Mock>;
 Object.assign(globalThis, {
   __fFindMany: jest.fn(),
   __fFindUnique: jest.fn(),
-  __congFindFirst: jest.fn(),
+  __orgFindFirst: jest.fn(),
 });
 
 jest.mock('@/lib/prisma', () => ({
@@ -23,7 +23,7 @@ jest.mock('@/lib/prisma', () => ({
       findMany: (...a: unknown[]) => g().__fFindMany(...a),
       findUnique: (...a: unknown[]) => g().__fFindUnique(...a),
     },
-    congregacao: { findFirst: (...a: unknown[]) => g().__congFindFirst(...a) },
+    organizacao: { findFirst: (...a: unknown[]) => g().__orgFindFirst(...a) },
   },
 }));
 jest.mock('@/lib/auth-helpers', () => ({ requireAuth: jest.fn(), hasPermission: jest.fn() }));
@@ -61,7 +61,7 @@ beforeEach(() => {
   mockPerm.mockResolvedValue(true);
   mockEscopo.mockResolvedValue(escopoTesoureiro);
   g().__fFindMany.mockResolvedValue([]);
-  g().__congFindFirst.mockResolvedValue({ id: 'c1', organizacaoId: 'org1' });
+  g().__orgFindFirst.mockResolvedValue({ id: 'org1' });
   mockFechar.mockResolvedValue({ id: 'f1', anoMes: '2026-03', saldoInicial: '10.5', totalEntradas: '5', totalSaidas: '2', saldoFinal: '13.5', fechadoEm: new Date('2026-04-02T12:00:00Z') });
 });
 
@@ -76,12 +76,12 @@ describe('GET /api/financeiro/fechamentos', () => {
     expect((await fechGET(req(URL_F))).status).toBe(403);
   });
 
-  it('filtra pela congregação do tesoureiro e converte Decimal em number', async () => {
+  it('filtra pela organização do usuário e converte Decimal em number', async () => {
     g().__fFindMany.mockResolvedValue([{ id: 'f1', saldoFinal: '99.9', fechadoEm: new Date('2026-04-01T00:00:00Z') }]);
     const res = await fechGET(req(`${URL_F}?ano=2026`));
     expect(res.status).toBe(200);
     const where = g().__fFindMany.mock.calls[0][0].where;
-    expect(where).toMatchObject({ organizacaoId: 'org1', congregacaoId: 'c1', anoMes: { startsWith: '2026-' } });
+    expect(where).toEqual({ organizacaoId: 'org1', anoMes: { startsWith: '2026-' } });
     const [f] = await res.json();
     expect(f.saldoFinal).toBe(99.9);
     expect(f.fechadoEm).toBe('2026-04-01T00:00:00.000Z');
@@ -106,29 +106,35 @@ describe('POST /api/financeiro/fechamentos', () => {
     expect((await res.json()).error).toMatch(/YYYY-MM/);
   });
 
-  it('tesoureiro fecha a própria congregação, mesmo enviando outra no body (201 + auditoria)', async () => {
-    const res = await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03', congregacaoId: 'outra' }));
+  it('usuário fecha a própria organização, mesmo enviando outra no body (201 + auditoria)', async () => {
+    const res = await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03', organizacaoId: 'outra' }));
     expect(res.status).toBe(201);
     expect(mockFechar).toHaveBeenCalledWith(expect.anything(), {
-      organizacaoId: 'org1', congregacaoId: 'c1', anoMes: '2026-03', userId: 'u1',
+      organizacaoId: 'org1', anoMes: '2026-03', userId: 'u1',
     });
     expect((await res.json()).saldoFinal).toBe(13.5);
     expect(writeAudit).toHaveBeenCalledWith(expect.objectContaining({ acao: 'FECHAMENTO_MES', entidadeId: 'f1' }));
   });
 
-  it('SUPER_ADMIN precisa informar a congregação', async () => {
+  it('SUPER_ADMIN precisa informar a organização', async () => {
     mockAuth.mockResolvedValue(escopoMaster.user);
     mockEscopo.mockResolvedValue(escopoMaster);
     expect((await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03' }))).status).toBe(400);
   });
 
-  it('SUPER_ADMIN fecha qualquer congregação informada (201)', async () => {
+  it('SUPER_ADMIN fecha qualquer organização informada (201)', async () => {
     mockAuth.mockResolvedValue(escopoMaster.user);
     mockEscopo.mockResolvedValue(escopoMaster);
-    g().__congFindFirst.mockResolvedValue({ id: 'c9', organizacaoId: 'org9' });
-    const res = await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03', congregacaoId: 'c9' }));
+    g().__orgFindFirst.mockResolvedValue({ id: 'org9' });
+    const res = await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03', organizacaoId: 'org9' }));
     expect(res.status).toBe(201);
-    expect(mockFechar).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ organizacaoId: 'org9', congregacaoId: 'c9' }));
+    expect(mockFechar).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ organizacaoId: 'org9' }));
+  });
+
+  it('organização inexistente ou inativa retorna 400', async () => {
+    g().__orgFindFirst.mockResolvedValue(null);
+    expect((await fechPOST(req(URL_F, 'POST', { anoMes: '2026-03' }))).status).toBe(400);
+    expect(mockFechar).not.toHaveBeenCalled();
   });
 
   it('repassa erro de regra de negócio como 400 legível', async () => {
@@ -148,7 +154,7 @@ describe('POST /api/financeiro/fechamentos', () => {
 
 describe('PATCH /api/financeiro/fechamentos/[id]/reabrir', () => {
   const URL_R = `${URL_F}/f1/reabrir`;
-  const existente = { id: 'f1', organizacaoId: 'org1', congregacaoId: 'c1', anoMes: '2026-03', status: 'FECHADO' };
+  const existente = { id: 'f1', organizacaoId: 'org1', anoMes: '2026-03', status: 'FECHADO' };
 
   beforeEach(() => {
     g().__fFindUnique.mockResolvedValue(existente);
@@ -177,8 +183,8 @@ describe('PATCH /api/financeiro/fechamentos/[id]/reabrir', () => {
     expect((await reabrirPATCH(req(URL_R, 'PATCH', { motivo: 'Lançamento esquecido' }), params())).status).toBe(404);
   });
 
-  it('retorna 403 para fechamento de outra congregação', async () => {
-    g().__fFindUnique.mockResolvedValue({ ...existente, congregacaoId: 'c2' });
+  it('retorna 403 para fechamento de outra organização', async () => {
+    g().__fFindUnique.mockResolvedValue({ ...existente, organizacaoId: 'org2' });
     expect((await reabrirPATCH(req(URL_R, 'PATCH', { motivo: 'Lançamento esquecido' }), params())).status).toBe(403);
     expect(mockReabrir).not.toHaveBeenCalled();
   });

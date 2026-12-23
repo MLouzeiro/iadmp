@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { chaveMesFortaleza } from '@/lib/financeiro-saude';
 
 /**
- * Fechamento mensal de caixa por congregação (Financeiro v2).
+ * Fechamento mensal de caixa por organização — cada igreja local (Financeiro v2).
  *
  * Regras (ITG 2002 / regime de caixa):
  * - Só fecha meses já encerrados (anteriores ao mês atual em Fortaleza).
@@ -23,7 +23,7 @@ type Decimalish = Prisma.Decimal | number | string | null | undefined;
 
 interface FechamentoRegistro {
   id: string;
-  congregacaoId?: string;
+  organizacaoId?: string;
   anoMes: string;
   status: string;
   saldoFinal?: Decimalish;
@@ -69,12 +69,12 @@ export function intervaloMes(anoMes: string): { inicio: Date; fim: Date } {
 
 async function somar(
   tx: FechamentoTx,
-  congregacaoId: string,
+  organizacaoId: string,
   genero: 'ENTRADA' | 'SAIDA',
   quando: { gte?: Date; lt: Date }
 ) {
   const r = await tx.eventoFinanceiro.aggregate({
-    where: { congregacaoId, generoMovimentacao: genero, quando },
+    where: { organizacaoId, generoMovimentacao: genero, quando },
     _sum: { valor: true },
   });
   return dec(r._sum.valor);
@@ -82,9 +82,9 @@ async function somar(
 
 export async function fecharMes(
   tx: FechamentoTx,
-  input: { organizacaoId: string; congregacaoId: string; anoMes: string; userId: string; agora?: Date }
+  input: { organizacaoId: string; anoMes: string; userId: string; agora?: Date }
 ) {
-  const { organizacaoId, congregacaoId, anoMes, userId } = input;
+  const { organizacaoId, anoMes, userId } = input;
   const agora = input.agora ?? new Date();
 
   if (anoMes >= chaveMesFortaleza(agora)) {
@@ -92,12 +92,12 @@ export async function fecharMes(
   }
 
   const existente = await tx.fechamentoMensal.findUnique({
-    where: { congregacaoId_anoMes: { congregacaoId, anoMes } },
+    where: { organizacaoId_anoMes: { organizacaoId, anoMes } },
   });
   if (existente?.status === 'FECHADO') throw new FechamentoError(400, `O mês ${anoMes} já está fechado`);
 
   const posterior = await tx.fechamentoMensal.findFirst({
-    where: { congregacaoId, status: 'FECHADO', anoMes: { gt: anoMes } },
+    where: { organizacaoId, status: 'FECHADO', anoMes: { gt: anoMes } },
   });
   if (posterior) {
     throw new FechamentoError(400, `Existe mês posterior fechado (${posterior.anoMes}); reabra-o primeiro`);
@@ -105,7 +105,7 @@ export async function fecharMes(
 
   const { inicio, fim } = intervaloMes(anoMes);
   const anterior = await tx.fechamentoMensal.findFirst({
-    where: { congregacaoId, anoMes: { lt: anoMes } },
+    where: { organizacaoId, anoMes: { lt: anoMes } },
     orderBy: { anoMes: 'desc' },
   });
 
@@ -117,13 +117,13 @@ export async function fecharMes(
     }
     saldoInicial = dec(anterior.saldoFinal);
   } else {
-    const entradasAntes = await somar(tx, congregacaoId, 'ENTRADA', { lt: inicio });
-    const saidasAntes = await somar(tx, congregacaoId, 'SAIDA', { lt: inicio });
+    const entradasAntes = await somar(tx, organizacaoId, 'ENTRADA', { lt: inicio });
+    const saidasAntes = await somar(tx, organizacaoId, 'SAIDA', { lt: inicio });
     saldoInicial = entradasAntes.minus(saidasAntes);
   }
 
-  const totalEntradas = await somar(tx, congregacaoId, 'ENTRADA', { gte: inicio, lt: fim });
-  const totalSaidas = await somar(tx, congregacaoId, 'SAIDA', { gte: inicio, lt: fim });
+  const totalEntradas = await somar(tx, organizacaoId, 'ENTRADA', { gte: inicio, lt: fim });
+  const totalSaidas = await somar(tx, organizacaoId, 'SAIDA', { gte: inicio, lt: fim });
   const saldoFinal = saldoInicial.plus(totalEntradas).minus(totalSaidas);
 
   const valores = {
@@ -137,8 +137,8 @@ export async function fecharMes(
   };
 
   return tx.fechamentoMensal.upsert({
-    where: { congregacaoId_anoMes: { congregacaoId, anoMes } },
-    create: { organizacaoId, congregacaoId, anoMes, ...valores },
+    where: { organizacaoId_anoMes: { organizacaoId, anoMes } },
+    create: { organizacaoId, anoMes, ...valores },
     update: valores,
   });
 }
@@ -152,7 +152,7 @@ export async function reabrirMes(
   if (fechamento.status !== 'FECHADO') throw new FechamentoError(400, 'Este mês não está fechado');
 
   const posterior = await tx.fechamentoMensal.findFirst({
-    where: { congregacaoId: fechamento.congregacaoId, status: 'FECHADO', anoMes: { gt: fechamento.anoMes } },
+    where: { organizacaoId: fechamento.organizacaoId, status: 'FECHADO', anoMes: { gt: fechamento.anoMes } },
   });
   if (posterior) {
     throw new FechamentoError(400, `Reabra primeiro o mês posterior (${posterior.anoMes})`);

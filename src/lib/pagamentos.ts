@@ -156,7 +156,7 @@ export async function registrarPagamento(
       new Date();
     const descricao = `Inscrição — ${inscricao.evento.nome} — ${inscricao.nome}`;
 
-    if (await periodoFechado(input.congregacaoId ?? null, dataPagamento, tx)) {
+    if (await periodoFechado(input.organizacaoId, dataPagamento, tx)) {
       throw new PagamentoError(400, MENSAGEM_PERIODO_FECHADO);
     }
 
@@ -286,7 +286,7 @@ export async function estornarPagamento(
       : `Estorno — ${pagamento.descricao}`;
 
     const dataEstorno = new Date();
-    if (await periodoFechado(input.congregacaoId ?? pagamento.congregacaoId, dataEstorno, tx)) {
+    if (await periodoFechado(input.organizacaoId, dataEstorno, tx)) {
       throw new PagamentoError(400, MENSAGEM_PERIODO_FECHADO);
     }
 

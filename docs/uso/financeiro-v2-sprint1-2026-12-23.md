@@ -3,7 +3,7 @@
 Para quem cuida do dinheiro da igreja: tesoureiros, pastores e secretaria.
 
 ## Fechar o mês
-O fechamento "tranca" o caixa de um mês depois de conferido. Com o mês fechado, ninguém consegue incluir, alterar ou apagar lançamentos daquele mês, nem dos meses anteriores.
+O fechamento "tranca" o caixa da igreja (todos os lançamentos dela) em um mês, depois de conferido. A administração geral escolhe a igreja no campo **Igreja**. Com o mês fechado, ninguém consegue incluir, alterar ou apagar lançamentos daquele mês, nem dos meses anteriores.
 
 1. No painel, abra **Financeiro** e clique na aba **Fechamento mensal**.
 2. Escolha o mês no campo de mês e clique em **Fechar mês**.

@@ -43,7 +43,7 @@ function criarTx(opts: {
   return { tx: tx as unknown as FechamentoTx, aggregate, upsert, update };
 }
 
-const base = { organizacaoId: 'org1', congregacaoId: 'c1', userId: 'u1', agora: AGORA };
+const base = { organizacaoId: 'org1', userId: 'u1', agora: AGORA };
 
 describe('financeiro-fechamento', () => {
   describe('helpers de mês', () => {
@@ -71,6 +71,7 @@ describe('financeiro-fechamento', () => {
       expect(dados.status).toBe('FECHADO');
       expect(dados.fechadoPorId).toBe('u1');
       expect(r.id).toBe('f1');
+      expect(dados.organizacaoId).toBe('org1');
     });
 
     it('usa o saldo final do mês anterior fechado como saldo inicial', async () => {
@@ -126,7 +127,7 @@ describe('financeiro-fechamento', () => {
 
   describe('reabrirMes', () => {
     it('reabre o último mês fechado registrando quem e por quê', async () => {
-      const { tx, update } = criarTx({ existente: { id: 'f1', congregacaoId: 'c1', anoMes: '2026-03', status: 'FECHADO' } });
+      const { tx, update } = criarTx({ existente: { id: 'f1', organizacaoId: 'org1', anoMes: '2026-03', status: 'FECHADO' } });
       await reabrirMes(tx, { id: 'f1', userId: 'u2', motivo: 'Lançamento esquecido', agora: AGORA });
       expect(update).toHaveBeenCalledWith({
         where: { id: 'f1' },
@@ -136,14 +137,14 @@ describe('financeiro-fechamento', () => {
 
     it('não reabre se houver mês posterior fechado', async () => {
       const { tx } = criarTx({
-        existente: { id: 'f1', congregacaoId: 'c1', anoMes: '2026-02', status: 'FECHADO' },
+        existente: { id: 'f1', organizacaoId: 'org1', anoMes: '2026-02', status: 'FECHADO' },
         posterior: { anoMes: '2026-03', status: 'FECHADO' },
       });
       await expect(reabrirMes(tx, { id: 'f1', userId: 'u2', motivo: 'x'.repeat(12) })).rejects.toThrow(/posterior/);
     });
 
     it('não reabre mês que não está fechado', async () => {
-      const { tx } = criarTx({ existente: { id: 'f1', congregacaoId: 'c1', anoMes: '2026-02', status: 'ABERTO' } });
+      const { tx } = criarTx({ existente: { id: 'f1', organizacaoId: 'org1', anoMes: '2026-02', status: 'ABERTO' } });
       await expect(reabrirMes(tx, { id: 'f1', userId: 'u2', motivo: 'x'.repeat(12) })).rejects.toThrow(/não está fechado/);
     });
 

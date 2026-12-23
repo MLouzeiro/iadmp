@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
-import { getEscopo, filtroEscopo, congregacaoIdParaCriar } from '@/lib/escopo';
+import { getEscopo, organizacaoIdParaCriar } from '@/lib/escopo';
 import { fechamentoMensalSchema } from '@/lib/validations';
 import { fecharMes, type FechamentoTx } from '@/lib/financeiro-fechamento';
 import { respostaErroFinanceiro, serializarFechamento } from '@/lib/financeiro-http';
@@ -17,8 +17,11 @@ export async function GET(request: NextRequest) {
     const ano = new URL(request.url).searchParams.get('ano');
 
     const fechamentos = await prisma.fechamentoMensal.findMany({
-      where: { ...filtroEscopo(escopo), ...(ano && /^\d{4}$/.test(ano) ? { anoMes: { startsWith: `${ano}-` } } : {}) },
-      include: { congregacao: { select: { id: true, nome: true } } },
+      where: {
+        ...(escopo.organizacaoId ? { organizacaoId: escopo.organizacaoId } : {}),
+        ...(ano && /^\d{4}$/.test(ano) ? { anoMes: { startsWith: `${ano}-` } } : {}),
+      },
+      include: { organizacao: { select: { id: true, nome: true } } },
       orderBy: [{ anoMes: 'desc' }],
     });
     return NextResponse.json(fechamentos.map((f) => serializarFechamento(f as unknown as Record<string, unknown>)));
@@ -35,22 +38,19 @@ export async function POST(request: NextRequest) {
     }
     const body = await request.json();
     const validado = fechamentoMensalSchema.parse(body);
-    const escopo = await getEscopo(request, validado.congregacaoId ?? null);
-    const congregacaoId = congregacaoIdParaCriar(escopo, validado.congregacaoId);
+    const escopo = await getEscopo(request);
+    // Não-master: sempre a própria organização (o body não amplia o escopo).
+    const organizacaoId = organizacaoIdParaCriar(escopo, validado.organizacaoId);
 
-    const congregacao = await prisma.congregacao.findFirst({
-      where: { id: congregacaoId, ativo: true },
-      select: { id: true, organizacaoId: true },
+    const organizacao = await prisma.organizacao.findFirst({
+      where: { id: organizacaoId, ativo: true },
+      select: { id: true },
     });
-    if (!congregacao) return NextResponse.json({ error: 'Congregação não encontrada' }, { status: 400 });
-    if (!escopo.isMaster && congregacao.organizacaoId !== escopo.organizacaoId) {
-      return NextResponse.json({ error: 'Registro fora do seu escopo' }, { status: 403 });
-    }
+    if (!organizacao) return NextResponse.json({ error: 'Organização não encontrada' }, { status: 400 });
 
     const fechamento = await prisma.$transaction((tx) =>
       fecharMes(tx as unknown as FechamentoTx, {
-        organizacaoId: congregacao.organizacaoId,
-        congregacaoId,
+        organizacaoId,
         anoMes: validado.anoMes,
         userId: user.id,
       })
@@ -58,8 +58,7 @@ export async function POST(request: NextRequest) {
 
     await writeAudit({
       userId: user.id,
-      organizacaoId: congregacao.organizacaoId,
-      congregacaoId,
+      organizacaoId,
       acao: 'FECHAMENTO_MES',
       entidade: 'FechamentoMensal',
       entidadeId: fechamento.id,

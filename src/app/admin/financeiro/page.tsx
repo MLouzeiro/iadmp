@@ -304,7 +304,7 @@ export default function FinanceiroPage() {
         <CampanhasManager eventos={eventos} loadingEventos={eventosLoading} onChanged={fetchEventos} />
       )}
 
-      {aba === 'fechamento' && <FechamentoMensal congregacaoId={session?.user?.congregacao?.id ?? null} />}
+      {aba === 'fechamento' && <FechamentoMensal isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
       {aba === 'plano' && <PlanoContas />}
 

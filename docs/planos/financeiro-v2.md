@@ -25,6 +25,8 @@
 | Revisões | ✅ | Contábil: 2 críticos corrigidos (competência do dia 1, trava de meses anteriores). Code review: sem bloqueantes |
 
 **Ajustes ao plano (Sprint 1):**
+- **Unidade do fechamento = organização** (decisão do usuário, 2026-12-23). Nos dados reais cada igreja local é uma `Organizacao` e quase não há congregações. O fechamento cobre todos os lançamentos da organização, com ou sem congregação, o que também resolve o risco de lançamentos sem congregação ficarem fora. A marca de sede passou para `Organizacao.sede`, e o repasse da Sprint 3 será **entre organizações**.
+- Branch Neon `financeiro-v2-teste` (projeto `igreja-prod`): schema e setup aplicados e validados. A produção não foi alterada.
 - Escopo do tesoureiro: o sistema **já restringe** todo usuário que não é SUPER_ADMIN à própria congregação (`resolveOrgScope`/`getEscopo`), inclusive PASTOR. Esse comportamento foi mantido. Dar ao PASTOR visão da organização inteira mudaria o modelo de acesso do sistema todo e ficou como decisão pendente.
 - Schema aplicado via `prisma db push`, padrão do projeto, no lugar de `migrate dev`.
 

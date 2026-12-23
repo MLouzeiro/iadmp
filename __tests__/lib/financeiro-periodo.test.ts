@@ -40,9 +40,9 @@ describe('financeiro-periodo', () => {
   describe('periodoFechado', () => {
     it('trava o mês da data e todo mês anterior ao último fechamento', async () => {
       const { client, findFirst } = clienteCom(true);
-      await expect(periodoFechado('c1', new Date('2026-03-15T12:00:00Z'), client)).resolves.toBe(true);
+      await expect(periodoFechado('org1', new Date('2026-03-15T12:00:00Z'), client)).resolves.toBe(true);
       expect(findFirst).toHaveBeenCalledWith({
-        where: { congregacaoId: 'c1', anoMes: { gte: '2026-03' }, status: 'FECHADO' },
+        where: { organizacaoId: 'org1', anoMes: { gte: '2026-03' }, status: 'FECHADO' },
         select: { id: true },
       });
     });
@@ -52,7 +52,7 @@ describe('financeiro-periodo', () => {
       await expect(periodoFechado('c1', new Date('2026-03-15T12:00:00Z'), client)).resolves.toBe(false);
     });
 
-    it('lançamento sem congregação não é travado', async () => {
+    it('sem organização não há o que travar', async () => {
       const { client, findFirst } = clienteCom(true);
       await expect(periodoFechado(null, new Date(), client)).resolves.toBe(false);
       expect(findFirst).not.toHaveBeenCalled();

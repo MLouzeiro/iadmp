@@ -55,7 +55,7 @@ export async function PUT(
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
-    await assertPeriodoAberto(existing.congregacaoId, existing.quando);
+    await assertPeriodoAberto(existing.organizacaoId, existing.quando);
 
     const body = await request.json();
     // Backend nunca confia no cliente: valida tipos/enum dos campos enviados.
@@ -127,12 +127,9 @@ export async function PUT(
       }
     }
 
-    // O destino (nova data e/ou congregação) também precisa estar em período aberto.
-    if (data.quando !== undefined || data.congregacaoId !== undefined) {
-      await assertPeriodoAberto(
-        (data.congregacaoId as string | null | undefined) ?? existing.congregacaoId,
-        (data.quando as Date | undefined) ?? existing.quando
-      );
+    // A nova data também precisa estar em período aberto (a unidade é a organização).
+    if (data.quando !== undefined) {
+      await assertPeriodoAberto(existing.organizacaoId, data.quando as Date);
     }
 
     const lancamento = await prisma.$transaction(async (tx) => {
@@ -192,7 +189,7 @@ export async function DELETE(
     if (!existing) return NextResponse.json({ error: 'Lançamento não encontrado' }, { status: 404 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
-    await assertPeriodoAberto(existing.congregacaoId, existing.quando);
+    await assertPeriodoAberto(existing.organizacaoId, existing.quando);
 
     await prisma.$transaction(async (tx) => {
       await tx.eventoFinanceiro.delete({ where: { id } });

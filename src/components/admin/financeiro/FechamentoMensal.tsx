@@ -13,8 +13,8 @@ import styles from './fechamento.module.css';
 
 export interface Fechamento {
   id: string;
-  congregacaoId: string;
-  congregacao?: { id: string; nome: string } | null;
+  organizacaoId: string;
+  organizacao?: { id: string; nome: string } | null;
   anoMes: string;
   saldoInicial: number;
   totalEntradas: number;
@@ -27,8 +27,8 @@ export interface Fechamento {
 }
 
 interface Props {
-  /** Congregação do usuário (sessão). Se ausente, o seletor é exibido (SUPER_ADMIN). */
-  congregacaoId?: string | null;
+  /** SUPER_ADMIN escolhe a organização (igreja); os demais fecham sempre a própria. */
+  isMaster?: boolean;
 }
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -38,33 +38,33 @@ function rotuloMes(anoMes: string) {
   return `${MESES[Number(m) - 1] ?? m}/${a}`;
 }
 
-export default function FechamentoMensal({ congregacaoId }: Props) {
+export default function FechamentoMensal({ isMaster = false }: Props) {
   const { toast, confirm } = useToast();
   const [ano, setAno] = useState(new Date().getFullYear());
   const [itens, setItens] = useState<Fechamento[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [mes, setMes] = useState('');
-  const [congs, setCongs] = useState<{ id: string; nome: string }[]>([]);
-  const [congSel, setCongSel] = useState('');
+  const [orgs, setOrgs] = useState<{ id: string; nome: string }[]>([]);
+  const [orgSel, setOrgSel] = useState('');
   const [reabrir, setReabrir] = useState<Fechamento | null>(null);
   const [motivo, setMotivo] = useState('');
   const [motivoErro, setMotivoErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  const precisaSeletor = !congregacaoId;
-  const congEfetiva = congregacaoId || congSel;
+  const precisaSeletor = isMaster;
+  const orgEfetiva = isMaster ? orgSel : '';
 
   useEffect(() => {
     if (!precisaSeletor) return;
-    fetch('/api/congregacoes')
+    fetch('/api/organizacoes')
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => {
         const lista = Array.isArray(d) ? d : [];
-        setCongs(lista);
-        if (lista.length === 1) setCongSel(lista[0].id);
+        setOrgs(lista);
+        if (lista.length === 1) setOrgSel(lista[0].id);
       })
-      .catch(() => setCongs([]));
+      .catch(() => setOrgs([]));
   }, [precisaSeletor]);
 
   const carregar = useCallback(() => {
@@ -84,21 +84,21 @@ export default function FechamentoMensal({ congregacaoId }: Props) {
 
   const visiveis = useMemo(
     () => itens
-      .filter((i) => !congEfetiva || i.congregacaoId === congEfetiva)
+      .filter((i) => !orgEfetiva || i.organizacaoId === orgEfetiva)
       .sort((a, b) => b.anoMes.localeCompare(a.anoMes)),
-    [itens, congEfetiva],
+    [itens, orgEfetiva],
   );
 
   const ultimoFechado = visiveis.find((i) => i.status === 'FECHADO') ?? null;
 
   const fecharMes = () => {
     if (!mes) { toast('Selecione o mês a fechar.', 'warn'); return; }
-    if (precisaSeletor && !congEfetiva) { toast('Selecione a congregação.', 'warn'); return; }
+    if (precisaSeletor && !orgEfetiva) { toast('Selecione a igreja (organização).', 'warn'); return; }
     confirm(
       `Fechar ${rotuloMes(mes)}? Após fechar, lançamentos deste mês não poderão ser criados, editados ou excluídos.`,
       async () => {
         const body: Record<string, string> = { anoMes: mes };
-        if (congEfetiva) body.congregacaoId = congEfetiva;
+        if (orgEfetiva) body.organizacaoId = orgEfetiva;
         const res = await fetch('/api/financeiro/fechamentos', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -165,10 +165,10 @@ export default function FechamentoMensal({ congregacaoId }: Props) {
         </div>
         {precisaSeletor && (
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="fech-cong">Congregação</label>
-            <select id="fech-cong" className={styles.input} value={congSel} onChange={(e) => setCongSel(e.target.value)}>
+            <label className={styles.label} htmlFor="fech-org">Igreja</label>
+            <select id="fech-org" className={styles.input} value={orgSel} onChange={(e) => setOrgSel(e.target.value)}>
               <option value="">Selecione...</option>
-              {congs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
             </select>
           </div>
         )}
@@ -195,7 +195,7 @@ export default function FechamentoMensal({ congregacaoId }: Props) {
           <thead>
             <tr>
               <th>Mês</th>
-              {precisaSeletor && <th>Congregação</th>}
+              {precisaSeletor && <th>Igreja</th>}
               <th className={styles.right}>Saldo inicial</th>
               <th className={styles.right}>Entradas</th>
               <th className={styles.right}>Saídas</th>
@@ -208,7 +208,7 @@ export default function FechamentoMensal({ congregacaoId }: Props) {
             {visiveis.map((f) => (
               <tr key={f.id}>
                 <td>{rotuloMes(f.anoMes)}</td>
-                {precisaSeletor && <td>{f.congregacao?.nome ?? '—'}</td>}
+                {precisaSeletor && <td>{f.organizacao?.nome ?? '—'}</td>}
                 <td className={styles.right}>{formatarMoeda(f.saldoInicial)}</td>
                 <td className={styles.right}>{formatarMoeda(f.totalEntradas)}</td>
                 <td className={styles.right}>{formatarMoeda(f.totalSaidas)}</td>
