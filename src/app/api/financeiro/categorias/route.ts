@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar categorias compartilhadas' }, { status: 403 });
     const podeCriar = await hasPermission(user.id, 'financeiro', 'criar');
     if (!podeCriar) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 

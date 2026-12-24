@@ -16,15 +16,19 @@ import {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'membros', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar membros' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    // Teto de 2000: protege o banco sem quebrar telas que listam todos os membros.
+    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20') || 20, 1), 2000);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || '';
     const organizacaoId = searchParams.get('organizacaoId');
     const congregacaoId = searchParams.get('congregacaoId');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.mode !== 'ALL') {
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.requestedOrgId) {
       where.organizacaoId = scope.requestedOrgId;
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (search) {
       where.OR = [
         { nome: { contains: search, mode: 'insensitive' } },
@@ -92,6 +96,7 @@ export async function POST(request: NextRequest) {
         telefone: validated.telefone || null,
         whatsapp: validated.whatsapp || null,
         dataNascimento: validated.dataNascimento ? parseDataDateOnly(validated.dataNascimento) : null,
+        autorizaMensagens: validated.autorizaMensagens ?? false,
         endereco: validated.endereco || null,
         status: validated.status || 'ATIVO',
         observacoes: validated.observacoes || null,

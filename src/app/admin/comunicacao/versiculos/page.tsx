@@ -113,7 +113,7 @@ export default function VersiculosPage() {
     <div>
       <SectionHead
         title="Versículos Diarios"
-        subtitle="Gerencie os versículos e reflexões exibidos no site público. Rotaciona a cada 12 horas."
+        subtitle="Gerencie os versículos e reflexões exibidos no site público. Rotaciona diariamente à meia-noite (horário de Fortaleza)."
         action={{ label: 'Novo Versículo', onClick: () => setShowForm(true) }}
       />
 
@@ -206,7 +206,7 @@ export default function VersiculosPage() {
                   <button onClick={() => handleEdit(v)} title="Editar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => handleDelete(v.id)} title="Excluir" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c' }}>
+                  <button onClick={() => handleDelete(v.id)} title="Excluir" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-danger)' }}>
                     <Trash2 size={16} />
                   </button>
                 </div>

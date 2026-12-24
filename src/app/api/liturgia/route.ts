@@ -1,14 +1,20 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
-import { resolveCongregacaoId, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { resolveCongregacaoId, resolveOrgScope, resolveTargetOrgId, ORG_FORBIDDEN, orgForbiddenResponse, assertOrgAccess } from '@/lib/tenant';
 import { parseDataDateOnly } from '@/lib/datas';
+import { liturgiaEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'liturgia', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar liturgia' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
+    const scope = await resolveOrgScope(user, organizacaoId, searchParams.get('congregacaoId'));
     const status = searchParams.get('status');
     const busca = searchParams.get('busca');
     const dataInicio = searchParams.get('dataInicio');
@@ -17,17 +23,18 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20');
 
     const where: any = {};
-    if (organizacaoId) {
-      const podeVer = await canManageOrganization(user.id, organizacaoId);
-      if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
-      where.organizacaoId = organizacaoId;
-    } else if (user.role !== 'SUPER_ADMIN') {
-      const vinculos = await prisma.usuarioOrganizacao.findMany({
-        where: { userId: user.id },
-        select: { organizacaoId: true },
-      });
-      where.organizacaoId = { in: vinculos.map(v => v.organizacaoId) };
+    if (user.role === 'SUPER_ADMIN') {
+      if (organizacaoId) where.organizacaoId = organizacaoId;
+    } else {
+      // Demais usuários: só a organização da própria congregação (vínculos extras não valem).
+      const propria = scope.orgIds[0];
+      if (!propria || (organizacaoId && organizacaoId !== propria)) {
+        if (organizacaoId) await assertOrgAccess(user.id, organizacaoId, request, null);
+        throw new Error(ORG_FORBIDDEN);
+      }
+      where.organizacaoId = propria;
     }
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (status) where.status = status;
     if (busca) {
       where.OR = [
@@ -59,6 +66,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ liturgias, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();
@@ -73,15 +82,16 @@ export async function POST(request: NextRequest) {
     const hasPerm = await hasPermission(user.id, 'liturgia', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar liturgias' }, { status: 403 });
 
-    const body = await request.json();
-    const { organizacaoId, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, modeloId, itens } = body;
+    const body = await lerCorpo(request, liturgiaEscritaSchema);
+    const { organizacaoId: organizacaoSolicitada, congregacao, data, horarioInicio, horarioFimPrevisto, tipoCulto, tema, dirigente, pregador, responsavel, observacoes, modeloId, itens } = body;
 
-    if (!organizacaoId || !data || !horarioInicio) {
-      return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o e preencha data e hor\u00e1rio de in\u00edcio' }, { status: 400 });
+    if (!data || !horarioInicio) {
+      return NextResponse.json({ error: 'Preencha data e hor\u00e1rio de in\u00edcio' }, { status: 400 });
     }
 
-    const podeCriar = await canManageOrganization(user.id, organizacaoId);
-    if (!podeCriar) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    const organizacaoId = await resolveTargetOrgId(user, organizacaoSolicitada);
+    if (!organizacaoId) return NextResponse.json({ error: 'Organiza\u00e7\u00e3o indispon\u00edvel' }, { status: 400 });
+    await assertOrgAccess(user.id, organizacaoId, request);
 
     const congregacaoId = await resolveCongregacaoId(organizacaoId, {
       congregacaoId: body.congregacaoId,
@@ -95,6 +105,7 @@ export async function POST(request: NextRequest) {
         data: parseDataDateOnly(data),
         horarioInicio,
         horarioFimPrevisto: horarioFimPrevisto || null,
+        exibirContagemRegressiva: body.exibirContagemRegressiva ?? true,
         tipoCulto: tipoCulto || 'Celebração',
         tema: tema || null,
         dirigente: dirigente || null,
@@ -138,6 +149,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ liturgia }, { status: 201 });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error.message === ORG_FORBIDDEN) return orgForbiddenResponse();

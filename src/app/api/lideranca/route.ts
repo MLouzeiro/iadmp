@@ -16,11 +16,14 @@ import {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'lideranca', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar liderança' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
     const congregacaoId = searchParams.get('congregacaoId');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.requestedOrgId) {
@@ -28,7 +31,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
 
     const lideres = await prisma.lideranca.findMany({
       where,

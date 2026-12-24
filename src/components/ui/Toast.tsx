@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => (
           <div key={t.id} className={`${styles.toast} ${styles[t.type]}`}>
             <span className={styles.dot} />
-            <span>{t.msg}</span>
+            <span className={styles.message}>{t.msg}</span>
             <button type="button" className={styles.close} onClick={() => setItems((p) => p.filter((x) => x.id !== t.id))}>✕</button>
           </div>
         ))}

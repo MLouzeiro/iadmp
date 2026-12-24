@@ -6,6 +6,7 @@ import { writeAudit } from '@/lib/audit';
 import {
   resolveOrgScope,
   resolveTargetOrgId,
+  assertOrgAccess,
   ORG_FORBIDDEN,
   ORG_REQUIRED,
   orgForbiddenResponse,
@@ -25,20 +26,23 @@ export async function GET(
     const organizacaoId = searchParams.get('organizacaoId');
     const scope = await resolveOrgScope(user, organizacaoId);
 
-    const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, organizacaoId: true } });
+    const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, organizacaoId: true, congregacaoId: true } });
     if (!evento) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
 
     const where: Record<string, unknown> = { eventoId };
+    await assertOrgAccess(user.id, evento.organizacaoId, request, evento.congregacaoId);
     if (scope.requestedOrgId) {
       where.organizacaoId = scope.requestedOrgId;
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
 
     const inscricoes = await prisma.inscricao.findMany({
       where,
       include: {
         membro: { select: { id: true, nome: true } },
+        congregacao: { select: { id: true, nome: true } },
         pagamentos: {
           select: { id: true, valor: true, forma: true, status: true, dataPagamento: true },
           orderBy: { createdAt: 'desc' },
@@ -71,11 +75,12 @@ export async function POST(
 
     const evento = await prisma.evento.findUnique({
       where: { id: eventoId },
-      select: { id: true, organizacaoId: true, taxaInscricao: true, limiteInscricoes: true },
+      select: { id: true, organizacaoId: true, congregacaoId: true, taxaInscricao: true, limiteInscricoes: true },
     });
     if (!evento) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
 
     const organizacaoId = await resolveTargetOrgId(user, body.organizacaoId || evento.organizacaoId);
+    await assertOrgAccess(user.id, evento.organizacaoId, request, evento.congregacaoId);
 
     if (evento.limiteInscricoes != null) {
       const total = await prisma.inscricao.count({
@@ -89,6 +94,7 @@ export async function POST(
     const inscricao = await prisma.inscricao.create({
       data: {
         organizacaoId,
+        congregacaoId: evento.congregacaoId,
         eventoId,
         membroId: validated.membroId || null,
         nome: validated.nome,

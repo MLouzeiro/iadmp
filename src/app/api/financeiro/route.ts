@@ -1,9 +1,11 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { financeiroSchema } from '@/lib/validations';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { assertPeriodoAberto, PERIODO_FECHADO, periodoFechadoResponse } from '@/lib/financeiro-periodo';
 import { writeAudit } from '@/lib/audit';
-import { parseDataDateOnly } from '@/lib/datas';
+import { parseDataFinanceira } from '@/lib/datas';
+import { atualizarTotaisEvento } from '@/lib/financeiro-calculo';
 import {
   resolveOrgScope,
   resolveTargetOrgId,
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest) {
     const categoria = searchParams.get('categoria');
     const tipo = searchParams.get('tipo');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const where: Record<string, unknown> = {};
     if (scope.requestedOrgId) {
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
     } else if (scope.mode !== 'ALL') {
       where.organizacaoId = { in: scope.orgIds };
     }
-    if (congregacaoId) where.congregacaoId = congregacaoId;
+    if (scope.congregacaoId) where.congregacaoId = scope.congregacaoId;
     if (categoria) where.categoria = categoria;
     if (tipo) where.generoMovimentacao = tipo;
 
@@ -42,15 +44,17 @@ export async function GET(request: NextRequest) {
       include: {
         congregacao: { select: { id: true, nome: true } },
         evento: { select: { id: true, nome: true } },
+        campanha: { select: { id: true, nome: true, principal: true } },
       },
       orderBy: { quando: 'desc' },
     });
 
     return NextResponse.json(lancamentos);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : '';
+    if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
     return NextResponse.json({ error: 'Erro ao buscar lançamentos' }, { status: 500 });
   }
 }
@@ -70,21 +74,86 @@ export async function POST(request: NextRequest) {
       congregacao: body.congregacao,
     });
 
-    const lancamento = await prisma.eventoFinanceiro.create({
-      data: {
-        organizacaoId,
-        congregacaoId,
-        descricao: validated.descricao,
-        valor: validated.valor,
-        quando: validated.data ? parseDataDateOnly(validated.data) : new Date(),
-        generoMovimentacao: validated.tipo,
-        categoria: (validated.categoria as 'DIZIMO' | 'OFERTA' | 'DOACAO' | 'INSCRICAO' | 'DESPESA' | 'OUTRO') || 'OUTRO',
-        fornecedor: validated.fornecedor || null,
-        responsavel: validated.responsavel || null,
-        observacoes: validated.observacoes || null,
-        categoriaFinanceiraId: validated.categoriaFinanceiraId || null,
-      },
-      include: { congregacao: { select: { id: true, nome: true } } },
+    let eventoId: string | null = null;
+    if (validated.eventoId && validated.eventoId !== '') {
+      const evento = await prisma.evento.findUnique({
+        where: { id: validated.eventoId },
+        select: { id: true, organizacaoId: true, congregacaoId: true },
+      });
+      if (!evento) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 });
+      if (evento.organizacaoId !== organizacaoId) {
+        return NextResponse.json({ error: 'Evento pertence a outra organização' }, { status: 400 });
+      }
+      if (evento.congregacaoId && congregacaoId && evento.congregacaoId !== congregacaoId) {
+        return NextResponse.json({ error: 'Evento pertence a outra congregação' }, { status: 400 });
+      }
+      eventoId = evento.id;
+    }
+
+    let campanhaId: string | null = null;
+    if (validated.campanhaId) {
+      if (!eventoId) {
+        return NextResponse.json({ error: 'Selecione o evento antes da campanha' }, { status: 400 });
+      }
+      const campanha = await prisma.campanha.findFirst({
+        where: { id: validated.campanhaId, eventoId },
+        select: { id: true, organizacaoId: true, congregacaoId: true },
+      });
+      if (!campanha) {
+        return NextResponse.json({ error: 'Campanha não encontrada para este evento' }, { status: 400 });
+      }
+      if (campanha.organizacaoId !== organizacaoId) {
+        return NextResponse.json({ error: 'Campanha pertence a outra organização' }, { status: 400 });
+      }
+      if (campanha.congregacaoId && congregacaoId && campanha.congregacaoId !== congregacaoId) {
+        return NextResponse.json({ error: 'Campanha pertence a outra congregação' }, { status: 400 });
+      }
+      campanhaId = campanha.id;
+    }
+
+    // Livro-razão único: INSCRICAO manual em evento com recebimentos automáticos
+    // duplicaria a receita (o recebimento por inscrição já lança EventoFinanceiro).
+    if (eventoId && validated.categoria === 'INSCRICAO') {
+      const recebidos = await prisma.pagamento.count({
+        where: { status: 'PAGO', inscricao: { eventoId } },
+      });
+      if (recebidos > 0) {
+        return NextResponse.json(
+          { error: 'Já existem recebimentos automáticos deste evento (inscrições). Registre novos recebimentos na tela de inscrições do evento.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const quando = validated.data ? parseDataFinanceira(validated.data) : new Date();
+    await assertPeriodoAberto(organizacaoId, quando);
+
+    const lancamento = await prisma.$transaction(async (tx) => {
+      const criado = await tx.eventoFinanceiro.create({
+        data: {
+          organizacaoId,
+          congregacaoId,
+          descricao: validated.descricao,
+          valor: validated.valor,
+          quando,
+          generoMovimentacao: validated.tipo,
+          categoria: (validated.categoria as 'DIZIMO' | 'OFERTA' | 'DOACAO' | 'INSCRICAO' | 'DESPESA' | 'OUTRO') || 'OUTRO',
+          fornecedor: validated.fornecedor || null,
+          responsavel: validated.responsavel || null,
+          observacoes: validated.observacoes || null,
+          categoriaFinanceiraId: validated.categoriaFinanceiraId || null,
+          eventoId,
+          campanhaId,
+        },
+        include: {
+          congregacao: { select: { id: true, nome: true } },
+          campanha: { select: { id: true, nome: true, principal: true } },
+        },
+      });
+
+      if (eventoId) await atualizarTotaisEvento(tx, eventoId);
+
+      return criado;
     });
 
     await writeAudit({
@@ -98,11 +167,13 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(lancamento, { status: 201 });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
-    if (error?.message === ORG_REQUIRED) {
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : '';
+    if (mensagem === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (mensagem === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (mensagem === ORG_FORBIDDEN) return orgForbiddenResponse();
+    if (mensagem === PERIODO_FECHADO) return periodoFechadoResponse();
+    if (mensagem === ORG_REQUIRED) {
       return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o do registro' }, { status: 400 });
     }
     if (error instanceof Error && error.name === 'ZodError') {

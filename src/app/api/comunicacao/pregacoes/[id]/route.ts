@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
+import { pregacaoEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireAuth();
+    const escopo = await getEscopoOrganizacao(request);
+    if (!(await hasPermission(escopo.user.id, 'pregacoes', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar pregações' }, { status: 403 });
+    }
     const { id } = await params;
 
     const pregacao = await prisma.pregacao.findUnique({
@@ -24,13 +30,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!pregacao) return NextResponse.json({ error: 'Pregação não encontrada' }, { status: 404 });
 
-    const podeVer = await canManageOrganization(user.id, pregacao.organizacaoId);
-    if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
+    await garantirOrganizacao(escopo, pregacao.organizacaoId, { entidade: 'Pregacao', entidadeId: id, req: request });
 
     return NextResponse.json({ pregacao });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/comunicacao/pregacoes/[id] error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
@@ -39,6 +47,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar pregações compartilhadas' }, { status: 403 });
     const { id } = await params;
     const hasPerm = await hasPermission(user.id, 'pregacoes', 'editar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para editar pregações' }, { status: 403 });
@@ -49,7 +58,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const canManage = await canManageOrganization(user.id, existing.organizacaoId);
     if (!canManage) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, pregacaoEscritaSchema);
     const {
       liturgiaId, titulo, descricao, tema, tipo, pregadorId, pregadorNome,
       data, referenciaLivro, referenciaCapitulo, referenciaVersIni, referenciaVersFim,
@@ -108,6 +117,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json({ pregacao });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -119,6 +130,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar pregações compartilhadas' }, { status: 403 });
     const { id } = await params;
     const hasPerm = await hasPermission(user.id, 'pregacoes', 'excluir');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para excluir pregações' }, { status: 403 });
@@ -133,6 +145,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

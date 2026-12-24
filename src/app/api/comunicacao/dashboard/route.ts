@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import {
   resolveOrgScope,
   ORG_FORBIDDEN,
@@ -14,10 +14,14 @@ import { indicadoresComunicacaoLegado } from '@/lib/indicadores';
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'comunicacao', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar comunicação' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
+    const congregacaoId = searchParams.get('congregacaoId');
 
-    const scope = await resolveOrgScope(user, organizacaoId);
+    const scope = await resolveOrgScope(user, organizacaoId, congregacaoId);
 
     const filtros = {
       organizacaoIds: scope.requestedOrgId
@@ -25,7 +29,7 @@ export async function GET(request: NextRequest) {
         : scope.mode === 'ALL'
           ? []
           : scope.orgIds,
-      congregacaoId: null,
+      congregacaoId: scope.congregacaoId,
       eventoId: null,
       categoria: null,
       status: null,

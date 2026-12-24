@@ -19,6 +19,8 @@ interface Membro {
   nome: string;
   email: string | null;
   telefone: string | null;
+  dataNascimento?: string | null;
+  autorizaMensagens?: boolean;
   status: string;
   dataEntrada: string | null;
   congregacao: { id: string; nome: string } | null;
@@ -43,6 +45,8 @@ export default function MembrosPage() {
     nome: '',
     email: '',
     telefone: '',
+    dataNascimento: '',
+    autorizaMensagens: false,
     congregacao: '',
     status: 'ATIVO',
     dataEntrada: '',
@@ -62,7 +66,7 @@ export default function MembrosPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', email: '', telefone: '', congregacao: '', status: 'ATIVO', dataEntrada: '' });
+    setForm({ organizacaoId: orgs.length === 1 ? orgs[0].id : '', nome: '', email: '', telefone: '', dataNascimento: '', autorizaMensagens: false, congregacao: '', status: 'ATIVO', dataEntrada: '' });
     setModalOpen(true);
   };
 
@@ -73,6 +77,8 @@ export default function MembrosPage() {
       nome: m.nome,
       email: m.email || '',
       telefone: m.telefone || '',
+      dataNascimento: m.dataNascimento ? m.dataNascimento.slice(0, 10) : '',
+      autorizaMensagens: m.autorizaMensagens ?? false,
       congregacao: m.congregacao?.nome || '',
       status: m.status,
       dataEntrada: m.dataEntrada ? m.dataEntrada.slice(0, 10) : '',
@@ -94,6 +100,8 @@ export default function MembrosPage() {
       nome: form.nome,
       email: form.email || null,
       telefone: form.telefone || null,
+      dataNascimento: form.dataNascimento || undefined,
+      autorizaMensagens: form.autorizaMensagens,
       congregacao: form.congregacao || undefined,
       status: form.status,
       dataEntrada: form.dataEntrada || undefined,
@@ -141,6 +149,8 @@ export default function MembrosPage() {
     { name: 'nome', label: 'Nome completo', value: form.nome, required: true, full: true },
     { name: 'email', label: 'E-mail', type: 'email', value: form.email },
     { name: 'telefone', label: 'Telefone', type: 'tel', value: form.telefone },
+    { name: 'dataNascimento', label: 'Data de nascimento', type: 'date', value: form.dataNascimento },
+    { name: 'autorizaMensagens', label: 'Autoriza receber mensagens', type: 'checkbox', value: form.autorizaMensagens, placeholder: 'Permite contato de aniversário pelo WhatsApp' },
     { name: 'congregacao', label: 'Congregação', value: form.congregacao, placeholder: 'Ex: Matriz' },
     {
       name: 'status', label: 'Status', type: 'select', value: form.status,

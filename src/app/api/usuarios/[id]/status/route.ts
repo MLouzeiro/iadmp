@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, hasPermission } from '@/lib/auth-helpers';
+import { requireAuth, hasPermission, canAssignRole } from '@/lib/auth-helpers';
 import { assertTargetUserScope, ORG_FORBIDDEN, orgForbiddenResponse } from '@/lib/tenant';
+import { usuarioStatusSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -13,7 +15,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'Sem permissão para alterar status' }, { status: 403 });
     }
 
-    const body = await request.json();
+    const body = await lerCorpo(request, usuarioStatusSchema);
     const { ativo } = body;
 
     if (typeof ativo !== 'boolean') {
@@ -24,7 +26,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'Não e possível desativar seu próprio usuário' }, { status: 400 });
     }
 
-    const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, congregacaoId: true } });
     if (!target) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
@@ -33,6 +35,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (target.role === 'SUPER_ADMIN' && requester.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Não e possível alterar status de SUPER_ADMIN' }, { status: 403 });
+    }
+
+    // Hierarquia: só altera o status de usuários de nível inferior ao seu (regra de segurança).
+    if (!(await canAssignRole(requester.id, target.role))) {
+      return NextResponse.json({ error: 'Sem permissão para alterar o status de um usuário de nível igual ou superior' }, { status: 403 });
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -48,6 +55,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           acao: ativo ? 'ATIVAR_USUARIO' : 'DESATIVAR_USUARIO',
           entidade: 'User',
           entidadeId: id,
+          congregacaoId: target.congregacaoId,
           detalhes: { nome: result.name },
         },
       });
@@ -57,6 +65,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     return NextResponse.json(updated);
   } catch (error) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error instanceof Error) {
       if (error.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
       if (error.message === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });

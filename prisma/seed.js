@@ -6,18 +6,22 @@ const prisma = new PrismaClient();
 const MODULOS = [
   { nome: 'Dashboard', permissoes: ['visualizar'] },
   { nome: 'Membros', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Batismos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Aniversariantes', permissoes: ['visualizar', 'editar'] },
   { nome: 'Lideranca', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Eventos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
-  { nome: 'Financeiro', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Financeiro', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'fechar', 'aprovar', 'recibos'] },
   { nome: 'Liturgia', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'publicar', 'imprimir', 'gerenciar_musicas', 'gerenciar_modelos', 'iniciar_culto', 'finalizar_culto'] },
   { nome: 'Avisos', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Galeria', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Banners', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Oportunidades', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
+  { nome: 'Ministerios', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
   { nome: 'Configuracoes', permissoes: ['visualizar', 'editar'] },
   { nome: 'Usuarios', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'ver_auditoria'] },
   { nome: 'Comunicacao', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'gerenciar_canais'] },
   { nome: 'Pregacoes', permissoes: ['visualizar', 'criar', 'editar', 'excluir', 'publicar', 'destacar'] },
+  { nome: 'Tarefas', permissoes: ['visualizar', 'criar', 'editar', 'excluir'] },
 ];
 
 const PERFIS_CONFIG = {
@@ -29,14 +33,18 @@ const PERFIS_CONFIG = {
     descricao: 'Administrador da igreja',
     permissoes: [
       'dashboard:visualizar', 'membros:visualizar', 'membros:criar', 'membros:editar', 'membros:excluir',
+      'batismos:visualizar', 'batismos:criar', 'batismos:editar', 'batismos:excluir',
+      'aniversariantes:visualizar', 'aniversariantes:editar',
       'lideranca:visualizar', 'lideranca:criar', 'lideranca:editar', 'lideranca:excluir',
       'eventos:visualizar', 'eventos:criar', 'eventos:editar', 'eventos:excluir',
       'financeiro:visualizar', 'financeiro:criar', 'financeiro:editar', 'financeiro:excluir',
+      'financeiro:fechar', 'financeiro:aprovar', 'financeiro:recibos',
       'liturgia:visualizar', 'liturgia:criar', 'liturgia:editar', 'liturgia:excluir',
       'avisos:visualizar', 'avisos:criar', 'avisos:editar', 'avisos:excluir',
       'galeria:visualizar', 'galeria:criar', 'galeria:editar', 'galeria:excluir',
       'banners:visualizar', 'banners:criar', 'banners:editar', 'banners:excluir',
       'oportunidades:visualizar', 'oportunidades:criar', 'oportunidades:editar', 'oportunidades:excluir',
+      'ministerios:visualizar', 'ministerios:criar', 'ministerios:editar', 'ministerios:excluir',
       'configuracoes:visualizar', 'configuracoes:editar',
       'usuarios:visualizar', 'usuarios:criar', 'usuarios:editar', 'usuarios:ver_auditoria',
       'comunicacao:visualizar', 'comunicacao:criar', 'comunicacao:editar', 'comunicacao:excluir', 'comunicacao:gerenciar_canais',
@@ -47,10 +55,13 @@ const PERFIS_CONFIG = {
     descricao: 'Lider de ministério ou departamento',
     permissoes: [
       'dashboard:visualizar', 'membros:visualizar', 'membros:criar', 'membros:editar',
+      'batismos:visualizar', 'batismos:criar', 'batismos:editar',
+      'aniversariantes:visualizar',
       'lideranca:visualizar', 'eventos:visualizar', 'eventos:criar', 'eventos:editar',
       'liturgia:visualizar', 'liturgia:criar', 'liturgia:editar',
       'avisos:visualizar', 'avisos:criar', 'galeria:visualizar', 'galeria:criar',
       'banners:visualizar', 'banners:criar',
+      'ministerios:visualizar', 'ministerios:criar', 'ministerios:editar',
       'comunicacao:visualizar', 'comunicacao:criar', 'comunicacao:editar',
       'pregacoes:visualizar', 'pregacoes:criar', 'pregacoes:editar',
     ],
@@ -134,12 +145,48 @@ async function main() {
   const permissoesMap = await seedPermissoes();
   const perfisMap = await seedPerfis(permissoesMap);
 
+  function slugify(str) {
+    return str
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+  }
+
   let organizacao = await prisma.organizacao.findFirst({ where: { nome: 'IADMP - Igreja Assembleia de Deus Ministerio da Promessa' } });
   if (!organizacao) {
     organizacao = await prisma.organizacao.create({
-      data: { nome: 'IADMP - Igreja Assembleia de Deus Ministerio da Promessa', descricao: 'Igreja principal' },
+      data: { 
+        nome: 'IADMP - Igreja Assembleia de Deus Ministerio da Promessa', 
+        descricao: 'Igreja principal',
+        slug: 'iadmp-central',
+      },
     });
     console.log('Organizacao criada:', organizacao.nome);
+  } else if (!organizacao.slug) {
+    const baseSlug = slugify(organizacao.nome);
+    let uniqueSlug = baseSlug;
+    let counter = 1;
+    while (await prisma.organizacao.findUnique({ where: { slug: uniqueSlug } })) {
+      uniqueSlug = `${baseSlug}-${counter++}`;
+    }
+    organizacao = await prisma.organizacao.update({
+      where: { id: organizacao.id },
+      data: { slug: uniqueSlug },
+    });
+    console.log('Slug atualizado para organizacao existente:', organizacao.slug);
+  }
+
+  // Plano de contas padrão (Financeiro v2) — idempotente
+  const planoIds = {};
+  for (const conta of require('../src/data/plano-contas-padrao.json')) {
+    const c = await prisma.contaContabil.upsert({
+      where: { organizacaoId_codigo: { organizacaoId: organizacao.id, codigo: conta.codigo } },
+      update: {},
+      create: { organizacaoId: organizacao.id, codigo: conta.codigo, nome: conta.nome, tipo: conta.tipo, paiId: conta.pai ? planoIds[conta.pai] : null },
+    });
+    planoIds[conta.codigo] = c.id;
   }
 
   const adminPasswordHash = await bcrypt.hash('admin123', 10);
@@ -320,6 +367,8 @@ async function main() {
 
   await seedLiturgiaData(organizacao.id, admin.id);
   await seedVersiculos(organizacao.id);
+  await seedPaginaPublica(organizacao.id);
+  await seedPublicacaoDemo(organizacao.id, admin.id);
 
   console.log('Seed concluido com sucesso!');
 }
@@ -669,6 +718,52 @@ async function seedVersiculos(organizacaoId) {
     }
   }
   console.log('  Versiculos criados:', count);
+}
+
+async function seedPaginaPublica(organizacaoId) {
+  const existing = await prisma.paginaPublica.findUnique({ where: { organizacaoId } });
+  if (!existing) {
+    await prisma.paginaPublica.create({
+      data: {
+        organizacaoId,
+        conteudo: {},
+        secaoHero: { titulo: 'Bem-vindos à nossa Igreja', subtitulo: 'Uma comunidade de fé, amor e esperança' },
+        secaoSobre: { titulo: 'Sobre Nós', texto: 'Somos uma igreja comprometida com o Evangelho.' },
+        secaoEventos: { titulo: 'Próximos Eventos', exibir: true },
+        secaoLideranca: { titulo: 'Nossa Liderança', exibir: true },
+        secaoGaleria: { titulo: 'Galeria', exibir: true },
+        secaoContato: { titulo: 'Contato', exibir: true },
+        secaoPregacoes: { titulo: 'Pregações Recentes', exibir: true },
+      },
+    });
+    console.log('PaginaPublica criada');
+  }
+}
+
+async function seedPublicacaoDemo(organizacaoId, autorId) {
+  const existing = await prisma.publicacao.findFirst({ where: { titulo: 'Boas-vindas ao Sistema Multi-Igrejas' } });
+  if (!existing) {
+    const pub = await prisma.publicacao.create({
+      data: {
+        titulo: 'Boas-vindas ao Sistema Multi-Igrejas',
+        conteudo: 'Este é um aviso de demonstração do sistema de publicação centralizada.',
+        tipo: 'AVISO',
+        autorId,
+        status: 'PUBLICADA',
+        publicadoEm: new Date(),
+        publicadoPorId: autorId,
+        destinos: {
+          create: {
+            organizacaoId,
+            status: 'PUBLICADO',
+            publicadoEm: new Date(),
+            publicadoPorId: autorId,
+          },
+        },
+      },
+    });
+    console.log('Publicacao demo criada:', pub.id);
+  }
 }
 
 main()

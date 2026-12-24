@@ -1,0 +1,172 @@
+[
+  {
+    "codigo": "1",
+    "nome": "Ativo",
+    "tipo": "ATIVO"
+  },
+  {
+    "codigo": "1.1",
+    "nome": "Caixa",
+    "tipo": "ATIVO",
+    "pai": "1"
+  },
+  {
+    "codigo": "1.2",
+    "nome": "Bancos conta movimento",
+    "tipo": "ATIVO",
+    "pai": "1"
+  },
+  {
+    "codigo": "1.3",
+    "nome": "Aplicações financeiras",
+    "tipo": "ATIVO",
+    "pai": "1"
+  },
+  {
+    "codigo": "2",
+    "nome": "Passivo e Patrimônio Social",
+    "tipo": "PASSIVO"
+  },
+  {
+    "codigo": "2.1",
+    "nome": "Obrigações a pagar",
+    "tipo": "PASSIVO",
+    "pai": "2"
+  },
+  {
+    "codigo": "2.2",
+    "nome": "Encargos sociais a recolher",
+    "tipo": "PASSIVO",
+    "pai": "2"
+  },
+  {
+    "codigo": "2.3",
+    "nome": "Patrimônio social",
+    "tipo": "PASSIVO",
+    "pai": "2"
+  },
+  {
+    "codigo": "2.4",
+    "nome": "Superávit/Déficit acumulado",
+    "tipo": "PASSIVO",
+    "pai": "2"
+  },
+  {
+    "codigo": "3",
+    "nome": "Receitas",
+    "tipo": "RECEITA"
+  },
+  {
+    "codigo": "3.1",
+    "nome": "Dízimos",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.2",
+    "nome": "Ofertas",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.3",
+    "nome": "Doações",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.4",
+    "nome": "Campanhas e eventos",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.5",
+    "nome": "Repasses recebidos",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.6",
+    "nome": "Receitas financeiras (rendimentos)",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.7",
+    "nome": "Trabalho voluntário e gratuidades (ITG 2002)",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "3.9",
+    "nome": "Outras receitas",
+    "tipo": "RECEITA",
+    "pai": "3"
+  },
+  {
+    "codigo": "4",
+    "nome": "Despesas",
+    "tipo": "DESPESA"
+  },
+  {
+    "codigo": "4.1",
+    "nome": "Administrativas",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.2",
+    "nome": "Manutenção e infraestrutura",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.3",
+    "nome": "Pessoal, prebenda e encargos (INSS/FGTS)",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.4",
+    "nome": "Missões",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.5",
+    "nome": "Ação social",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.6",
+    "nome": "Eventos e ministérios",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.7",
+    "nome": "Repasses à sede",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.8",
+    "nome": "Despesas financeiras e tarifas bancárias",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.9",
+    "nome": "Trabalho voluntário e gratuidades (ITG 2002)",
+    "tipo": "DESPESA",
+    "pai": "4"
+  },
+  {
+    "codigo": "4.99",
+    "nome": "Outras despesas",
+    "tipo": "DESPESA",
+    "pai": "4"
+  }
+]

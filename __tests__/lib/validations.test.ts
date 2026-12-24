@@ -1,6 +1,7 @@
 ﻿import {
   membroSchema,
   eventoSchema,
+  eventoCreateSchema,
   avisoSchema,
   financeiroSchema,
   loginSchema,
@@ -101,6 +102,88 @@ describe('validations — schemas Zod', () => {
       });
       expect(result.success).toBe(true);
     });
+
+    it('rejeita hora de término anterior \u00e0 hora de in\u00edcio no mesmo dia', () => {
+      const result = eventoSchema.safeParse({
+        nome: 'Culto',
+        dataInicio: '2026-10-03',
+        dataEvento: '2026-10-03',
+        horaInicio: '19:30',
+        dataFim: '2026-10-03',
+        horaFim: '18:00',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('aceita término posterior ao início (mesmo dia e dia seguinte)', () => {
+      expect(
+        eventoSchema.safeParse({
+          nome: 'Culto',
+          dataInicio: '2026-10-03',
+          dataEvento: '2026-10-03',
+          horaInicio: '19:30',
+          dataFim: '2026-10-03',
+          horaFim: '21:00',
+        }).success
+      ).toBe(true);
+      expect(
+        eventoSchema.safeParse({
+          nome: 'Congresso',
+          dataInicio: '2026-10-03',
+          dataEvento: '2026-10-03',
+          horaInicio: '23:00',
+          dataFim: '2026-10-04',
+          horaFim: '12:00',
+        }).success
+      ).toBe(true);
+    });
+
+    it('aceita editar sem hora de in\u00edcio (evento antigo sem hora definida)', () => {
+      const result = eventoSchema.safeParse({
+        nome: 'Culto antigo',
+        dataInicio: '2025-04-20',
+        dataEvento: '2025-04-20',
+        dataFim: '2025-04-21',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('eventoCreateSchema', () => {
+    const dataFutura = () => {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() + 7);
+      return d.toISOString().slice(0, 10);
+    };
+
+    it('exige a hora de in\u00edcio na cria\u00e7\u00e3o', () => {
+      const result = eventoCreateSchema.safeParse({
+        nome: 'Culto',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('rejeita data+hora de in\u00edcio no passado ao criar', () => {
+      const result = eventoCreateSchema.safeParse({
+        nome: 'Culto',
+        dataInicio: '2020-01-01',
+        dataEvento: '2020-01-01',
+        horaInicio: '19:30',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('aceita cria\u00e7\u00e3o com data e hora futuras', () => {
+      const result = eventoCreateSchema.safeParse({
+        nome: 'Culto',
+        dataInicio: dataFutura(),
+        dataEvento: dataFutura(),
+        horaInicio: '19:30',
+      });
+      expect(result.success).toBe(true);
+    });
   });
 
   describe('avisoSchema', () => {
@@ -112,9 +195,20 @@ describe('validations — schemas Zod', () => {
       const result = avisoSchema.safeParse({
         titulo: 'Reunião de líderes',
         descricao: 'Sexta às 19h',
-        prioridade: 'ALTA',
+        urgencia: 'ALTA',
       });
-            expect(result.success).toBe(true);
+      expect(result.success).toBe(true);
+    });
+
+    it('aceita campos opcionais nulos (categoria, dataFim, publicoAlvo)', () => {
+      const result = avisoSchema.safeParse({
+        titulo: 'Aviso importante',
+        descricao: 'Programação semanal',
+        categoria: null,
+        dataFim: null,
+        publicoAlvo: null,
+      });
+      expect(result.success).toBe(true);
     });
 
     it('rejeita dataFim anterior \u00e0 data do evento', () => {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, Images } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Pencil, Trash2, Images, Sparkles } from 'lucide-react';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import Badge, { statusBadgeVariant } from '@/components/ui/Badge';
@@ -9,7 +10,9 @@ import Modal, { ModalField } from '@/components/ui/Modal';
 import EmptyState from '@/components/ui/EmptyState';
 import SearchBar from '@/components/ui/SearchBar';
 import { useToast } from '@/components/ui/Toast';
+import UploadField from '@/components/ui/UploadField';
 import styles from '@/components/ui/form.module.css';
+import pageStyles from './page.module.css';
 import { useOrganizacoes } from '@/hooks/useOrganizacoes';
 
 interface Banner {
@@ -32,7 +35,7 @@ function paraInputDate(valor: string | null | undefined): string {
 
 export default function BannersAdminPage() {
   const { toast, confirm } = useToast();
-  const { orgs, loading: orgsLoading, multiOrg } = useOrganizacoes();
+  const { orgs, loading: orgsLoading, multiOrg, orgAtualId } = useOrganizacoes();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -63,7 +66,7 @@ export default function BannersAdminPage() {
   const openNovo = () => {
     setEditando(null);
     setForm({
-      organizacaoId: orgs.length === 1 ? orgs[0].id : '',
+      organizacaoId: orgAtualId || (orgs.length === 1 ? orgs[0].id : ''),
       titulo: '',
       imagemUrl: '',
       tipo: 'BANNER',
@@ -79,7 +82,7 @@ export default function BannersAdminPage() {
   const openEditar = (b: Banner) => {
     setEditando(b);
     setForm({
-      organizacaoId: b.organizacaoId || (orgs.length === 1 ? orgs[0].id : ''),
+      organizacaoId: b.organizacaoId || orgAtualId || (orgs.length === 1 ? orgs[0].id : ''),
       titulo: b.titulo || '',
       imagemUrl: b.imagemUrl,
       tipo: b.tipo,
@@ -93,8 +96,12 @@ export default function BannersAdminPage() {
   };
 
   const salvar = async () => {
+    if (multiOrg && !form.organizacaoId) {
+      toast('Selecione a organização.', 'warn');
+      return;
+    }
     if (!form.imagemUrl.trim()) {
-      toast('Informe a URL da imagem.', 'warn');
+      toast('Informe a URL da imagem ou envie um arquivo.', 'warn');
       return;
     }
     const payload = {
@@ -145,11 +152,12 @@ export default function BannersAdminPage() {
           type: 'select' as const,
           value: form.organizacaoId,
           required: true,
+          placeholder: 'Selecione a organização',
           options: orgs.map((o) => ({ value: o.id, label: o.nome })),
         }]
       : []),
     { name: 'titulo', label: 'Título', value: form.titulo, full: true },
-    { name: 'imagemUrl', label: 'URL da imagem', value: form.imagemUrl, required: true, full: true, placeholder: '/images/... ou https://...' },
+    { name: 'imagemUrl', label: 'URL da imagem (opcional)', value: form.imagemUrl, full: true, placeholder: 'https://... ou /images/... — ou envie um arquivo abaixo' },
     {
       name: 'tipo', label: 'Tipo', type: 'select', value: form.tipo,
       options: [
@@ -179,7 +187,14 @@ export default function BannersAdminPage() {
       <PageHead
         title="Banners e Flyers"
         subtitle="Carrossel interativo no topo do site público"
-        actions={<Button icon={<Plus size={16} />} onClick={openNovo} size="sm" disabled={orgsLoading}>Novo Banner</Button>}
+        actions={
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link href="/admin/banners/editor" style={{ textDecoration: 'none' }}>
+              <Button variant="secondary" icon={<Sparkles size={16} />} size="sm">Criar com editor</Button>
+            </Link>
+            <Button icon={<Plus size={16} />} onClick={openNovo} size="sm" disabled={orgsLoading}>Novo Banner</Button>
+          </div>
+        }
       />
 
       <div className={styles.toolbar}>
@@ -196,50 +211,30 @@ export default function BannersAdminPage() {
           action={<Button icon={<Plus size={16} />} onClick={openNovo} size="sm">Novo Banner</Button>}
         />
       ) : (
-        <div style={{ display: 'grid', gap: '0.75rem' }}>
+        <div className={pageStyles.list}>
           {filtrados.map((b) => (
-            <div
-              key={b.id}
-              style={{
-                display: 'flex',
-                gap: '1rem',
-                padding: '0.75rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-card)',
-                alignItems: 'center',
-              }}
-            >
+            <div key={b.id} className={pageStyles.row}>
               <img
+                className={pageStyles.thumb}
                 src={b.imagemUrl}
                 alt={b.titulo || 'Banner'}
-                style={{
-                  width: '120px',
-                  height: '68px',
-                  objectFit: 'cover',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  flexShrink: 0,
-                }}
               />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                  <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                    {b.titulo || 'Sem título'}
-                  </span>
+              <div className={pageStyles.info}>
+                <div className={pageStyles.titleRow}>
+                  <span className={pageStyles.title}>{b.titulo || 'Sem título'}</span>
                   <Badge variant="gold">{b.tipo}</Badge>
                   <Badge variant={statusBadgeVariant(b.ativo ? 'ATIVO' : 'INATIVO')}>
                     {b.ativo ? 'ATIVO' : 'INATIVO'}
                   </Badge>
                 </div>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className={pageStyles.meta}>
                   {b.imagemUrl}
                   {' · '}Ordem {b.ordem}
                   {b.dataInicio ? ` · Desde ${paraInputDate(b.dataInicio)}` : ''}
                   {b.dataFim ? ` · Até ${paraInputDate(b.dataFim)}` : ''}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: '0.35rem', flexShrink: 0 }}>
+              <div className={pageStyles.actions}>
                 <Button variant="secondary" size="sm" icon={<Pencil size={13} />} onClick={() => openEditar(b)}>
                   Editar
                 </Button>
@@ -262,7 +257,17 @@ export default function BannersAdminPage() {
         onClose={() => setModalOpen(false)}
         onSave={salvar}
         saveLabel={editando ? 'Salvar alterações' : 'Criar banner'}
-      />
+      >
+        <UploadField
+          organizacaoId={form.organizacaoId || orgAtualId || (orgs.length === 1 ? orgs[0].id : '')}
+          value={form.imagemUrl}
+          onChange={(url) => setForm((p) => ({ ...p, imagemUrl: url }))}
+          pasta="banners"
+          entityTipo="Banner"
+          entityId={editando?.id}
+          label="Ou envie uma imagem do dispositivo"
+        />
+      </Modal>
     </div>
   );
 }

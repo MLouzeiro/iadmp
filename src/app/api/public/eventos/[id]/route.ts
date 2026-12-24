@@ -30,11 +30,6 @@ function extrairIp(request: NextRequest): string {
   );
 }
 
-function dataBR(iso: string | Date) {
-  const d = iso instanceof Date ? iso : new Date(iso);
-  return d.toLocaleDateString('pt-BR');
-}
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -50,6 +45,7 @@ export async function GET(
         dataEvento: true,
         dataInicio: true,
         dataFim: true,
+        exibirContagemRegressiva: true,
         local: true,
         status: true,
         observacoes: true,
@@ -57,6 +53,7 @@ export async function GET(
         aceitaInscricoes: true,
         limiteInscricoes: true,
         taxaInscricao: true,
+        imagemUrl: true,
       },
     });
 
@@ -71,10 +68,11 @@ export async function GET(
     return NextResponse.json({
       evento: {
         ...evento,
-        dataEvento: dataBR(evento.dataEvento),
+        dataEvento: evento.dataEvento ? new Date(evento.dataEvento).toISOString() : '',
         inscricoes: total,
         vagasRestantes: evento.limiteInscricoes != null ? Math.max(0, evento.limiteInscricoes - total) : null,
       },
+      agoraServidor: new Date().toISOString(),
     });
   } catch (error) {
     console.error('GET /api/public/eventos/[id] error:', error);

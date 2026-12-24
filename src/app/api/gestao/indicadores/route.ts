@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
       dataFim: searchParams.get('dataFim') || undefined,
     });
 
-    const scope = await resolveOrgScope(user, searchParams.get('organizacaoId'));
+    const scope = await resolveOrgScope(user, searchParams.get('organizacaoId'), searchParams.get('congregacaoId'));
 
     const filtros = {
       organizacaoIds: scope.requestedOrgId
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         : scope.mode === 'ALL'
           ? []
           : scope.orgIds,
-      congregacaoId: searchParams.get('congregacaoId'),
+      congregacaoId: scope.congregacaoId || searchParams.get('congregacaoId'),
       eventoId: searchParams.get('eventoId'),
       categoria: searchParams.get('categoria'),
       status: searchParams.get('status'),

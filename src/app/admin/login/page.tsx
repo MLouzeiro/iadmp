@@ -3,13 +3,12 @@
 import { useState, useEffect } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, ArrowRight, Church, Users, CalendarDays, Music, Shield, Mail, Lock } from 'lucide-react';
+import Link from 'next/link';
 import styles from './login.module.css';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -46,165 +45,93 @@ export default function LoginPage() {
 
   return (
     <div className={styles.page}>
-      {/* Background decorations */}
-      <div className={styles.bgDecor}>
-        <div className={`${styles.bgCircle} ${styles.bgCircle1}`} />
-        <div className={`${styles.bgCircle} ${styles.bgCircle2}`} />
-        <div className={`${styles.bgCircle} ${styles.bgCircle3}`} />
-        <div className={`${styles.bgLine} ${styles.bgLine1}`} />
-        <div className={`${styles.bgLine} ${styles.bgLine2}`} />
-      </div>
+      <aside className={styles.art}>
+        <Link href="/" className={styles.brand} aria-label="Voltar ao portal">
+          <span className={styles.brandMark}>IA</span>
+          <span className={styles.brandName}>
+            IAD<span>MP</span>
+            <small className={styles.brandSub}>Ministério da Promessa</small>
+          </span>
+        </Link>
 
-      {/* Institutional area */}
-      <div className={styles.brand}>
-        <div className={styles.brandContent}>
-          <div className={styles.brandLogo}>
-            <div className={styles.brandIcon}>
-              <img src="/images/logo.png" alt="IADMP" />
-            </div>
-            <span className={styles.brandName}>IADMP</span>
-          </div>
-
-          <h1 className={styles.brandTitle}>
-            Organize seu<br />
-            ministério com<br />
-            <span className={styles.brandHighlight}>excelência</span>
-          </h1>
-
-          <p className={styles.brandDesc}>
-            Gerencie escalas, repertórios e membros do seu
-            ministério de louvor em um só lugar.
-          </p>
-
-          <div className={styles.benefits}>
-            <div className={styles.benefit}>
-              <div className={styles.benefitIcon}>
-                <Users size={16} />
-              </div>
-              <span>Gestão de membros</span>
-            </div>
-            <div className={styles.benefit}>
-              <div className={styles.benefitIcon}>
-                <CalendarDays size={16} />
-              </div>
-              <span>Escalas inteligentes</span>
-            </div>
-            <div className={styles.benefit}>
-              <div className={styles.benefitIcon}>
-                <Music size={16} />
-              </div>
-              <span>Repertório completo</span>
-            </div>
-            <div className={styles.benefit}>
-              <div className={styles.benefitIcon}>
-                <Shield size={16} />
-              </div>
-              <span>Seguro e confiável</span>
-            </div>
-          </div>
+        <div className={styles.artBody}>
+          <span className={styles.kicker}>Área restrita</span>
+          <h2>Servir com excelência começa aqui.</h2>
+          <blockquote>
+            “Tudo o que fizerem, façam de todo o coração, como para o Senhor.”
+            <span>COLOSSENSES 3:23</span>
+          </blockquote>
         </div>
 
-        <div className={styles.brandFooter}>
-          &copy; {new Date().getFullYear()} IADMP. Todos os direitos reservados.
-        </div>
-      </div>
+        <p className={styles.artFoot}>
+          Acesso exclusivo para líderes, secretaria, tesouraria e equipe de comunicação.
+        </p>
+      </aside>
 
-      {/* Login area */}
-      <div className={styles.formArea}>
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardLogo}>
-              <Church size={26} />
-            </div>
-            <h2>Bem-vindo de volta</h2>
-            <p>Entre na sua conta para continuar</p>
-          </div>
+      <div className={styles.formWrap}>
+        <div className={styles.loginCard}>
+          <Link href="/" className={`${styles.brand} ${styles.brandCenter}`} aria-label="Voltar ao portal">
+            <span className={styles.brandMark}>IA</span>
+            <span className={styles.brandName}>
+              IAD<span>MP</span>
+              <small className={styles.brandSub}>Painel administrativo</small>
+            </span>
+          </Link>
+
+          <h1>Bem-vindo de volta</h1>
+          <p className={styles.sub}>Entre com suas credenciais para acessar o painel.</p>
 
           {error && (
-            <div className={styles.error} role="alert">
-              <span className={styles.errorDot} />
+            <p className={styles.error} role="alert">
               {error}
-            </div>
+            </p>
           )}
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <div className={styles.field}>
-              <label htmlFor="email">Email</label>
-              <div className={styles.inputWrapper}>
-                <Mail size={18} className={styles.inputIcon} />
-                <input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                />
-              </div>
+              <label htmlFor="email">E-mail</label>
+              <input
+                id="email"
+                type="email"
+                placeholder="seu@email.com"
+                autoFocus
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={loading}
+              />
             </div>
 
             <div className={styles.field}>
-              <div className={styles.fieldHeader}>
-                <label htmlFor="password">Senha</label>
-                <a href="#" className={styles.forgot} onClick={(e) => e.preventDefault()}>
-                  Esqueci minha senha
-                </a>
-              </div>
-              <div className={styles.inputWrapper}>
-                <Lock size={18} className={styles.inputIcon} />
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Sua senha"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  className={styles.passwordToggle}
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
+              <label htmlFor="password">Senha</label>
+              <input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+              />
             </div>
 
-            <button
-              type="submit"
-              className={styles.submit}
-              disabled={loading}
-            >
+            <button type="submit" className={styles.submit} disabled={loading}>
               {loading ? (
                 <span className={styles.loading}>
                   <span className={styles.spinner} />
                   Entrando...
                 </span>
               ) : (
-                <>
-                  Entrar
-                  <ArrowRight size={18} />
-                </>
+                'Entrar no painel'
               )}
             </button>
           </form>
 
-          <div className={styles.cardFooter}>
-            <p>
-              Problemas com acesso?{' '}
-              <span className={styles.support}>Fale com o administrador</span>
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.mobileFooter}>
-          &copy; {new Date().getFullYear()} IADMP. Todos os direitos reservados.
+          <p className={styles.back}>
+            <Link href="/">← Voltar ao portal</Link>
+          </p>
         </div>
       </div>
     </div>

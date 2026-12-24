@@ -14,8 +14,8 @@ import { POST as contatoPOST } from '@/app/api/public/contato/route';
 import { GET as liderancaPublicaGET } from '@/app/api/public/lideranca/route';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
+jest.mock('@/lib/prisma', () => {
+  const prismaMock: Record<string, unknown> = {
     aviso: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
@@ -23,12 +23,22 @@ jest.mock('@/lib/prisma', () => ({
       update: jest.fn().mockResolvedValue({ id: 'a1' }),
       delete: jest.fn().mockResolvedValue({}),
     },
+    fechamentoMensal: { findFirst: jest.fn().mockResolvedValue(null) },
     eventoFinanceiro: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 'f1' }),
       update: jest.fn().mockResolvedValue({ id: 'f1' }),
       delete: jest.fn().mockResolvedValue({}),
+      aggregate: jest.fn().mockResolvedValue({ _sum: { valor: 100 } }),
+    },
+    evento: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'ev1', organizacaoId: 'org1' }),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    campanha: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({}),
     },
     galeriaItem: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -56,8 +66,10 @@ jest.mock('@/lib/prisma', () => ({
     auditLog: {
       create: jest.fn().mockResolvedValue({}),
     },
-  },
-}));
+  };
+  prismaMock.$transaction = (fn: (tx: unknown) => unknown) => fn(prismaMock);
+  return { prisma: prismaMock };
+});
 
 jest.mock('@/lib/audit', () => ({
   writeAudit: jest.fn().mockResolvedValue(undefined),
@@ -74,6 +86,7 @@ jest.mock('@/lib/tenant', () => ({
   resolveTargetOrgId: jest.fn().mockResolvedValue('org1'),
   resolveCongregacaoId: jest.fn().mockResolvedValue('cong1'),
   assertOrgAccess: jest.fn().mockResolvedValue(undefined),
+  resolvePublicOrganizacaoId: jest.fn().mockResolvedValue('org1'),
   ORG_FORBIDDEN: 'ORG_FORBIDDEN',
   ORG_REQUIRED: 'ORG_REQUIRED',
   orgForbiddenResponse: () => new Response(JSON.stringify({ error: 'Acesso negado' }), { status: 403 }),

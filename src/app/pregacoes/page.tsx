@@ -1,11 +1,21 @@
 import type { Metadata } from 'next';
-import PregacoesList from '@/components/public/PregacoesList';
+import PageHero from '@/components/public/portal/PageHero';
+import PortalPregacoesPage from '@/components/public/portal/PortalPregacoesPage';
 
 export const metadata: Metadata = {
-  title: 'Pregações - IADMP',
-  description: 'Mensagens pregadas na Igreja Assembleia de Deus Missão da Promessa.',
+  title: 'Pregações — IADMPMA',
+  description: 'Mensagens e pregações da Palavra para edificar sua fé.',
 };
 
 export default function PregacoesPage() {
-  return <PregacoesList />;
+  return (
+    <>
+      <PageHero
+        crumbs={['Início', 'Pregações']}
+        title="Pregações e mensagens"
+        sub="A Palavra pregada com unção, para ouvir, assistir e meditar a qualquer hora."
+      />
+      <PortalPregacoesPage />
+    </>
+  );
 }

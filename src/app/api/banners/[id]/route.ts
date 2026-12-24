@@ -8,6 +8,8 @@ import {
   orgForbiddenResponse,
 } from '@/lib/tenant';
 import { parseDataDateOnly } from '@/lib/datas';
+import { bannerAtualizarSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 export async function GET(
   request: NextRequest,
@@ -15,12 +17,17 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'banners', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar banners' }, { status: 403 });
+    }
     const { id } = await params;
     const banner = await prisma.banner.findUnique({ where: { id } });
     if (!banner) return NextResponse.json({ error: 'Banner não encontrado' }, { status: 404 });
     await assertOrgAccess(user.id, banner.organizacaoId, request);
     return NextResponse.json(banner);
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -35,6 +42,7 @@ export async function PUT(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar banners compartilhados' }, { status: 403 });
     const podeEditar = await hasPermission(user.id, 'banners', 'editar');
     if (!podeEditar) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
@@ -44,7 +52,7 @@ export async function PUT(
 
     await assertOrgAccess(user.id, existing.organizacaoId, request);
 
-    const body = await request.json();
+    const body = await lerCorpo(request, bannerAtualizarSchema);
     const data: Record<string, unknown> = {};
     if (body.titulo !== undefined) data.titulo = body.titulo || null;
     if (body.imagemUrl !== undefined) data.imagemUrl = body.imagemUrl;
@@ -74,6 +82,8 @@ export async function PUT(
 
     return NextResponse.json(banner);
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
@@ -88,6 +98,7 @@ export async function DELETE(
 ) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar banners compartilhados' }, { status: 403 });
     const podeExcluir = await hasPermission(user.id, 'banners', 'excluir');
     if (!podeExcluir) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
@@ -111,6 +122,8 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

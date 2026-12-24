@@ -1,94 +1,97 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-
-const SLOT_DURATION_MS = 12 * 60 * 60 * 1000;
-
-function getCurrentSlot(): number {
-  const now = new Date();
-  return Math.floor(now.getTime() / SLOT_DURATION_MS);
-}
-
-function getSlotStart(slot: number): Date {
-  return new Date(slot * SLOT_DURATION_MS);
-}
-
-function getSlotEnd(slot: number): Date {
-  return new Date((slot + 1) * SLOT_DURATION_MS);
-}
-
-function getNextSlotStart(): Date {
-  const now = new Date();
-  const currentSlot = getCurrentSlot();
-  return getSlotEnd(currentSlot);
-}
+import { resolvePublicOrganizacaoId } from '@/lib/tenant';
+import { DIA_MS, janelaDiariaFortaleza } from '@/lib/versiculos';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const slug = searchParams.get('slug');
     const organizacaoId = searchParams.get('organizacaoId');
 
-    if (!organizacaoId) {
-      return NextResponse.json({ error: 'Selecione a organiza\u00e7\u00e3o do registro' }, { status: 400 });
+    const orgId = await resolvePublicOrganizacaoId({ slug, organizacaoId });
+    const agora = new Date();
+    const { slot: currentSlot, inicio, proximoEm } = janelaDiariaFortaleza(agora);
+    const proximoEmISO = proximoEm.toISOString();
+
+    if (!orgId) {
+      return NextResponse.json({
+        versiculo: null,
+        proximoEm: proximoEmISO,
+        slot: currentSlot,
+      });
     }
 
-    const currentSlot = getCurrentSlot();
-
     const versiculosAtivos = await prisma.versiculoDiario.findMany({
-      where: { organizacaoId, ativo: true },
+      where: { organizacaoId: orgId, ativo: true },
       select: { id: true },
     });
 
     if (versiculosAtivos.length === 0) {
       return NextResponse.json({
         versiculo: null,
-        proximoEm: getNextSlotStart().toISOString(),
+        proximoEm: proximoEmISO,
         slot: currentSlot,
       });
     }
 
-    const historicoRecente = await prisma.versiculoHistorico.findMany({
+    const historicoHoje = await prisma.versiculoHistorico.findFirst({
       where: {
-        slot: { gte: currentSlot - 6 },
+        slot: currentSlot,
+        versiculo: { organizacaoId: orgId, ativo: true },
       },
-      select: { versiculoId: true },
-      orderBy: { slot: 'desc' },
+      select: {
+        versiculo: {
+          select: { id: true, referencia: true, versiculo: true, reflexao: true },
+        },
+      },
     });
 
-    const idsRecentes = new Set(historicoRecente.map(h => h.versiculoId));
-
-    let versiculoSelecionado = await prisma.versiculoDiario.findFirst({
-      where: {
-        organizacaoId,
-        ativo: true,
-        id: { notIn: Array.from(idsRecentes) },
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    let versiculoSelecionado = historicoHoje?.versiculo ?? null;
 
     if (!versiculoSelecionado) {
+      const historicoRecente = await prisma.versiculoHistorico.findMany({
+        where: {
+          exibidoEm: { gte: new Date(inicio.getTime() - 6 * DIA_MS) },
+          versiculo: { organizacaoId: orgId },
+        },
+        select: { versiculoId: true },
+      });
+
+      const idsRecentes = new Set(historicoRecente.map(h => h.versiculoId));
+
       versiculoSelecionado = await prisma.versiculoDiario.findFirst({
-        where: { organizacaoId, ativo: true },
+        where: {
+          organizacaoId: orgId,
+          ativo: true,
+          id: { notIn: Array.from(idsRecentes) },
+        },
         orderBy: { createdAt: 'asc' },
       });
-    }
 
-    if (!versiculoSelecionado) {
-      return NextResponse.json({
-        versiculo: null,
-        proximoEm: getNextSlotStart().toISOString(),
-        slot: currentSlot,
-      });
-    }
+      if (!versiculoSelecionado) {
+        versiculoSelecionado = await prisma.versiculoDiario.findFirst({
+          where: { organizacaoId: orgId, ativo: true },
+          orderBy: { createdAt: 'asc' },
+        });
+      }
 
-    const existingHistory = await prisma.versiculoHistorico.findUnique({
-      where: { versiculoId_slot: { versiculoId: versiculoSelecionado.id, slot: currentSlot } },
-    });
+      if (!versiculoSelecionado) {
+        return NextResponse.json({
+          versiculo: null,
+          proximoEm: proximoEmISO,
+          slot: currentSlot,
+        });
+      }
 
-    if (!existingHistory) {
-      await prisma.versiculoHistorico.create({
-        data: {
+      await prisma.versiculoHistorico.upsert({
+        where: {
+          versiculoId_slot: { versiculoId: versiculoSelecionado.id, slot: currentSlot },
+        },
+        update: {},
+        create: {
           versiculoId: versiculoSelecionado.id,
           slot: currentSlot,
         },
@@ -102,7 +105,7 @@ export async function GET(request: NextRequest) {
         versiculo: versiculoSelecionado.versiculo,
         reflexao: versiculoSelecionado.reflexao,
       },
-      proximoEm: getNextSlotStart().toISOString(),
+      proximoEm: proximoEmISO,
       slot: currentSlot,
     });
   } catch (error) {

@@ -1,7 +1,18 @@
 import React from 'react';
 import styles from './form.module.css';
 
-export type BadgeVariant = 'ok' | 'warn' | 'err' | 'info' | 'mut' | 'gold';
+export type BadgeVariant =
+  | 'gold'
+  | 'green'
+  | 'red'
+  | 'blue'
+  | 'gray'
+  | 'violet'
+  | 'ok'
+  | 'warn'
+  | 'err'
+  | 'info'
+  | 'mut';
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -10,12 +21,17 @@ interface BadgeProps {
 }
 
 const variantClass: Record<BadgeVariant, string> = {
-  ok: styles.badgeOk,
-  warn: styles.badgeWarn,
-  err: styles.badgeErr,
-  info: styles.badgeInfo,
-  mut: styles.badgeMut,
   gold: styles.badgeGold,
+  green: styles.badgeGreen,
+  red: styles.badgeRed,
+  blue: styles.badgeBlue,
+  gray: styles.badgeGray,
+  violet: styles.badgeViolet,
+  ok: styles.badgeGreen,
+  warn: styles.badgeWarn,
+  err: styles.badgeRed,
+  info: styles.badgeBlue,
+  mut: styles.badgeGray,
 };
 
 export default function Badge({ variant = 'mut', children, className }: BadgeProps) {

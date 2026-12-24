@@ -6,7 +6,7 @@ import Link from 'next/link';
 import SectionHead from '@/components/ui/SectionHead';
 import { Mic, ArrowLeft, Calendar, User, BookOpen, ExternalLink, Trash2, Pencil, Send, Archive, Star, Share2, Copy, MessageCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../pregacoes.module.css';
+import styles from '@/app/admin/comunicacao/pregacoes/pregacoes.module.css';
 
 interface Pregacao {
   id: string;
@@ -179,7 +179,7 @@ export default function PregacaoDetailPage() {
             </>
           )}
           <Link href={`/admin/comunicacao/pregacoes/${id}/editar`} className={`${styles.btn} ${styles.btnSecondary}`}><Pencil size={14} /> Editar</Link>
-          <button onClick={handleDelete} className={`${styles.btn} ${styles.btnSecondary}`} style={{ color: '#e74c3c', borderColor: 'rgba(231,76,60,0.3)' }}><Trash2 size={14} /></button>
+          <button aria-label="Excluir pregação" onClick={handleDelete} className={`${styles.btn} ${styles.btnSecondary}`} style={{ color: 'var(--color-danger)', borderColor: 'rgba(231,76,60,0.3)' }}><Trash2 size={14} /></button>
         </div>
       </div>
 

@@ -1,6 +1,9 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission, canManageOrganization } from '@/lib/auth-helpers';
+import { getEscopoOrganizacao, filtroOrganizacao, garantirOrganizacao } from '@/lib/escopo';
+import { pregacaoEscritaSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 
 function slugify(text: string): string {
   return text
@@ -15,7 +18,10 @@ function slugify(text: string): string {
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireAuth();
+    const escopo = await getEscopoOrganizacao(request);
+    if (!(await hasPermission(escopo.user.id, 'pregacoes', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar pregações' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const organizacaoId = searchParams.get('organizacaoId');
     const status = searchParams.get('status');
@@ -28,23 +34,13 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
 
-    const where: Record<string, unknown> = {};
-    if (organizacaoId) {
-      const podeVer = await canManageOrganization(user.id, organizacaoId);
-      if (!podeVer) return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
-      where.organizacaoId = organizacaoId;
-    }
+    const where: Record<string, unknown> = {
+      ...(await filtroOrganizacao(escopo, organizacaoId, { entidade: 'Pregacao', req: request })),
+    };
     if (status) where.status = status;
     if (tipo) where.tipo = tipo;
     if (pregador) where.pregadorNome = { contains: pregador, mode: 'insensitive' };
 
-    if (!organizacaoId && user.role !== 'SUPER_ADMIN') {
-      const vinculos = await prisma.usuarioOrganizacao.findMany({
-        where: { userId: user.id },
-        select: { organizacaoId: true },
-      });
-      where.organizacaoId = { in: vinculos.map(v => v.organizacaoId) };
-    }
 
     if (busca) {
       const orConditions: Record<string, unknown>[] = [
@@ -91,9 +87,11 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ pregacoes, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão para esta organização' }, { status: 403 });
     console.error('GET /api/comunicacao/pregacoes error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
@@ -102,10 +100,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Somente o MASTER pode alterar pregações compartilhadas' }, { status: 403 });
     const hasPerm = await hasPermission(user.id, 'pregacoes', 'criar');
     if (!hasPerm) return NextResponse.json({ error: 'Sem permissão para criar pregações' }, { status: 403 });
 
-    const body = await request.json();
+    const body = await lerCorpo(request, pregacaoEscritaSchema);
     const {
       organizacaoId, liturgiaId, titulo, descricao, tema, tipo, pregadorId, pregadorNome,
       data, referenciaLivro, referenciaCapitulo, referenciaVersIni, referenciaVersFim,
@@ -189,6 +188,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ pregacao }, { status: 201 });
   } catch (error: unknown) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     const err = error as { message?: string };
     if (err.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (err.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });

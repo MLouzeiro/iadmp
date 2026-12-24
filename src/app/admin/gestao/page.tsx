@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import SectionHead from '@/components/ui/SectionHead';
+import { formatarDataBR } from '@/lib/datas';
 
 type Aba = 'visao' | 'indicadores' | 'pendências' | 'decisao' | 'auditoria' | 'relatórios';
 
@@ -198,8 +199,8 @@ function InfoKpi({ ind }: { ind: Indicador }) {
             <strong>Período:</strong> {String(ind.filtrosAplicados.periodo)}
           </p>
           <p>
-            <strong>De:</strong> {new Date(String(ind.filtrosAplicados.inicio)).toLocaleDateString('pt-BR')}
-            {' '}<strong>até:</strong> {new Date(String(ind.filtrosAplicados.fim)).toLocaleDateString('pt-BR')}
+            <strong>De:</strong> {formatarDataBR(String(ind.filtrosAplicados.inicio))}
+            {' '}<strong>até:</strong> {formatarDataBR(String(ind.filtrosAplicados.fim))}
           </p>
           {Array.isArray(ind.filtrosAplicados.organizacaoIds) &&
             (ind.filtrosAplicados.organizacaoIds as string[]).length > 0 && (
@@ -211,8 +212,8 @@ function InfoKpi({ ind }: { ind: Indicador }) {
   );
 }
 
-export default function GestaoPage() {
-  const [aba, setAba] = useState<Aba>('visao');
+export default function GestaoPage({ abaInicial = 'visao' }: { abaInicial?: Aba }) {
+  const [aba, setAba] = useState<Aba>(abaInicial);
   const [organizacoes, setOrganizacoes] = useState<Organizacao[]>([]);
   const [organizacaoId, setOrganizacaoId] = useState('');
   const [periodo, setPeriodo] = useState('mes_atual');
@@ -262,7 +263,12 @@ export default function GestaoPage() {
     }
   }, [periodo, organizacaoId, dataInicio, dataFim]);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void carregar();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [carregar]);
 
   const porGrupo = useMemo(() => {
     const grupos: Record<string, Indicador[]> = { pessoas: [], eventos: [], financeiro: [], conteudo: [] };
@@ -353,8 +359,8 @@ export default function GestaoPage() {
 
         {dados && (
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
-            {dados.periodo.label} · {new Date(dados.periodo.atual.inicio).toLocaleDateString('pt-BR')} a{' '}
-            {new Date(dados.periodo.atual.fim).toLocaleDateString('pt-BR')}
+            {dados.periodo.label} · {formatarDataBR(dados.periodo.atual.inicio)} a{' '}
+            {formatarDataBR(dados.periodo.atual.fim)}
           </p>
         )}
       </div>

@@ -31,6 +31,18 @@ export function parseDataDateOnly(valor: string): Date {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
 }
 
+/**
+ * Data CIVIL de movimentação financeira (`YYYY-MM-DD`), gravada ao MEIO-DIA de
+ * Fortaleza (15:00 UTC). Mantém o mesmo dia tanto nos componentes UTC (exibição)
+ * quanto no fuso da igreja — o que garante que um lançamento do dia 1 pertença ao
+ * mês correto no fechamento mensal (meia-noite UTC cairia no mês anterior em UTC-3).
+ */
+export function parseDataFinanceira(valor: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
+  if (!m) return new Date(valor);
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 15));
+}
+
 /** Converte Date/ISO em `YYYY-MM-DD` (componentes UTC) — pronto para `<input type="date">`. */
 export function paraInputDate(valor: string | Date | null | undefined): string {
   if (!valor) return '';
@@ -123,4 +135,80 @@ export function formatarContagem(dias: number | null): string {
   if (dias === 0) return 'hoje';
   if (dias === -1) return 'ontem';
   return `há ${Math.abs(dias)} dias`;
+}
+
+/**
+ * Fuso fixo do projeto: America/Fortaleza (UTC-3, sem horário de verão).
+ * local = UTC - 3h, logo UTC = local + 3h.
+ */
+const OFFSET_FORTALEZA_MS = 3 * 60 * 60 * 1000;
+const REGEX_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+const REGEX_DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Combina `YYYY-MM-DD` + `HH:mm` no fuso de Fortaleza em um instante (Date, UTC).
+ * - `19:30` em Fortaleza => `22:30Z` (nunca desloca o dia civil).
+ * - Hora vazia ou `00:00` => meia-noite UTC (convenção de data civil "sem hora definida").
+ * - `23:30` em 31/12 vira `02:30Z` de 01/01 do ano seguinte (sem estourar mês/ano).
+ */
+export function combinarDataHora(dataISO: string, hora?: string | null): Date {
+  const fonte = (dataISO ?? '').slice(0, 10);
+  if (!REGEX_DIA.test(fonte)) return new Date(dataISO ?? '');
+  const h = REGEX_HORA.test(hora ?? '') ? (hora as string) : '00:00';
+  if (h === '00:00') return parseDataDateOnly(fonte);
+  const [ano, mes, dia] = fonte.split('-').map(Number);
+  const [horaNum, minNum] = h.split(':').map(Number);
+  return new Date(Date.UTC(ano, mes - 1, dia, horaNum + 3, minNum, 0, 0));
+}
+
+/**
+ * Separa um instante em `{ data: 'YYYY-MM-DD', hora: 'HH:mm' }` no fuso de Fortaleza.
+ * Instantes gravados como meia-noite UTC (data civil "sem hora") são devolvidos
+ * com a data UTC intacta e hora `00:00` — sem deslocar o dia.
+ */
+export function separarDataHora(valor: Date | string | null | undefined): { data: string; hora: string } {
+  if (!valor) return { data: '', hora: '' };
+  const d = valor instanceof Date ? valor : new Date(valor);
+  if (isNaN(d.getTime())) return { data: '', hora: '' };
+  if (
+    d.getUTCHours() === 0 &&
+    d.getUTCMinutes() === 0 &&
+    d.getUTCSeconds() === 0 &&
+    d.getUTCMilliseconds() === 0
+  ) {
+    return { data: d.toISOString().slice(0, 10), hora: '00:00' };
+  }
+  const local = new Date(d.getTime() - OFFSET_FORTALEZA_MS);
+  return { data: local.toISOString().slice(0, 10), hora: local.toISOString().slice(11, 16) };
+}
+
+/**
+ * `true` quando o instante tem horário real (não é meia-noite UTC / data civil).
+ * Usado para tratar eventos antigos como "sem hora definida".
+ */
+export function temHorarioDefinido(valor: Date | string | null | undefined): boolean {
+  if (!valor) return false;
+  const iso = valor instanceof Date ? valor.toISOString() : String(valor);
+  return iso.length > 10 && !/T00:00:00(?:\.000)?Z$/.test(iso);
+}
+
+/** `dd/mm/aaaa às HH:mm` em Fortaleza; sem horário definido devolve só `dd/mm/aaaa`. */
+export function formatarDataHoraLista(valor: Date | string | null | undefined): string {
+  const { data, hora } = separarDataHora(valor);
+  if (!data) return '';
+  return temHorarioDefinido(valor) ? `${formatarDataBR(data)} às ${hora}` : formatarDataBR(data);
+}
+
+const DIAS_SEMANA = [
+  'domingo', 'segunda-feira', 'terça-feira', 'quarta-feira',
+  'quinta-feira', 'sexta-feira', 'sábado',
+];
+
+/** `sábado, 21/11/2026 às 19:30` (Fortaleza); sem horário definido omite a hora. */
+export function formatarDataHoraInicio(valor: Date | string | null | undefined): string {
+  const { data, hora } = separarDataHora(valor);
+  if (!data) return '';
+  const semana = DIAS_SEMANA[new Date(`${data}T12:00:00.000Z`).getUTCDay()] || '';
+  const texto = semana ? `${semana}, ${formatarDataBR(data)}` : formatarDataBR(data);
+  return temHorarioDefinido(valor) ? `${texto} às ${hora}` : texto;
 }

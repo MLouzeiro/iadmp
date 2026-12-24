@@ -3,6 +3,16 @@
 # Source this file at the top of every hook script.
 # Nota: usa node (em vez de python3) para parsear JSON — disponível em qualquer projeto Node/Next.js.
 
+# Adaptador Claude Code: o evento chega como JSON no stdin ({tool_name, tool_input}).
+# Converte para CLAUDE_TOOL_NAME / CLAUDE_TOOL_INPUT (lido uma única vez).
+if [[ -z "${_HOOK_STDIN_READ:-}" && -z "${CLAUDE_TOOL_NAME:-}" && ! -t 0 ]]; then
+  _HOOK_STDIN_READ=1
+  _HOOK_JSON="$(cat)"
+  CLAUDE_TOOL_NAME="$(printf '%s' "$_HOOK_JSON" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(String(JSON.parse(d).tool_name??""))}catch(e){}})' 2>/dev/null)"
+  CLAUDE_TOOL_INPUT="$(printf '%s' "$_HOOK_JSON" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(JSON.stringify(JSON.parse(d).tool_input??{}))}catch(e){}})' 2>/dev/null)"
+  export _HOOK_STDIN_READ CLAUDE_TOOL_NAME CLAUDE_TOOL_INPUT
+fi
+
 get_tool_name() {
   echo "${CLAUDE_TOOL_NAME:-unknown}"
 }
@@ -28,7 +38,12 @@ _get_json_field() {
 }
 
 get_file_path() {
-  _get_json_field "filePath"
+  # Claude Code envia file_path absoluto; normaliza para relativo ao projeto com "/"
+  local fp
+  fp=$(_get_json_field "file_path")
+  [[ -z "$fp" ]] && fp=$(_get_json_field "filePath")
+  [[ -z "$fp" ]] && return 0
+  FP="$fp" node -e 'const p=require("path");const root=process.env.CLAUDE_PROJECT_DIR||process.cwd();let r=p.relative(root,process.env.FP);if(r.startsWith(".."))r=process.env.FP;process.stdout.write(r.split(p.sep).join("/"))' 2>/dev/null || echo "$fp"
 }
 
 get_bash_command() {

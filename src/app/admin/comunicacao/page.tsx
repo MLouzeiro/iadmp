@@ -51,8 +51,8 @@ export default function ComunicacaoPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         {[
           { label: 'Total Pregações', value: data?.totalPregacoes ?? 0, color: 'var(--color-secondary)' },
-          { label: 'Publicadas', value: data?.publicadas ?? 0, color: '#4caf50' },
-          { label: 'Rascunhos', value: data?.rascunhos ?? 0, color: '#ff9800' },
+          { label: 'Publicadas', value: data?.publicadas ?? 0, color: 'var(--color-success)' },
+          { label: 'Rascunhos', value: data?.rascunhos ?? 0, color: 'var(--color-warning)' },
           { label: 'Canais Ativos', value: data?.canaisAtivos ?? 0, color: 'var(--color-primary)' },
         ].map((s) => (
           <div key={s.label} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1.25rem', textAlign: 'center' }}>
@@ -67,7 +67,7 @@ export default function ComunicacaoPage() {
           <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>Última Pregação Publicada</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{data.ultimaPregacao.titulo}</div>
+              <div style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{data.ultimaPregacao.titulo}</div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                 {formatDate(data.ultimaPregacao.data)} {data.ultimaPregacao.pregadorNome && `— ${data.ultimaPregacao.pregadorNome}`}
               </div>
@@ -82,7 +82,7 @@ export default function ComunicacaoPage() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Pregações</h3>
+            <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Pregações</h3>
             <Link href="/admin/comunicacao/pregacoes/nova" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'var(--gradient-gold)', color: '#000', borderRadius: 'var(--radius-sm)', fontWeight: 600, fontSize: '0.8rem', textDecoration: 'none' }}>
               <Plus size={14} /> Nova
             </Link>
@@ -96,7 +96,7 @@ export default function ComunicacaoPage() {
 
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Canais Oficiais</h3>
+            <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Canais Oficiais</h3>
             <Link href="/admin/comunicacao/canais" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'var(--gradient-gold)', color: '#000', borderRadius: 'var(--radius-sm)', fontWeight: 600, fontSize: '0.8rem', textDecoration: 'none' }}>
               <Plus size={14} /> Novo
             </Link>

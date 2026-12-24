@@ -1,0 +1,24 @@
+.page { display: grid; gap: 1rem; }
+.panel { padding: 1.25rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.tabs { display: flex; gap: .35rem; padding: .25rem; background: var(--bg-secondary); border-radius: 10px; }
+.tab, .tabActive { border: 0; padding: .6rem .9rem; color: var(--text-secondary); background: transparent; border-radius: 8px; cursor: pointer; }
+.tabActive { color: var(--text-primary); background: var(--bg-card); box-shadow: 0 1px 5px var(--shadow-color); }
+.search { display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--border-color); border-radius: 9px; color: var(--text-muted); }
+.search input { border: 0; outline: 0; color: var(--text-primary); background: transparent; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; text-align: left; }
+.tableWrap th, .tableWrap td { padding: .8rem .65rem; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.tableWrap th { color: var(--text-muted); font-size: .76rem; text-transform: uppercase; }
+.tableWrap td { color: var(--text-primary); font-size: .9rem; }
+.empty { text-align: center; color: var(--text-muted); padding: 2rem; }
+.whatsapp { display: inline-flex; align-items: center; gap: .35rem; color: var(--color-success); text-decoration: none; }
+.disabled { color: var(--text-muted); opacity: .6; border: 0; background: transparent; }
+.panel h2 { margin: 0 0 1rem; font-size: 1.05rem; }
+.check { display: flex; align-items: center; gap: .55rem; color: var(--text-primary); }
+.configGrid { display: grid; grid-template-columns: minmax(120px, .25fr) minmax(260px, 1fr); gap: 1rem; margin: 1rem 0; }
+.configGrid label { display: grid; gap: .4rem; color: var(--text-secondary); }
+.configGrid input, .configGrid textarea { padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; }
+.configGrid textarea { min-height: 5rem; resize: vertical; }
+.hint { color: var(--text-muted); font-size: .82rem; }
+@media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .tabs { justify-content: space-between; } .configGrid { grid-template-columns: 1fr; } }

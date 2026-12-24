@@ -48,7 +48,6 @@
 │   │       └── admin/versiculos/
 │   ├── components/
 │   │   ├── ui/                 # Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, SectionHead
-│   │   ├── layout/             # Navbar, Footer (site público)
 │   │   ├── public/             # Seções do site (EventosSection, PregacoesSection, ChurchInfo, ...)
 │   │   └── theme/              # ThemeProvider, ClientLayout (injeta variáveis CSS do tema)
 │   ├── lib/
@@ -100,7 +99,7 @@ npm test
 
 ## Padrões de código
 
-- Nomenclatura de componentes: **PascalCase** (`Button.tsx`, `Navbar.tsx`); arquivos utilitários em camelCase (`auth.ts`, `validations.ts`); rotas de API em `route.ts`
+- Nomenclatura de componentes: **PascalCase** (`Button.tsx`, `PortalShell.tsx`); arquivos utilitários em camelCase (`auth.ts`, `validations.ts`); rotas de API em `route.ts`
 - Estrutura de endpoints: `/api/{recurso}` para lista/criação, `/api/{recurso}/[id]` para item específico, verbos HTTP semânticos (GET, POST, PATCH, DELETE)
 - Estrutura de componentes: um componente por arquivo, `export default` para páginas, export nomeado para componentes reutilizáveis
 - Estilização: CSS Modules (`*.module.css`) + variáveis CSS do tema (`var(--color-primary)`, `var(--bg-card)`, ...) — **não** usar Tailwind nem cores hardcoded
@@ -144,7 +143,7 @@ npm test
 
 ### M2 — CRUD dos módulos (backend-crud, frontend-admin)
 - **Módulos**: membros, liderança, eventos, avisos, liturgia, galeria, oportunidades, usuários, comunicação (canais/pregações/versículos), configurações
-- **Validação**: sempre via schema Zod de `src/lib/validations.ts` antes de criar/editar; erro `400` com `{ error: "mensagem" }`
+- **Validação**: sempre via schema Zod de `src/lib/validations.ts` antes de criar/editar; erro `400` com `{ error: "mensagem" }`. Padrão: `const body = await lerCorpo(request, schema)` e, no `catch`, `erroValidacao(error)` (`@/lib/validacao-http`)
 - **Soft delete/inativação**: preferir flags (`ativo`, `status`, `situacaoAviso`) — não deletar registros com referências
 - **Auditoria**: ações sensíveis de usuários podem registrar em `AuditLog`
 - **Params Next.js**: `{ params }: { params: Promise<{ id: string }> }` com `await params`
@@ -164,7 +163,7 @@ npm test
 - **Componentes base**: `src/components/ui/` (Button, Card, Input, Select, Textarea, Checkbox, SearchBar, FormCard, FormGrid, SectionHead)
 - **Tema**: `ThemeProvider` busca `/api/configuracoes` e injeta variáveis CSS no `:root` (`--color-primary: #C8960C`, fundo `#0A1628`, texto `#F0ECE2`); paletas em `src/lib/theme-palettes.ts`; docs em `docs/IDENTIDADE_VISUAL.md`
 - **Tipografia**: Playfair Display (títulos) + Montserrat (corpo)
-- **Layout público**: Navbar/Footer em `src/components/layout/`
+- **Layout público**: `PortalShell` (`src/components/public/portal/`), montado via `ClientLayout`
 
 ### Infra & Setup (infra)
 - **Banco**: PostgreSQL (Neon) — `DATABASE_URL` com driver adapter (`@prisma/adapter-neon`) e `previewFeatures = ["driverAdapters"]`
@@ -188,7 +187,31 @@ npm test
 - **Como usar**: `npx ts-node -P tsconfig.rag.json .claude/scripts/embed.ts <dir|file>` para popular; `search.ts` para consultar
 - **`.gitignore`**: `.claude/rag.db` cobre o banco local
 
+### Escopo multi-tenant (qual helper usar)
+- **Rotas novas:** `@/lib/escopo` (`getEscopo`, `filtroEscopo`, `organizacaoIdParaCriar`, `garantirPertence`). Ele relê o banco e audita negações.
+- Modelos sem `congregacaoId` (canais, pregações, versículos): `getEscopoOrganizacao`, `filtroOrganizacao`, `garantirOrganizacao` de `@/lib/escopo`.
+- `@/lib/tenant` (`resolveOrgScope`, `assertOrgAccess`) continua nas rotas antigas. **Não migrar em lote**: os dois têm diferenças reais (mensagem de erro, auditoria, organização inativa, `?organizacaoId` do SUPER_ADMIN).
+- Evitar `canManageOrganization` direto: ele libera a organização inteira e ignora a congregação.
+- Na prática, cada igreja local é uma `Organizacao`. Usuário que não é SUPER_ADMIN fica restrito à própria congregação/organização.
+
+### Financeiro v2 ([plano](docs/planos/financeiro-v2.md))
+- **Fonte única:** `EventoFinanceiro` (regime de caixa). Valores em `Decimal`; somas com `Prisma.Decimal`, nunca float.
+- **Fechamento mensal por ORGANIZAÇÃO** (`FechamentoMensal`):
+  - toda escrita que afete o caixa chama `assertPeriodoAberto(organizacaoId, data)` / `periodoFechado(...)` de `@/lib/financeiro-periodo`;
+  - o mês fechado **e os anteriores** ficam imutáveis.
+- **Datas de movimentação:** `parseDataFinanceira` (meio-dia de Fortaleza), nunca `parseDataDateOnly`.
+- **Permissões:** `financeiro:fechar`, `financeiro:aprovar` (reabrir, plano de contas) e `financeiro:recibos`.
+- Erros das rotas novas via `respostaErroFinanceiro` (`@/lib/financeiro-http`).
+- Moeda no front: `formatarMoeda` de `@/lib/formatar`.
+- Revisão de regras contábeis: agente `contador`. Indicadores e dicas: agente `economista`.
+
+## Documentação de continuidade
+- `docs/STATUS.md` (situação atual), `docs/DECISOES.md` (decisões com motivo) e `docs/CHANGELOG.md`. Índice em `docs/README.md`; documentos históricos em `docs/arquivo/`.
+
 ## Decisões em aberto
 
-- [ ] Escopo do módulo financeiro (dízimos vs. eventos com campanha)
-- [ ] Multi-igreja: manter `Organizacao` multi-tenant ou simplificar para uma igreja
+- [x] Escopo do módulo financeiro: definido no plano financeiro-v2 (2026-12-23)
+- [x] Multi-igreja: cada igreja local é uma `Organizacao` (dados reais, 2026-12-23)
+- [ ] PASTOR com visão da organização inteira (hoje fica restrito à própria congregação)
+- [ ] Unificar os mecanismos de escopo (`tenant.ts` × `escopo.ts`), o que muda comportamento
+- [x] Exigir `hasPermission(modulo,'visualizar')` nos GETs dos módulos (2026-12-23). Ficam de fora por desenho: `configuracoes` (tema), `dashboard`, `health`, `cron`, `seed`

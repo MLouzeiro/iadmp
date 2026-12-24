@@ -1,447 +1,252 @@
-/* ===================================================
-   LOGIN PAGE — IADMP
-   CSS Module isolado para a tela de login
-   =================================================== */
-
-/* === PAGE === */
 .page {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
   min-height: 100vh;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  background: var(--bg-primary);
+  position: relative;
+}
+
+.art {
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 56px;
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 25%, var(--tint), transparent 60%),
+    var(--bg-hero);
+  border-right: var(--line);
 }
 
-/* === BACKGROUND DECORATIONS === */
-.bgDecor {
+.art::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.bgCircle {
-  position: absolute;
+  right: -160px;
+  bottom: -160px;
+  width: 520px;
+  height: 520px;
+  border: 1px solid var(--border-color);
   border-radius: 50%;
-  opacity: 0.08;
+  box-shadow:
+    0 0 0 60px color-mix(in srgb, var(--color-primary) 3%, transparent),
+    0 0 0 120px color-mix(in srgb, var(--color-primary) 2%, transparent);
+  pointer-events: none;
 }
 
-.bgCircle1 {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, #c9a84c 0%, transparent 70%);
-  top: -200px;
-  right: -100px;
-}
-
-.bgCircle2 {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, #c9a84c 0%, transparent 70%);
-  bottom: -150px;
-  left: -100px;
-}
-
-.bgCircle3 {
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, #ffd700 0%, transparent 70%);
-  top: 40%;
-  left: 25%;
-}
-
-.bgLine {
-  position: absolute;
-  background: linear-gradient(180deg, transparent, rgba(201, 168, 76, 0.06), transparent);
-}
-
-.bgLine1 {
-  width: 1px;
-  height: 100%;
-  left: 45%;
-}
-
-.bgLine2 {
-  width: 100%;
-  height: 1px;
-  top: 50%;
-}
-
-/* === BRAND AREA (LEFT) === */
 .brand {
-  flex: 0 0 50%;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem;
-  position: relative;
-  z-index: 1;
-}
-
-.brandContent {
-  position: relative;
-  z-index: 2;
-  max-width: 420px;
-}
-
-.brandLogo {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  margin-bottom: 3rem;
+  gap: 11px;
+  width: fit-content;
 }
 
-.brandIcon {
-  width: 60px;
-  height: 60px;
-  background: rgba(201, 168, 76, 0.15);
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  border-radius: 16px;
+.brandMark {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--gradient-gold);
   display: grid;
   place-items: center;
-  padding: 8px;
-  backdrop-filter: blur(10px);
-}
-
-.brandIcon img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--color-brand-ink);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-primary) 32%, transparent);
+  flex-shrink: 0;
 }
 
 .brandName {
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 1.5rem;
+  font-family: var(--font-title);
+  font-size: 1.16rem;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.05em;
+  color: var(--text-primary);
+  line-height: 1.1;
 }
 
-.brandTitle {
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 2.8rem;
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.15;
-  margin-bottom: 1.25rem;
+.brandName span {
+  color: var(--color-primary);
 }
 
-.brandHighlight {
-  color: #c9a84c;
-  position: relative;
-  display: inline-block;
+.brandSub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.52rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 3px;
 }
 
-.brandHighlight::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: linear-gradient(90deg, #c9a84c, transparent);
-  border-radius: 2px;
-}
-
-.brandDesc {
-  font-size: 1.05rem;
-  color: rgba(255, 255, 255, 0.7);
-  line-height: 1.7;
-  margin-bottom: 2.5rem;
-}
-
-.benefits {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.benefit {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.875rem 1.125rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-}
-
-.benefit:hover {
-  background: rgba(201, 168, 76, 0.1);
-  border-color: rgba(201, 168, 76, 0.25);
-  transform: translateX(6px);
-}
-
-.benefitIcon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: rgba(201, 168, 76, 0.15);
-  display: grid;
-  place-items: center;
-  color: #c9a84c;
-  flex-shrink: 0;
-}
-
-.benefit span {
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.brandFooter {
-  position: absolute;
-  bottom: 2rem;
-  left: 3rem;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
-  z-index: 2;
-}
-
-/* === FORM AREA (RIGHT) === */
-.formArea {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
+.artBody {
   position: relative;
   z-index: 1;
 }
 
-/* === LOGIN CARD === */
-.card {
-  width: 100%;
-  max-width: 440px;
-  background: #ffffff;
-  border-radius: 20px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 25px 60px -15px rgba(0, 0, 0, 0.3);
-  padding: 2.75rem;
-  animation: cardFadeIn 0.5s ease;
-}
-
-@keyframes cardFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* === CARD HEADER === */
-.cardHeader {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.cardLogo {
+.kicker {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  background: linear-gradient(135deg, #c9a84c 0%, #a67c1a 100%);
-  border-radius: 16px;
-  margin-bottom: 1.25rem;
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(201, 168, 76, 0.35);
-}
-
-.cardHeader h2 {
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 1.6rem;
+  gap: 9px;
+  font-size: 0.68rem;
   font-weight: 700;
-  color: #111827;
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  margin-bottom: 10px;
 }
 
-.cardHeader p {
-  font-size: 0.9rem;
-  color: #6b7280;
+.kicker::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: var(--color-primary);
 }
 
-/* === ERROR === */
+.artBody h2 {
+  font-size: clamp(1.8rem, 3.2vw, 2.7rem);
+  max-width: 440px;
+  margin-bottom: 12px;
+  line-height: 1.18;
+}
+
+.artBody blockquote {
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  max-width: 400px;
+  border-left: 2px solid var(--color-primary);
+  padding-left: 16px;
+  line-height: 1.65;
+}
+
+.artBody blockquote span {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-style: normal;
+  letter-spacing: 0.14em;
+}
+
+.artFoot {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  position: relative;
+  z-index: 1;
+}
+
+.formWrap {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+
+.loginCard {
+  width: min(390px, 100%);
+  min-height: 519px;
+}
+
+.brandCenter {
+  width: 100%;
+  justify-content: center;
+  margin: 0 0 24px;
+}
+
+.loginCard h1 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 4px;
+  line-height: 1.18;
+}
+
+.sub {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+
 .error {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #dc2626;
-  font-size: 0.85rem;
-  margin-bottom: 1.25rem;
-  animation: shake 0.4s ease;
+  font-size: 0.72rem;
+  color: var(--color-danger);
+  margin: -8px 0 12px;
 }
 
-.errorDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #dc2626;
-  flex-shrink: 0;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
-}
-
-/* === FORM === */
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  display: block;
+}
+
+.field {
+  margin-bottom: 14px;
 }
 
 .field label {
   display: block;
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 0.5rem;
-  letter-spacing: 0.02em;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 7px;
 }
 
-.fieldHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-
-.fieldHeader label {
-  margin-bottom: 0;
-}
-
-.inputWrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.inputIcon {
-  position: absolute;
-  left: 1rem;
-  color: #9ca3af;
-  pointer-events: none;
-  transition: color 0.2s ease;
-  z-index: 1;
-}
-
-.inputWrapper input {
+.field input {
   width: 100%;
-  padding: 0.9rem 1rem 0.9rem 2.875rem;
-  background: #f9fafb;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 10px;
-  color: #111827;
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 0.9rem;
-  transition: all 0.2s ease;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  transition: var(--transition);
   outline: none;
 }
 
-.inputWrapper input::placeholder {
-  color: #9ca3af;
+.field input::placeholder {
+  color: var(--text-muted);
 }
 
-.inputWrapper input:focus {
-  border-color: #c9a84c;
-  box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
-  background: #ffffff;
+.field input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--tint);
 }
 
-.inputWrapper input:focus ~ .inputIcon {
-  color: #c9a84c;
-}
-
-.inputWrapper input:disabled {
+.field input:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  background: #f3f4f6;
 }
 
-/* === PASSWORD TOGGLE === */
-.passwordToggle {
-  position: absolute;
-  right: 0.625rem;
-  background: none;
-  border: none;
-  color: #9ca3af;
-  cursor: pointer;
-  padding: 0.375rem;
-  display: grid;
-  place-items: center;
-  transition: all 0.2s;
-  border-radius: 6px;
-  z-index: 1;
-}
-
-.passwordToggle:hover {
-  color: #c9a84c;
-  background: rgba(201, 168, 76, 0.1);
-}
-
-.forgot {
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #c9a84c;
-  text-decoration: none;
-  transition: color 0.2s;
-}
-
-.forgot:hover {
-  color: #a67c1a;
-  text-decoration: underline;
-}
-
-/* === SUBMIT BUTTON === */
 .submit {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
   width: 100%;
-  padding: 1rem 1.5rem;
-  background: linear-gradient(135deg, #c9a84c 0%, #a67c1a 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
-  font-size: 0.95rem;
-  font-weight: 600;
+  padding: 12px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--gradient-gold);
+  color: var(--color-on-primary);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 0.5rem;
-  box-shadow: 0 4px 15px rgba(201, 168, 76, 0.35);
-  letter-spacing: 0.02em;
+  transition: var(--transition);
+  box-shadow: 0 8px 20px rgba(201, 168, 76, 0.24);
 }
 
 .submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #b8922e 0%, #8b6914 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(201, 168, 76, 0.45);
-}
-
-.submit:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow: 0 4px 15px rgba(201, 168, 76, 0.35);
+  box-shadow: 0 12px 28px rgba(201, 168, 76, 0.38);
 }
 
 .submit:disabled {
@@ -452,98 +257,55 @@
 .loading {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 10px;
 }
 
 .spinner {
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--color-on-primary) 30%, transparent);
+  border-top-color: var(--color-on-primary);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* === CARD FOOTER === */
-.cardFooter {
-  margin-top: 1.75rem;
-  text-align: center;
-}
-
-.cardFooter p {
-  font-size: 0.8rem;
-  color: #6b7280;
-}
-
-.support {
-  color: #c9a84c;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.support:hover {
-  color: #a67c1a;
-}
-
-.mobileFooter {
-  margin-top: 2rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
-  display: block;
-}
-
-/* === RESPONSIVE === */
-@media (min-width: 1024px) {
-  .brand {
-    display: flex;
+  to {
+    transform: rotate(360deg);
   }
+}
 
-  .formArea {
-    flex: 0 0 50%;
-  }
+.back {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 0.82rem;
+}
 
-  .mobileFooter {
+.back a {
+  color: var(--color-primary);
+  transition: var(--transition);
+}
+
+.back a:hover {
+  color: var(--color-primary-variant);
+}
+
+@media (max-width: 1100px) {
+  .brandSub {
     display: none;
   }
 }
 
-@media (max-width: 1023px) {
-  .formArea {
-    padding: 1.5rem;
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
   }
 
-  .card {
-    max-width: 400px;
+  .art {
+    display: none;
   }
-}
 
-@media (max-width: 480px) {
-  .formArea {
-    padding: 1rem;
+  .formWrap {
     min-height: 100vh;
-  }
-
-  .card {
-    padding: 2rem 1.5rem;
-    border-radius: 16px;
-  }
-
-  .cardHeader h2 {
-    font-size: 1.35rem;
-  }
-
-  .cardLogo {
-    width: 50px;
-    height: 50px;
-  }
-
-  .brandTitle {
-    font-size: 2rem;
   }
 }

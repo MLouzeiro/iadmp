@@ -1,3 +1,5 @@
+import styles from './surface.module.css';
+
 interface CardProps {
   children: React.ReactNode;
   className?: string;
@@ -5,7 +7,7 @@ interface CardProps {
 
 const Card = ({ children, className = '' }: CardProps) => {
   return (
-    <article className={`card ${className}`}>
+    <article className={[styles.card, className].filter(Boolean).join(' ')}>
       {children}
     </article>
   );

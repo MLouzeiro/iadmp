@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import { MapPin, Calendar, Users, ArrowLeft } from 'lucide-react';
+import { MapPin, Users, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { formatarDataLonga, formatarHora } from '@/lib/datas';
+import { formatarDataLonga, separarDataHora, temHorarioDefinido } from '@/lib/datas';
 import InscricaoForm from '@/components/public/InscricaoForm';
 import CountdownCard from '@/components/public/CountdownCard';
 
@@ -19,6 +19,7 @@ async function getEvento(id: string) {
         dataEvento: true,
         dataInicio: true,
         dataFim: true,
+        exibirContagemRegressiva: true,
         inscricoesAbremEm: true,
         inscricoesFechamEm: true,
         local: true,
@@ -54,6 +55,11 @@ export default async function EventoDetalhePage({ params }: { params: Promise<{ 
   const evento = await getEvento(id);
   if (!evento) notFound();
 
+  const inicio = separarDataHora(evento.dataEvento);
+  const temHoraInicio = temHorarioDefinido(evento.dataEvento);
+  const fim = evento.dataFim ? separarDataHora(evento.dataFim) : null;
+  const temHoraFim = evento.dataFim ? temHorarioDefinido(evento.dataFim) : false;
+
   return (
     <>
       <div className="page-header">
@@ -81,16 +87,21 @@ export default async function EventoDetalhePage({ params }: { params: Promise<{ 
                   <div style={{
                     width: '3rem', height: '3rem', borderRadius: 'var(--radius-md)',
                     background: 'var(--gradient-gold)', color: '#fff', display: 'grid', placeItems: 'center',
-                    fontFamily: "'Playfair Display', serif", fontSize: '1.35rem', flexShrink: 0,
+                    fontFamily: "var(--font-title)", fontSize: '1.35rem', flexShrink: 0,
                   }}>
-                    {new Date(evento.dataEvento).getUTCDate()}
+                    {Number(inicio.data.slice(8, 10))}
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.15rem' }}>{formatarDataLonga(evento.dataEvento)}</h3>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem' }}>
+                      {formatarDataLonga(`${inicio.data}T00:00:00.000Z`)}
+                    </h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.885rem', margin: 0 }}>
-                      {formatarHora(evento.dataInicio || evento.dataEvento)}
-                      {evento.dataFim && evento.dataFim !== evento.dataEvento && (
-                        <span>{' \u00b7 at\u00e9 '}{formatarDataLonga(evento.dataFim)}</span>
+                      {temHoraInicio && inicio.hora}
+                      {evento.dataFim && fim && (
+                        <span>
+                          {' \u00b7 at\u00e9 '}{formatarDataLonga(`${fim.data}T00:00:00.000Z`)}
+                          {temHoraFim ? ` ${fim.hora}` : ''}
+                        </span>
                       )}
                     </p>
                   </div>
@@ -98,9 +109,12 @@ export default async function EventoDetalhePage({ params }: { params: Promise<{ 
 
                 <CountdownCard
                   dataEvento={evento.dataEvento instanceof Date ? evento.dataEvento.toISOString() : evento.dataEvento}
+                  dataFim={evento.dataFim instanceof Date ? evento.dataFim.toISOString() : evento.dataFim}
+                  exibirContagemRegressiva={evento.exibirContagemRegressiva}
                   inscricoesAbremEm={evento.inscricoesAbremEm instanceof Date ? evento.inscricoesAbremEm.toISOString() : evento.inscricoesAbremEm}
                   inscricoesFechamEm={evento.inscricoesFechamEm instanceof Date ? evento.inscricoesFechamEm.toISOString() : evento.inscricoesFechamEm}
                   aceitaInscricoes={evento.aceitaInscricoes}
+                  agoraServidor={new Date().toISOString()}
                 />
 
                 {evento.local && (

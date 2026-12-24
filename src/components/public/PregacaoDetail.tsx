@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { formatarDataCurta, formatarDataLonga } from '@/lib/datas';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, User, BookOpen, Play, Share2, MessageCircle } from 'lucide-react';
+import styles from './PregacaoDetail.module.css';
 
 interface Pregacao {
   id: string;
@@ -78,7 +79,7 @@ export default function PregacaoDetail({ slug }: { slug: string }) {
   if (!pregacao) {
     return (
       <>
-        <div className="page-header">
+        <div className={`page-header ${styles.hero}`}>
           <div className="container">
             <h1>Pregação</h1>
           </div>
@@ -116,7 +117,7 @@ export default function PregacaoDetail({ slug }: { slug: string }) {
 
   return (
     <>
-      <div className="page-header">
+      <div className={`page-header ${styles.hero}`}>
         <div className="container">
           <Link href="/pregacoes" className="pregacao-back">
             <ArrowLeft size={16} /> Voltar para pregações
@@ -127,7 +128,7 @@ export default function PregacaoDetail({ slug }: { slug: string }) {
       </div>
 
       <section>
-        <div className="container container-md">
+        <div className={`container container-md ${styles.content}`}>
           <div className="pregacao-meta">
             {pregacao.pregadorNome && (
               <span><User size={14} /> {pregacao.pregadorNome}</span>

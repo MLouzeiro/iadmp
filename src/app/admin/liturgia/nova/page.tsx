@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import SectionHead from '@/components/ui/SectionHead';
 import { BookOpen, Plus, Trash2, GripVertical, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import styles from '../liturgia.module.css';
+import styles from '@/app/admin/liturgia/liturgia.module.css';
 
 const MOMENTO_TYPES = [
   { value: 'ABERTURA', label: 'Abertura' },
@@ -82,6 +82,7 @@ export default function NovaLiturgiaPage() {
   const [pregador, setPregador] = useState('');
   const [responsavel, setResponsavel] = useState('');
   const [observacoes, setObservacoes] = useState('');
+  const [exibirContagemRegressiva, setExibirContagemRegressiva] = useState(true);
   const [congregacao, setCongregacao] = useState('');
   const [itens, setItens] = useState<MomentoForm[]>([]);
 
@@ -158,7 +159,7 @@ export default function NovaLiturgiaPage() {
     try {
       const payload = {
         organizacaoId, data, horarioInicio, horarioFimPrevisto, tipoCulto,
-        tema, dirigente, pregador, responsavel, observacoes, congregacao,
+        tema, dirigente, pregador, responsavel, observacoes, congregacao, exibirContagemRegressiva,
         itens: itens.map((item, idx) => ({
           ...item,
           ordem: idx + 1,
@@ -198,7 +199,7 @@ export default function NovaLiturgiaPage() {
 
       {/* Dados Gerais */}
       <div className={styles.formCard} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>Dados da Liturgia</h3>
+        <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>Dados da Liturgia</h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
           <div>
@@ -258,6 +259,7 @@ export default function NovaLiturgiaPage() {
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>Observações</label>
           <textarea value={observacoes} onChange={e => setObservacoes(e.target.value)} rows={2} style={{ width: '100%', padding: '0.6rem 0.75rem', background: 'var(--bg-input, var(--bg-card))', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: '0.85rem', resize: 'vertical' }} />
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}><input type="checkbox" checked={exibirContagemRegressiva} onChange={e => setExibirContagemRegressiva(e.target.checked)} /> Exibir contagem regressiva</label>
       </div>
 
       {/* Modelos */}
@@ -277,7 +279,7 @@ export default function NovaLiturgiaPage() {
       {/* Momentos */}
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', color: 'var(--text-primary)' }}>Momentos da Liturgia</h3>
+          <h3 style={{ fontFamily: "var(--font-title)", fontSize: '1.1rem', color: 'var(--text-primary)' }}>Momentos da Liturgia</h3>
           <button onClick={() => addMomento()} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'var(--gradient-gold-soft)', border: '1px solid var(--color-secondary)', borderRadius: 'var(--radius-sm)', color: 'var(--color-secondary)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
             <Plus size={14} /> Adicionar Momento
           </button>
@@ -305,7 +307,7 @@ export default function NovaLiturgiaPage() {
                     <button onClick={() => moveMomento(idx, 1)} disabled={idx === itens.length - 1} style={{ background: 'none', border: 'none', color: idx === itens.length - 1 ? 'var(--text-muted)' : 'var(--text-primary)', cursor: idx === itens.length - 1 ? 'not-allowed' : 'pointer', padding: '0.25rem', opacity: idx === itens.length - 1 ? 0.3 : 1 }}>&#9660;</button>
                   </div>
                   <button onClick={() => addMomento(idx)} title="Adicionar após" style={{ background: 'none', border: 'none', color: 'var(--color-secondary)', cursor: 'pointer', padding: '0.25rem' }}><Plus size={16} /></button>
-                  <button onClick={() => removeMomento(idx)} className={styles.momentoFormRemove}><Trash2 size={16} /></button>
+                  <button aria-label="Remover momento" onClick={() => removeMomento(idx)} className={styles.momentoFormRemove}><Trash2 size={16} /></button>
                 </div>
 
                 <div className={styles.momentoFormFields}>

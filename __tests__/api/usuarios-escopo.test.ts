@@ -68,21 +68,29 @@ const ORG403 = { error: 'Sem permissão para esta organização' };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'ADMIN_IGREJA' });
+  mockAuth.mockResolvedValue({ id: 'u1', email: 'a@a.com', name: 'User', role: 'ADMIN_IGREJA', congregacaoId: 'cong-a' });
   mockPerm.mockResolvedValue(true);
   mockAssign.mockResolvedValue(true);
   mockCan.mockResolvedValue(true);
+  mockUserFindUnique.mockResolvedValue({
+    id: 'u1',
+    congregacaoId: 'cong-a',
+    congregacao: { id: 'cong-a', organizacaoId: 'org-a', ativo: true, organizacao: { ativo: true } },
+    organizacoes: [{ organizacaoId: 'org-a' }],
+  });
 });
 
 describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
-  it('organizacaoId alheio retorna 403', async () => {
-    mockCan.mockResolvedValue(false);
+  it('organizacaoId enviado pelo navegador e ignorado; lista fica na congregacao da sessao', async () => {
     const res = await usuariosGET(
       new NextRequest('http://localhost/api/usuarios?organizacaoId=org-outra')
     );
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual(ORG403);
-    expect(mockUserFindMany).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(mockUserFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ congregacaoId: 'cong-a' }),
+      })
+    );
   });
 
   it('organizacaoId propria filtra por ela', async () => {
@@ -93,10 +101,19 @@ describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
     expect(mockUserFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          organizacoes: { some: { organizacaoId: 'org-a' } },
+          organizacoes: { some: { organizacaoId: { in: ['org-a'] } } },
+          congregacaoId: 'cong-a',
         }),
       })
     );
+  });
+
+  it('super admin lista todos os usuarios sem filtro de organizacao ou congregacao', async () => {
+    mockAuth.mockResolvedValue({ id: 'm1', email: 'admin@iadmp.com.br', name: 'Admin', role: 'SUPER_ADMIN' });
+    const res = await usuariosGET(new NextRequest('http://localhost/api/usuarios'));
+    expect(res.status).toBe(200);
+    expect(mockUserFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }));
+    expect(prisma.user.count).toHaveBeenCalledWith({ where: {} });
   });
 
   it('sem organizacaoId restringe aos vinculos do requisitante', async () => {
@@ -106,6 +123,7 @@ describe('vazamento de ?organizacaoId= em /api/usuarios', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           organizacoes: { some: { organizacaoId: { in: ['org-a'] } } },
+          congregacaoId: 'cong-a',
         }),
       })
     );
@@ -117,6 +135,7 @@ describe('autoedição de privilegios em /api/usuarios/[id]', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'u1',
       role: 'ADMIN_IGREJA',
+      congregacaoId: 'cong-a',
       organizacoes: [{ organizacaoId: 'org-a' }],
     });
   });
@@ -168,6 +187,7 @@ describe('autoedição de privilegios em /api/usuarios/[id]', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-b',
       organizacoes: [{ organizacaoId: 'org-outra' }],
     });
     (prisma.usuarioOrganizacao.findMany as jest.Mock).mockResolvedValue([
@@ -188,6 +208,7 @@ describe('/api/usuarios/[id]/status respeita escopo', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-b',
       organizacoes: [{ organizacaoId: 'org-outra' }],
     });
     (prisma.usuarioOrganizacao.findMany as jest.Mock).mockResolvedValue([
@@ -198,6 +219,23 @@ describe('/api/usuarios/[id]/status respeita escopo', () => {
       idParams('alvo')
     );
     expect(res.status).toBe(403);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('nao desativa usuario de nivel igual ou superior (hierarquia)', async () => {
+    mockUserFindUnique.mockResolvedValue({
+      id: 'alvo',
+      role: 'ADMIN_IGREJA',
+      congregacaoId: 'cong-a',
+      organizacoes: [{ organizacaoId: 'org-a' }],
+    });
+    mockAssign.mockResolvedValue(false);
+    const res = await statusPATCH(
+      jsonRequest('http://localhost/api/usuarios/alvo/status', 'PATCH', { ativo: false }),
+      idParams('alvo')
+    );
+    expect(res.status).toBe(403);
+    expect(mockAssign).toHaveBeenCalledWith('u1', 'ADMIN_IGREJA');
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
@@ -258,6 +296,7 @@ describe('PUT /api/usuarios/[id] aceita telefone null', () => {
     mockUserFindUnique.mockResolvedValue({
       id: 'alvo',
       role: 'MEMBER',
+      congregacaoId: 'cong-a',
       email: 'alvo@a.com',
       organizacoes: [{ organizacaoId: 'org-a' }],
     });

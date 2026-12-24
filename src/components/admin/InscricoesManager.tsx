@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { CheckCircle, Clock, XCircle, UserCheck, Trash2, Download, UserPlus } from 'lucide-react';
+import { CheckCircle, Clock, UserCheck, Trash2, Download, UserPlus, Wallet } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Avatar from '@/components/ui/Avatar';
@@ -24,6 +24,7 @@ interface Inscricao {
   dataCheckIn: string | null;
   createdAt: string;
   membro?: { id: string; nome: string } | null;
+  congregacao?: { id: string; nome: string } | null;
   pagamentos: { id: string; valor: string | number; forma: string; status: string; dataPagamento: string | null }[];
 }
 
@@ -35,6 +36,15 @@ interface Props {
 const statusVariant = (s: string) =>
   s === 'CONFIRMADA' || s === 'REALIZADA' ? 'ok' : s === 'CANCELADA' ? 'err' : 'warn';
 
+const FORMA_LABEL: Record<string, string> = {
+  DINHEIRO: 'Dinheiro',
+  PIX: 'PIX',
+  CARTAO: 'Cartão',
+  TRANSFERENCIA: 'Transferência',
+  BOLETO: 'Boleto',
+  OUTRO: 'Outro',
+};
+
 function money(v: string | number | null) {
   const n = typeof v === 'string' ? parseFloat(v) : v || 0;
   return (n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -45,6 +55,8 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [pagModal, setPagModal] = useState<Inscricao | null>(null);
+  const [pagForm, setPagForm] = useState({ valor: '', forma: 'DINHEIRO', data: '', observacoes: '' });
   const [form, setForm] = useState({ nome: '', email: '', telefone: '', observacoes: '' });
 
   const fetchInscricoes = useCallback(() => {
@@ -82,20 +94,44 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
     }
   };
 
-  const confirmarPagamento = (insc: Inscricao) => {
-    confirm(`Confirmar pagamento de ${insc.nome}?`, async () => {
-      const res = await fetch(`/api/eventos/${eventoId}/inscricoes/${insc.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmarPagamento: true }),
-      });
-      if (res.ok) {
-        toast('Pagamento confirmado e inscrição aprovada.', 'ok');
-        fetchInscricoes();
-      } else {
-        toast('Erro ao confirmar pagamento.', 'err');
-      }
-    }, { title: 'Confirmar pagamento' });
+  const openPagamento = (insc: Inscricao) => {
+    const previsto = insc.valorPrevisto != null ? Number(insc.valorPrevisto) : taxa;
+    const pago = Number(insc.valorPago || 0);
+    const falta = Math.max(0, (previsto || 0) - pago);
+    setPagForm({
+      valor: falta > 0 ? falta.toFixed(2) : '',
+      forma: 'DINHEIRO',
+      data: new Date().toISOString().slice(0, 10),
+      observacoes: '',
+    });
+    setPagModal(insc);
+  };
+
+  const registrarPagamento = async () => {
+    if (!pagModal) return;
+    const valor = parseFloat(pagForm.valor);
+    if (!valor || valor <= 0) {
+      toast('Informe o valor do pagamento.', 'warn');
+      return;
+    }
+    const res = await fetch(`/api/inscricoes/${pagModal.id}/pagamentos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        valor,
+        forma: pagForm.forma,
+        data: pagForm.data || undefined,
+        observacoes: pagForm.observacoes || undefined,
+      }),
+    });
+    if (res.ok) {
+      toast('Pagamento registrado no livro-razão.', 'ok');
+      setPagModal(null);
+      fetchInscricoes();
+    } else {
+      const d = await res.json().catch(() => ({}));
+      toast(d.error || 'Erro ao registrar pagamento.', 'err');
+    }
   };
 
   const alternarCheckIn = async (insc: Inscricao) => {
@@ -182,6 +218,7 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
           <thead>
             <tr>
               <th>Participante</th>
+              <th>Congregação</th>
               <th>Status</th>
               <th>Valor</th>
               <th>Check-in</th>
@@ -203,6 +240,7 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
                     </div>
                   </div>
                 </td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.825rem' }}>{i.congregacao?.nome || '—'}</td>
                 <td><Badge variant={statusVariant(i.status)}>{i.status}</Badge></td>
                 <td>
                   <div style={{ fontSize: '0.825rem' }}>
@@ -230,9 +268,9 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
                 </td>
                 <td style={{ color: 'var(--text-muted)', fontSize: '0.825rem' }}>{formatarDataBR(i.createdAt)}</td>
                 <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                  {i.status === 'PENDENTE' && (
-                    <Button size="sm" variant="secondary" icon={<CheckCircle size={13} />} onClick={() => confirmarPagamento(i)}>
-                      Confirmar
+                  {(i.status === 'PENDENTE' || (i.valorPrevisto != null && Number(i.valorPago || 0) < Number(i.valorPrevisto))) && (
+                    <Button size="sm" variant="secondary" icon={<Wallet size={13} />} onClick={() => openPagamento(i)}>
+                      Registrar pagamento
                     </Button>
                   )}{' '}
                   <Button size="sm" variant="danger" icon={<Trash2 size={13} />} onClick={() => excluir(i)}>Excluir</Button>
@@ -242,6 +280,30 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
           </tbody>
         </TableWrap>
       )}
+
+      {(() => {
+        const porCong = new Map<string, number>();
+        inscricoes.forEach((i) => {
+          const nome = i.congregacao?.nome || 'Sem congregação';
+          porCong.set(nome, (porCong.get(nome) || 0) + 1);
+        });
+        if (porCong.size === 0) return null;
+        return (
+          <div style={{ marginTop: '1.5rem', padding: '1.25rem', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+            <h3 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', color: 'var(--text-primary)' }}>Resumo por congregação</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.5rem 1.5rem' }}>
+              {Array.from(porCong.entries())
+                .sort((a, b) => b[1] - a[1])
+                .map(([nome, qtd]) => (
+                  <div key={nome} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>{nome}</span>
+                    <strong style={{ color: 'var(--color-primary)', fontSize: '0.9rem' }}>{qtd}</strong>
+                  </div>
+                ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <Modal
         open={modalOpen}
@@ -253,6 +315,26 @@ export default function InscricoesManager({ eventoId, taxa }: Props) {
         onClose={() => setModalOpen(false)}
         onSave={criarInscricao}
         saveLabel="Criar inscrição"
+      />
+
+      <Modal
+        open={!!pagModal}
+        title={`Registrar pagamento — ${pagModal?.nome || ''}`}
+        description="POST /api/inscricoes/[id]/pagamentos · gera lançamento ENTRADA (categoria INSCRICAO) no livro-razão, regime de caixa"
+        fields={[
+          { name: 'valor', label: 'Valor (R$)', type: 'number', value: pagForm.valor, required: true, min: 0.01, step: 0.01 },
+          {
+            name: 'forma', label: 'Forma de pagamento', type: 'select', value: pagForm.forma,
+            options: Object.entries(FORMA_LABEL).map(([value, label]) => ({ value, label })),
+          },
+          { name: 'data', label: 'Data do pagamento', type: 'date', value: pagForm.data },
+          { name: 'observacoes', label: 'Observações', type: 'textarea', value: pagForm.observacoes, full: true },
+        ]}
+        values={pagForm as unknown as Record<string, string | number | boolean>}
+        onChange={(n, v) => setPagForm((p) => ({ ...p, [n]: String(v) }))}
+        onClose={() => setPagModal(null)}
+        onSave={registrarPagamento}
+        saveLabel="Registrar pagamento"
       />
     </div>
   );

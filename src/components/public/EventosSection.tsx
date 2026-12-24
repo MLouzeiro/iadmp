@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Calendar, MapPin } from 'lucide-react';
-import { formatarDataLonga, formatarHora } from '@/lib/datas';
+import { formatarDataLonga, separarDataHora } from '@/lib/datas';
 import { CountdownBadge } from '@/components/public/CountdownCard';
 
 interface Evento {
@@ -13,6 +13,7 @@ interface Evento {
   dataInicio: string;
   dataEvento: string;
   dataFim?: string;
+  exibirContagemRegressiva?: boolean;
   inscricoesAbremEm?: string | null;
   inscricoesFechamEm?: string | null;
   aceitaInscricoes?: boolean;
@@ -22,11 +23,8 @@ interface Evento {
 }
 
 function formatDate(dateStr: string): string {
-  return formatarDataLonga(dateStr);
-}
-
-function formatTime(dateStr: string): string {
-  return formatarHora(dateStr);
+  const { data } = separarDataHora(dateStr);
+  return formatarDataLonga(data ? `${data}T00:00:00.000Z` : dateStr);
 }
 
 export default function EventosSection({ organizacaoId }: { organizacaoId?: string }) {
@@ -102,6 +100,8 @@ export default function EventosSection({ organizacaoId }: { organizacaoId?: stri
                   <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
                     <CountdownBadge
                       dataEvento={ev.dataEvento}
+                      dataFim={ev.dataFim}
+                      exibirContagemRegressiva={ev.exibirContagemRegressiva}
                       inscricoesAbremEm={ev.inscricoesAbremEm}
                       inscricoesFechamEm={ev.inscricoesFechamEm}
                       aceitaInscricoes={ev.aceitaInscricoes}

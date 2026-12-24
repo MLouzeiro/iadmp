@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -9,27 +8,38 @@ datasource db {
 }
 
 model User {
-  id              String              @id @default(cuid())
-  name            String
-  email           String              @unique
-  passwordHash    String
-  telefone        String?
-  role            Role                @default(MEMBER)
-  perfilId        String?
-  perfil          Perfil?             @relation(fields: [perfilId], references: [id])
-  ativo           Boolean             @default(true)
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  avaliacoes      Avaliacao[]
-  membro          Membro?
-  organizacoes    UsuarioOrganizacao[]
-  permissoes      UsuarioPermissao[]
-  auditLogs       AuditLog[]
-  pregacoes       Pregacao[]
-  inscricoes      Inscricao[]
-  pagamentos      Pagamento[]
-  aprovacoesSolicitadas Aprovacao[]   @relation("Solicitante")
-  aprovacoesDecididas   Aprovacao[]   @relation("Aprovador")
+  id                      String              @id @default(cuid())
+  name                    String
+  email                   String              @unique
+  passwordHash            String
+  telefone                String?
+  role                    Role                @default(MEMBER)
+  perfilId                String?
+  perfil                  Perfil?             @relation(fields: [perfilId], references: [id])
+  congregacaoId           String?
+  congregacao             Congregacao?        @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
+  ativo                   Boolean             @default(true)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  avaliacoes              Avaliacao[]
+  membro                  Membro?
+  organizacoes            UsuarioOrganizacao[]
+  permissoes              UsuarioPermissao[]
+  auditLogs               AuditLog[]
+  pregacoes               Pregacao[]
+  inscricoes              Inscricao[]
+  pagamentos              Pagamento[]
+  aprovacoesSolicitadas       Aprovacao[]         @relation("Solicitante")
+  aprovacoesDecididas         Aprovacao[]         @relation("Aprovador")
+  publicacoes                 Publicacao[]        @relation("PublicacaoAutor")
+  publicacoesPublicadas       Publicacao[]        @relation("PublicacaoPublicadoPor")
+  liderancaHistoricoAutor     LiderancaHistorico[] @relation("LiderancaHistoricoAutor")
+  eventoOrganizadorUser       EventoOrganizador[] @relation("EventoOrganizadorUser")
+  storedFilesUploaded         StoredFile[]        @relation("StoredFileUploader")
+  eventosSolicitadosPortal    Evento[]            @relation("EventoSolicitadoPortal")
+  eventosCuradoria            Evento[]            @relation("EventoCuradoria")
+  tarefasCriadas              TarefaInterna[]     @relation("TarefasCriadas")
+  tarefasAtribuidas           TarefaInterna[]     @relation("TarefasAtribuidas")
 }
 
 enum Role {
@@ -48,40 +58,64 @@ enum Role {
 }
 
 model Organizacao {
-  id              String                @id @default(cuid())
-  nome            String
-  descricao       String?
-  ativo           Boolean               @default(true)
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  usuarios        UsuarioOrganizacao[]
-  congregacoes    Congregacao[]
-  configuracoes   ConfiguracoesIgreja[]
-  liturgias       Liturgia[]
-  musicas         LiturgiaMusica[]
-  modelos         LiturgiaModelo[]
-  canaisOficiais  CanalOficial[]
-  pregacoes       Pregacao[]
-  versiculos      VersiculoDiario[]
-  membros         Membro[]
-  liderancas      Lideranca[]
-  ministerios     Ministerio[]
-  departamentos   Departamento[]
-  eventos         Evento[]
-  campanhas       Campanha[]
-  financeiro      EventoFinanceiro[]
-  categorias      CategoriaFinanceira[]
-  avisos          Aviso[]
-  galeriaAlbuns   GaleriaAlbum[]
-  galeriaItens    GaleriaItem[]
-  oportunidades   Oportunidade[]
-  agendas         Agenda[]
-  inscricoes      Inscricao[]
-  pagamentos      Pagamento[]
-  aprovacoes      Aprovacao[]
-  auditLogs       AuditLog[]
-  contatos        ContatoMensagem[]
-  banners         Banner[]
+  id                 String                @id @default(cuid())
+  /// Igreja sede: recebe os repasses das demais organizações (Financeiro v2).
+  sede               Boolean               @default(false)
+  nome               String
+  slug               String?               @unique
+  descricao          String?
+  ativo              Boolean               @default(true)
+  sitePublico        Boolean               @default(true)
+  dominioPersonalizado String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  usuarios           UsuarioOrganizacao[]
+  congregacoes       Congregacao[]
+  configuracoes      ConfiguracoesIgreja[]
+  liturgias          Liturgia[]
+  musicas            LiturgiaMusica[]
+  modelos            LiturgiaModelo[]
+  canaisOficiais     CanalOficial[]
+  pregacoes          Pregacao[]
+  versiculos         VersiculoDiario[]
+  membros            Membro[]
+  liderancas         Lideranca[]
+  ministerios        Ministerio[]
+  departamentos      Departamento[]
+  eventos            Evento[]
+  campanhas          Campanha[]
+  financeiro         EventoFinanceiro[]
+  categorias         CategoriaFinanceira[]
+  avisos             Aviso[]
+  galeriaAlbuns      GaleriaAlbum[]
+  galeriaItens       GaleriaItem[]
+  oportunidades      Oportunidade[]
+  agendas            Agenda[]
+  inscricoes         Inscricao[]
+  pagamentos         Pagamento[]
+  aprovacoes         Aprovacao[]
+  auditLogs          AuditLog[]
+  contatos           ContatoMensagem[]
+  banners            Banner[]
+  paginaPublica      PaginaPublica?
+  publicacoesDestino PublicacaoOrganizacao[]
+  storedFiles        StoredFile[]
+  storageConfig      StorageConfig[]
+  storageMeasurements StorageMeasurement[]
+  storageAlerts      StorageAlert[]
+  batismoCerimonias  BatismoCerimonia[]
+  batismoCandidatos  BatismoCandidato[]
+  aniversariantesConfig ConfiguracaoAniversariantes[]
+  configuracaoFinanceira ConfiguracaoFinanceira?
+  orcamentosCategoria OrcamentoCategoria[]
+  despesasPendentes   DespesaPendente[]
+  contasContabeis     ContaContabil[]
+  fechamentosMensais  FechamentoMensal[]
+  beneficiarios       Beneficiario[]
+  pagamentosPrebenda  PagamentoPrebenda[]
+
+  @@index([ativo])
+  @@index([slug])
 }
 
 model UsuarioOrganizacao {
@@ -113,6 +147,7 @@ model Congregacao {
   membros         Membro[]
   liturgias       Liturgia[]
   liderancas      Lideranca[]
+  ministerios     Ministerio[]
   eventos         Evento[]
   campanhas       Campanha[]
   financeiro      EventoFinanceiro[]
@@ -123,6 +158,15 @@ model Congregacao {
   agendas         Agenda[]
   inscricoes      Inscricao[]
   pagamentos      Pagamento[]
+  usuarios        User[]
+  auditLogs       AuditLog[]
+  musicasLiturgia LiturgiaMusica[]
+  modelosLiturgia LiturgiaModelo[]
+  batismoCerimonias BatismoCerimonia[]
+  batismoCandidatos BatismoCandidato[]
+  aniversarioConfig ConfiguracaoAniversariantes?
+  orcamentosCategoria OrcamentoCategoria[]
+  despesasPendentes DespesaPendente[]
 
   @@unique([organizacaoId, nome])
   @@index([organizacaoId])
@@ -177,6 +221,7 @@ model AuditLog {
   id              String          @id @default(cuid())
   userId          String
   organizacaoId   String?
+  congregacaoId   String?
   acao            String
   entidade        String
   entidadeId      String?
@@ -189,8 +234,10 @@ model AuditLog {
   createdAt       DateTime        @default(now())
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizacao     Organizacao?    @relation(fields: [organizacaoId], references: [id], onDelete: SetNull)
+  congregacao     Congregacao?    @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
 
   @@index([organizacaoId])
+  @@index([congregacaoId])
   @@index([userId])
   @@index([entidade, entidadeId])
   @@index([acao])
@@ -198,35 +245,100 @@ model AuditLog {
 }
 
 model Membro {
-  id             String        @id @default(cuid())
-  organizacaoId  String
-  congregacaoId  String?
-  nome           String
-  email          String?
-  telefone       String?
-  whatsapp       String?
-  dataNascimento DateTime?
-  endereco       String?
-  foto           String?
-  dataEntrada    DateTime      @default(now())
-  status         StatusMembro  @default(ATIVO)
-  observacoes    String?
-  userId         String?        @unique
-  user           User?           @relation(fields: [userId], references: [id])
-  ministerioId   String?
-  ministerio     Ministerio?   @relation(fields: [ministerioId], references: [id])
-  departamentoId String?
-  departamento   Departamento? @relation(fields: [departamentoId], references: [id])
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  organizacao    Organizacao   @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
-  congregacao    Congregacao?  @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
-  lideranca      Lideranca[]
-  inscricoes     Inscricao[]
+  id                 String        @id @default(cuid())
+  organizacaoId      String
+  congregacaoId      String?
+  nome               String
+  email              String?
+  telefone           String?
+  whatsapp           String?
+  dataNascimento     DateTime?
+  autorizaMensagens  Boolean       @default(false)
+  dataBatismo        DateTime?
+  endereco           String?
+  foto               String?
+  dataEntrada        DateTime      @default(now())
+  status             StatusMembro  @default(ATIVO)
+  observacoes        String?
+  userId             String?        @unique
+  user               User?           @relation(fields: [userId], references: [id])
+  ministerioId       String?
+  ministerio         Ministerio?   @relation(fields: [ministerioId], references: [id])
+  departamentoId     String?
+  departamento       Departamento? @relation(fields: [departamentoId], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  organizacao        Organizacao   @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao        Congregacao?  @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
+  lideranca          Lideranca[]
+  inscricoes         Inscricao[]
+  eventoOrganizador  EventoOrganizador[] @relation("EventoOrganizadorMembro")
+  batismos           BatismoCandidato[]
 
   @@index([organizacaoId])
   @@index([congregacaoId])
   @@index([organizacaoId, status])
+}
+
+model BatismoCerimonia {
+  id              String          @id @default(cuid())
+  organizacaoId   String
+  congregacaoId   String
+  data            DateTime
+  hora            String
+  local           String
+  ministrante     String
+  status          StatusBatismoCerimonia @default(PLANEJADO)
+  observacoes     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  organizacao     Organizacao     @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao     Congregacao     @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  candidatos      BatismoCandidato[]
+
+  @@index([organizacaoId, congregacaoId, data])
+  @@index([status])
+}
+
+model BatismoCandidato {
+  id              String                @id @default(cuid())
+  organizacaoId   String
+  congregacaoId   String
+  cerimoniaId     String
+  membroId        String?
+  nome            String?
+  telefone        String?
+  dataNascimento  DateTime?
+  status          StatusBatismoCandidato @default(INSCRITO)
+  dataPreparacao  DateTime?
+  dataBatismo     DateTime?
+  observacoes     String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  organizacao     Organizacao           @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao     Congregacao           @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  cerimonia       BatismoCerimonia      @relation(fields: [cerimoniaId], references: [id], onDelete: Cascade)
+  membro          Membro?               @relation(fields: [membroId], references: [id], onDelete: SetNull)
+
+  @@index([organizacaoId, congregacaoId, status])
+  @@index([cerimoniaId])
+  @@index([membroId])
+}
+
+model ConfiguracaoAniversariantes {
+  id                String       @id @default(cuid())
+  organizacaoId     String
+  congregacaoId     String       @unique
+  lembretesAtivos   Boolean      @default(false)
+  horarioLembrete   String       @default("08:00")
+  mensagemModelo    String       @default("Feliz aniversário, {nome}! Com carinho, {igreja}.")
+  ultimoAvisoEm     DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organizacao       Organizacao  @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao       Congregacao  @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId, lembretesAtivos])
 }
 
 enum StatusMembro {
@@ -234,6 +346,21 @@ enum StatusMembro {
   INATIVO
   TRANSFERIDO
   FALECIDO
+}
+
+enum StatusBatismoCerimonia {
+  PLANEJADO
+  CONFIRMADO
+  REALIZADO
+  CANCELADO
+}
+
+enum StatusBatismoCandidato {
+  INSCRITO
+  EM_PREPARACAO
+  APROVADO
+  BATIZADO
+  DESISTIU
 }
 
 model Ministerio {
@@ -247,6 +374,7 @@ model Ministerio {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   organizacao    Organizacao   @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao    Congregacao?  @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   membros        Membro[]
   lideranca      Lideranca[]
 
@@ -289,6 +417,8 @@ model Lideranca {
   ministerio    Ministerio? @relation(fields: [ministerioId], references: [id])
   organizacao   Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao   Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
+  historico     LiderancaHistorico[]
+  eventoOrganizador EventoOrganizador[] @relation("EventoOrganizadorLideranca")
 
   @@index([organizacaoId])
   @@index([congregacaoId])
@@ -312,7 +442,9 @@ model Evento {
   observacoes       String?
   local             String?
   responsavelGeral  String?
+  imagemUrl         String?
   publicarNoSite    Boolean        @default(false)
+  exibirContagemRegressiva Boolean @default(true)
   orcamentoPrevisto Decimal?       @db.Decimal(10, 2)
   aceitaInscricoes  Boolean        @default(false)
   limiteInscricoes  Int?
@@ -328,7 +460,7 @@ model Evento {
   organizacao       Organizacao    @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao       Congregacao?   @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   categoria         CategoriaEvento? @relation(fields: [categoriaId], references: [id])
-  campanha          Campanha?
+  campanhas         Campanha[]
   avaliacao         Avaliacao?
   participantes     EventoParticipante[]
   financeiro        EventoFinanceiro[]
@@ -337,6 +469,19 @@ model Evento {
   agenda            Agenda[]
   tarefas           TarefaEvento[]
   inscricoes        Inscricao[]
+  organizadores     EventoOrganizador[]
+  solicitadoPortalGeral   Boolean   @default(false)
+  solicitadoPorId         String?
+  solicitadoPor           User?     @relation("EventoSolicitadoPortal", fields: [solicitadoPorId], references: [id])
+  solicitadoEm            DateTime?
+  destaqueNoPortalGeral   Boolean   @default(false)
+  curadoriaStatus         String    @default("NENHUMA") // NENHUMA, SOLICITADA, APROVADA, REJEITADA
+  curadoriaPorId          String?
+  curadoriaPor            User?     @relation("EventoCuradoria", fields: [curadoriaPorId], references: [id])
+  curadoriaEm             DateTime?
+  curadoriaNota           String?
+  
+  @@index([destaqueNoPortalGeral, dataEvento])
 
   @@index([organizacaoId])
   @@index([congregacaoId])
@@ -391,7 +536,9 @@ model Campanha {
   id              String    @id @default(cuid())
   organizacaoId   String
   congregacaoId   String?
-  eventoId        String    @unique
+  eventoId        String
+  nome            String    @default("Campanha")
+  principal       Boolean   @default(false)
   meta            Decimal   @db.Decimal(10, 2)
   valorArrecadado Decimal   @default(0) @db.Decimal(10, 2)
   dataInicio      DateTime
@@ -402,8 +549,11 @@ model Campanha {
   evento          Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   organizacao     Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao     Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
+  lancamentos     EventoFinanceiro[]
 
   @@index([organizacaoId])
+  @@index([eventoId])
+  @@index([organizacaoId, eventoId])
 }
 
 model CategoriaFinanceira {
@@ -413,10 +563,15 @@ model CategoriaFinanceira {
   genero        String
   descricao     String?
   ativo         Boolean   @default(true)
+  essencial     Boolean   @default(false)
+  contaContabilId String?
+  contaContabil ContaContabil? @relation(fields: [contaContabilId], references: [id], onDelete: SetNull)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   organizacao   Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   movimentacoes EventoFinanceiro[]
+  orcamentos    OrcamentoCategoria[]
+  despesas      DespesaPendente[]
 
   @@index([organizacaoId])
   @@unique([organizacaoId, nome])
@@ -448,17 +603,128 @@ model EventoFinanceiro {
   updatedAt             DateTime  @updatedAt
   eventoId              String?
   evento                Evento?   @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+  campanhaId            String?
+  campanha              Campanha? @relation(fields: [campanhaId], references: [id], onDelete: SetNull)
   categoriaFinanceiraId String?
   categoriaFinanceira   CategoriaFinanceira? @relation(fields: [categoriaFinanceiraId], references: [id])
   organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao           Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   pagamentos            Pagamento[]
+  prebendaLiquido       PagamentoPrebenda? @relation("PrebendaLiquido")
+  prebendaRecolhimentos PagamentoPrebenda[] @relation("PrebendaRecolhimento")
 
   @@index([organizacaoId])
   @@index([congregacaoId])
   @@index([eventoId])
+  @@index([campanhaId])
   @@index([organizacaoId, categoria])
   @@index([organizacaoId, quando])
+}
+
+/// Parâmetros de saúde financeira por organização (meta de reserva, despesa fixa
+/// mensal e janela histórica). Não substitui o livro-razão: só configura metas.
+model ConfiguracaoFinanceira {
+  id                    String   @id @default(cuid())
+  organizacaoId         String   @unique
+  fundoReservaMetaMeses Int      @default(6)
+  fundoReservaAtual     Decimal  @default(0) @db.Decimal(12, 2)
+  despesaFixaMensal     Decimal  @default(0) @db.Decimal(12, 2)
+  mesesHistorico        Int      @default(6)
+  cnpj                  String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId])
+}
+
+/// Orçamento previsto por categoria financeira e mês (YYYY-MM) numa congregação.
+/// O realizado vem sempre de EventoFinanceiro (regime de caixa).
+model OrcamentoCategoria {
+  id                    String   @id @default(cuid())
+  organizacaoId         String
+  congregacaoId         String
+  categoriaFinanceiraId String
+  anoMes                String
+  valorPrevisto         Decimal  @db.Decimal(12, 2)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao           Congregacao @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  categoriaFinanceira   CategoriaFinanceira @relation(fields: [categoriaFinanceiraId], references: [id], onDelete: Cascade)
+
+  @@unique([congregacaoId, categoriaFinanceiraId, anoMes])
+  @@index([organizacaoId, anoMes])
+  @@index([congregacaoId, anoMes])
+}
+
+/// Compromisso de despesa ainda não pago. NUNCA entra como saída no livro-razão
+/// enquanto não for efetivamente pago; serve para alertas de vencimento.
+model DespesaPendente {
+  id                    String    @id @default(cuid())
+  organizacaoId         String
+  congregacaoId         String
+  descricao             String
+  valor                 Decimal   @db.Decimal(12, 2)
+  vencimento            DateTime
+  status                String    @default("PENDENTE")
+  categoriaFinanceiraId String?
+  fornecedor            String?
+  observacoes           String?
+  dataPagamento         DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  congregacao           Congregacao @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
+  categoriaFinanceira   CategoriaFinanceira? @relation(fields: [categoriaFinanceiraId], references: [id], onDelete: SetNull)
+
+  @@index([organizacaoId, status, vencimento])
+  @@index([congregacaoId, status])
+}
+
+/// Plano de contas (ITG 2002). Hierárquico por `paiId`; categorias apontam para uma conta.
+model ContaContabil {
+  id            String   @id @default(cuid())
+  organizacaoId String
+  codigo        String
+  nome          String
+  tipo          String
+  paiId         String?
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  organizacao   Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  pai           ContaContabil?  @relation("ContaHierarquia", fields: [paiId], references: [id], onDelete: SetNull)
+  filhas        ContaContabil[] @relation("ContaHierarquia")
+  categorias    CategoriaFinanceira[]
+
+  @@unique([organizacaoId, codigo])
+  @@index([organizacaoId, tipo])
+}
+
+/// Fechamento mensal de caixa por organização (cada igreja local). Cobre todos os
+/// lançamentos da organização, com ou sem congregação. Mês FECHADO (e anteriores)
+/// não aceita lançamentos/edições/exclusões; reabertura exige motivo (AuditLog).
+model FechamentoMensal {
+  id               String    @id @default(cuid())
+  organizacaoId    String
+  anoMes           String
+  saldoInicial     Decimal   @db.Decimal(12, 2)
+  totalEntradas    Decimal   @db.Decimal(12, 2)
+  totalSaidas      Decimal   @db.Decimal(12, 2)
+  saldoFinal       Decimal   @db.Decimal(12, 2)
+  status           String    @default("FECHADO")
+  fechadoPorId     String
+  fechadoEm        DateTime  @default(now())
+  reabertoPorId    String?
+  reabertoEm       DateTime?
+  motivoReabertura String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  // Restrict: registros contábeis não podem sumir junto com a organização.
+  organizacao      Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Restrict)
+
+  @@unique([organizacaoId, anoMes])
 }
 
 model Avaliacao {
@@ -494,6 +760,7 @@ model Liturgia {
   responsavelUserId   String?
   observacoes         String?
   status              StatusLiturgia      @default(RASCUNHO)
+  exibirContagemRegressiva Boolean         @default(true)
   modeloId            String?
   createdById         String?
   updatedById         String?
@@ -560,6 +827,7 @@ enum StatusMomento {
 model LiturgiaMusica {
   id              String    @id @default(cuid())
   organizacaoId   String
+  congregacaoId   String?
   titulo          String
   compositor      String?
   artista         String?
@@ -572,12 +840,14 @@ model LiturgiaMusica {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   organizacao     Organizacao @relation(fields: [organizacaoId], references: [id])
+  congregacao     Congregacao? @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   momentos        LiturgiaItem[]
 }
 
 model LiturgiaModelo {
   id              String                @id @default(cuid())
   organizacaoId   String
+  congregacaoId   String?
   nome            String
   descricao       String?
   tipoCulto       String?
@@ -586,6 +856,7 @@ model LiturgiaModelo {
   updatedAt       DateTime              @updatedAt
   createdById     String?
   organizacao     Organizacao           @relation(fields: [organizacaoId], references: [id])
+  congregacao     Congregacao?          @relation(fields: [congregacaoId], references: [id], onDelete: SetNull)
   momentos        LiturgiaModeloMomento[]
 }
 
@@ -747,6 +1018,7 @@ model ConfiguracoesIgreja {
   statLideres      Boolean  @default(true)
   statAnosHistoria Boolean  @default(true)
   statMinisterios  Boolean  @default(true)
+  paletaSite       String   @default("PADRAO")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
   organizacao      Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
@@ -770,6 +1042,33 @@ model Banner {
   organizacao    Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
 
   @@index([organizacaoId, ativo])
+}
+
+/// Tarefas internas de desenvolvimento: bugs, melhorias e sugestões
+/// enviadas pela equipe ou pelo assistente Levi.
+model TarefaInterna {
+  id            String    @id @default(cuid())
+  titulo        String
+  descricao     String?
+  tipo          String    @default("BUG")        // BUG | MELHORIA | SUGESTAO | TAREFA
+  status        String    @default("BACKLOG")    // BACKLOG | A_FAZER | EM_ANDAMENTO | REVISAO | CONCLUIDO
+  prioridade    String    @default("MEDIA")      // BAIXA | MEDIA | ALTA | URGENTE
+  origem        String    @default("USUARIO")    // USUARIO | LEVI | SISTEMA
+  rota          String?
+  contexto      Json?
+  resolucao     String?
+  notificar     Boolean   @default(true)
+  criadoPorId   String?
+  criadoPor     User?     @relation("TarefasCriadas", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  atribuidoAId  String?
+  atribuidoA    User?     @relation("TarefasAtribuidas", fields: [atribuidoAId], references: [id], onDelete: SetNull)
+  concluidaEm   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, prioridade])
+  @@index([criadoPorId])
+  @@index([createdAt])
 }
 
 model CanalOficial {
@@ -999,4 +1298,258 @@ model ContatoMensagem {
 
   @@index([organizacaoId])
   @@index([createdAt])
+}
+
+model PaginaPublica {
+  id                String    @id @default(cuid())
+  organizacaoId     String    @unique
+  conteudo          Json      @default("{}")
+  secaoHero         Json?
+  secaoSobre        Json?
+  secaoEventos      Json?
+  secaoLideranca    Json?
+  secaoGaleria      Json?
+  secaoContato      Json?
+  secaoPregacoes    Json?
+  secaoPilares      Json?
+  secaoMinisterios  Json?
+  secaoRodapeInfo   Json?
+  updatedAt         DateTime  @updatedAt
+  organizacao       Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId])
+}
+
+model Publicacao {
+  id                  String    @id @default(cuid())
+  titulo              String
+  conteudo            String
+  tipo                String    @default("AVISO")
+  autorId             String
+  status              String    @default("RASCUNHO")
+  publicarEmTodas    Boolean   @default(false)
+  dataInicio          DateTime?
+  dataFim             DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  publicadoEm         DateTime?
+  publicadoPorId      String?
+  autor               User      @relation("PublicacaoAutor", fields: [autorId], references: [id], onDelete: Cascade)
+  publicadoPor        User?     @relation("PublicacaoPublicadoPor", fields: [publicadoPorId], references: [id], onDelete: SetNull)
+  destinos            PublicacaoOrganizacao[]
+
+  @@index([autorId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PublicacaoOrganizacao {
+  id              String    @id @default(cuid())
+  publicacaoId    String
+  organizacaoId   String
+  status          String    @default("PENDENTE")
+  publicadoEm     DateTime?
+  publicadoPorId  String?
+  erro            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  publicacao      Publicacao @relation(fields: [publicacaoId], references: [id], onDelete: Cascade)
+  organizacao     Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([publicacaoId, organizacaoId])
+  @@index([organizacaoId])
+  @@index([status])
+}
+
+model LiderancaHistorico {
+  id            String    @id @default(cuid())
+  liderancaId   String
+  cargoAnterior String?
+  cargoNovo     String
+  dataInicio    DateTime?
+  dataFim       DateTime?
+  motivo        String?
+  autorId       String
+  createdAt     DateTime  @default(now())
+  lideranca     Lideranca @relation(fields: [liderancaId], references: [id], onDelete: Cascade)
+  autor         User      @relation("LiderancaHistoricoAutor", fields: [autorId], references: [id], onDelete: Cascade)
+
+  @@index([liderancaId])
+  @@index([createdAt])
+}
+
+model EventoOrganizador {
+  id            String    @id @default(cuid())
+  eventoId      String
+  liderancaId   String?
+  membroId      String?
+  userId        String?
+  funcao        String    @default("APOIO")
+  principal     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  evento        Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  lideranca     Lideranca? @relation("EventoOrganizadorLideranca", fields: [liderancaId], references: [id], onDelete: SetNull)
+  membro        Membro?   @relation("EventoOrganizadorMembro", fields: [membroId], references: [id], onDelete: SetNull)
+  user          User?     @relation("EventoOrganizadorUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([eventoId])
+  @@index([liderancaId])
+  @@index([membroId])
+  @@index([userId])
+}
+
+model StoredFile {
+  id            String    @id @default(cuid())
+  organizacaoId String
+  bucket        String    @default("imagens")
+  path          String
+  fileName      String
+  sizeBytes     Int
+  contentType   String?
+  etag          String?
+  entityTipo    String?
+  entityId      String?
+  uploadedById  String?
+  ativo         Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  organizacao   Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  uploadedBy    User?     @relation("StoredFileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@unique([bucket, path])
+  @@index([organizacaoId])
+  @@index([createdAt])
+  @@index([ativo])
+}
+
+model StorageConfig {
+  id              String    @id @default(cuid())
+  organizacaoId   String?
+  limiteBytes     BigInt
+  alertaAtencao   Int       @default(70)
+  alertaCritico   Int       @default(85)
+  alertaUrgente   Int       @default(95)
+  ativo           Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  organizacao     Organizacao? @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId])
+}
+
+model StorageMeasurement {
+  id              String    @id @default(cuid())
+  organizacaoId   String?
+  totalBytes      BigInt
+  fileCount       Int
+  buckets         Json?
+  fonte           String    @default("INVENTARIO")
+  observacao      String?
+  medidoEm        DateTime  @default(now())
+  organizacao     Organizacao? @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([medidoEm])
+  @@index([organizacaoId])
+}
+
+model StorageAlert {
+  id              String    @id @default(cuid())
+  organizacaoId   String?
+  nivel           Int
+  titulo          String
+  mensagem        String
+  sugestoes       Json?
+  fonte           String    @default("INVENTARIO")
+  status          String    @default("ATIVO")
+  emitidoEm       DateTime  @default(now())
+  lidoEm          DateTime?
+  resolvidoEm     DateTime?
+  organizacao     Organizacao? @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([organizacaoId, status])
+  @@index([emitidoEm])
+}
+
+// ---------------------------------------------------------------------------
+// Financeiro v2 — Sprint 4B: prebenda pastoral, IRRF/INSS e obrigações fiscais
+// ---------------------------------------------------------------------------
+
+/// Quem recebe prebenda ou pagamento por serviço (pastor, autônomo). CPF completo só no informe.
+model Beneficiario {
+  id            String   @id @default(cuid())
+  organizacaoId String
+  nome          String
+  cpf           String   /// só dígitos (11)
+  tipo          String   @default("PASTOR") /// PASTOR | AUTONOMO
+  dependentes   Int      @default(0)
+  reterInss     Boolean  @default(false)
+  valorPadrao   Decimal? @db.Decimal(12, 2)
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  organizacao   Organizacao         @relation(fields: [organizacaoId], references: [id], onDelete: Restrict)
+  pagamentos    PagamentoPrebenda[]
+
+  @@unique([organizacaoId, cpf])
+  @@index([organizacaoId])
+}
+
+/// Tabela de IRRF/INSS e prazos de um ano. Nacional; cadastrada e conferida pelo contador, nunca fixa no código.
+model TabelaFiscal {
+  id                   String    @id @default(cuid())
+  ano                  Int       @unique
+  faixasIrrf           Json      /// [{ ate: number|null, aliquota: number, deducao: number }]
+  deducaoDependente    Decimal   @db.Decimal(10, 2)
+  descontoSimplificado Decimal   @db.Decimal(10, 2)
+  redutor              Json?     /// { ate, reducaoMaxima, ateParcial, constante, fator }
+  minimoRetencao       Decimal   @default(10) @db.Decimal(10, 2)
+  inssAliquota         Decimal   @db.Decimal(5, 2)
+  inssTeto             Decimal   @db.Decimal(12, 2)
+  prazos               Json      /// { darfDia, reinfDia, dctfwebDia, informeMes, informeDia, ecfMes, ecfDia }
+  conferida            Boolean   @default(false)
+  conferidaPorId       String?
+  conferidaEm          DateTime?
+  observacoes          String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+/// Pagamento mensal de prebenda com o cálculo congelado na data do pagamento.
+model PagamentoPrebenda {
+  id                         String    @id @default(cuid())
+  organizacaoId              String
+  beneficiarioId             String
+  competencia                String    /// YYYY-MM de referência
+  dataPagamento              DateTime  /// fato gerador do IRRF (regime de caixa)
+  tabelaAno                  Int
+  valorBruto                 Decimal   @db.Decimal(12, 2)
+  inss                       Decimal   @db.Decimal(12, 2)
+  dependentes                Int       @default(0)
+  deducaoDependentes         Decimal   @db.Decimal(12, 2)
+  descontoSimplificado       Boolean   @default(false)
+  baseCalculo                Decimal   @db.Decimal(12, 2)
+  aliquota                   Decimal   @db.Decimal(5, 2)
+  irrfTabela                 Decimal   @db.Decimal(12, 2)
+  redutor                    Decimal   @db.Decimal(12, 2)
+  irrf                       Decimal   @db.Decimal(12, 2)
+  liquido                    Decimal   @db.Decimal(12, 2)
+  status                     String    @default("PAGO") /// PAGO | RECOLHIDO | CANCELADO (cancelar ≠ apagar)
+  lancamentoId               String?   @unique
+  recolhimentoLancamentoId   String?
+  recolhidoEm                DateTime?
+  observacoes                String?
+  canceladoEm                DateTime?
+  canceladoPorId             String?
+  motivoCancelamento         String?
+  createdById                String
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+  organizacao                Organizacao       @relation(fields: [organizacaoId], references: [id], onDelete: Restrict)
+  beneficiario               Beneficiario      @relation(fields: [beneficiarioId], references: [id], onDelete: Restrict)
+  lancamento                 EventoFinanceiro? @relation("PrebendaLiquido", fields: [lancamentoId], references: [id], onDelete: Restrict)
+  recolhimentoLancamento     EventoFinanceiro? @relation("PrebendaRecolhimento", fields: [recolhimentoLancamentoId], references: [id], onDelete: Restrict)
+
+  /// Unicidade de competência (ignorando CANCELADO) é garantida em registrarPagamento.
+  @@index([beneficiarioId, competencia])
+  @@index([organizacaoId, dataPagamento])
 }

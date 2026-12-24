@@ -31,7 +31,7 @@ function getTimeUntilNext(proximoEm: string): string {
   return `${minutes}min`;
 }
 
-export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string }) {
+export default function VerseOfTheDay({ organizacaoId, slug }: { organizacaoId?: string; slug?: string }) {
   const [verse, setVerse] = useState<VersiculoData | null>(null);
   const [proximoEm, setProximoEm] = useState('');
   const [countdown, setCountdown] = useState('');
@@ -40,7 +40,11 @@ export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string
 
   const fetchVerse = useCallback(async () => {
     try {
-      const res = await fetch(`/api/public/versiculo?organizacaoId=${organizacaoId}`);
+      const params = new URLSearchParams();
+      if (slug) params.set('slug', slug);
+      else if (organizacaoId) params.set('organizacaoId', organizacaoId);
+      const qs = params.toString();
+      const res = await fetch(`/api/public/versiculo${qs ? `?${qs}` : ''}`);
       if (res.ok) {
         const data: VerseResponse = await res.json();
         if (data.versiculo) {
@@ -57,7 +61,7 @@ export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string
     } finally {
       setLoading(false);
     }
-  }, [organizacaoId]);
+  }, [organizacaoId, slug]);
 
   useEffect(() => {
     fetchVerse();
@@ -83,12 +87,22 @@ export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string
     return () => clearInterval(pollInterval);
   }, [fetchVerse]);
 
+  useEffect(() => {
+    if (!proximoEm) return;
+    const target = new Date(proximoEm).getTime();
+    if (Number.isNaN(target)) return;
+    const timeout = setTimeout(() => {
+      fetchVerse();
+    }, Math.max(1000, target - Date.now() + 1000));
+    return () => clearTimeout(timeout);
+  }, [proximoEm, fetchVerse]);
+
   if (loading) {
     return (
       <section className="verse-section">
         <div className="container">
           <div className="section-heading">
-            <span className="label">Versículo do Momento</span>
+            <span className="label">Versículo do Dia</span>
             <div className="divider" />
           </div>
           <div className="verse-card">
@@ -107,7 +121,7 @@ export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string
     <section className="verse-section">
       <div className="container">
         <div className="section-heading">
-          <span className="label">Versículo do Momento</span>
+          <span className="label">Versículo do Dia</span>
           <div className="divider" />
         </div>
         <div className={`verse-card fade-in ${fadeOut ? 'verse-fade-out' : ''}`}>
@@ -119,7 +133,7 @@ export default function VerseOfTheDay({ organizacaoId }: { organizacaoId: string
           </div>
           {countdown && (
             <div className="verse-countdown">
-              Proximo versiculo em {countdown}
+              Próximo versículo em {countdown}
             </div>
           )}
         </div>

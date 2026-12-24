@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
 import { parseDataDateOnly } from '@/lib/datas';
+import { liderancaAtualizarSchema } from '@/lib/validations';
+import { lerCorpo, erroValidacao } from '@/lib/validacao-http';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -16,6 +18,9 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth();
+    if (!(await hasPermission(user.id, 'lideranca', 'visualizar'))) {
+      return NextResponse.json({ error: 'Sem permissão para visualizar liderança' }, { status: 403 });
+    }
     const { id } = await params;
     const lider = await prisma.lideranca.findUnique({
       where: { id },
@@ -24,14 +29,17 @@ export async function GET(
         membro: true,
         congregacao: { select: { id: true, nome: true } },
         organizacao: { select: { id: true, nome: true } },
+        historico: { orderBy: { createdAt: 'desc' } },
       },
     });
     if (!lider) {
       return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
     }
-    await assertOrgAccess(user.id, lider.organizacaoId, request);
+    await assertOrgAccess(user.id, lider.organizacaoId, request, lider.congregacaoId);
     return NextResponse.json(lider);
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
@@ -52,10 +60,11 @@ export async function PUT(
     const existing = await prisma.lideranca.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
 
-    const body = await request.json();
+    const body = await lerCorpo(request, liderancaAtualizarSchema);
     const data: Record<string, unknown> = {};
+
     if (body.nome !== undefined) data.nome = body.nome;
     if (body.cargo !== undefined) data.cargo = body.cargo;
     if (body.foto !== undefined) data.foto = body.foto;
@@ -76,10 +85,31 @@ export async function PUT(
       });
     }
 
-    const lider = await prisma.lideranca.update({
-      where: { id },
-      data,
-      include: { congregacao: { select: { id: true, nome: true } } },
+    const isCargoChange = body.cargo !== undefined && body.cargo !== existing.cargo;
+    const cargoAnterior = existing.cargo;
+
+    const lider = await prisma.$transaction(async (tx) => {
+      const updated = await tx.lideranca.update({
+        where: { id },
+        data,
+        include: { congregacao: { select: { id: true, nome: true } } },
+      });
+
+      if (isCargoChange) {
+        await tx.liderancaHistorico.create({
+          data: {
+            liderancaId: id,
+            cargoAnterior,
+            cargoNovo: body.cargo ?? existing.cargo,
+            dataInicio: body.dataInicio ? parseDataDateOnly(body.dataInicio) : existing.dataInicio,
+            dataFim: body.dataFim ? parseDataDateOnly(body.dataFim) : existing.dataFim,
+            motivo: body.motivoCargo || null,
+            autorId: user.id,
+          },
+        });
+      }
+
+      return updated;
     });
 
     await writeAudit({
@@ -95,6 +125,8 @@ export async function PUT(
 
     return NextResponse.json(lider);
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();
@@ -115,7 +147,7 @@ export async function DELETE(
     const existing = await prisma.lideranca.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: 'Líder não encontrado' }, { status: 404 });
 
-    await assertOrgAccess(user.id, existing.organizacaoId, request);
+    await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await prisma.lideranca.delete({ where: { id } });
 
     await writeAudit({
@@ -130,6 +162,8 @@ export async function DELETE(
 
     return NextResponse.json({ message: 'Líder excluído' });
   } catch (error: any) {
+    const invalido = erroValidacao(error);
+    if (invalido) return invalido;
     if (error?.message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     if (error?.message === 'FORBIDDEN') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     if (error?.message === ORG_FORBIDDEN) return orgForbiddenResponse();

@@ -1,33 +1,24 @@
 import type { Metadata } from 'next';
-import EventosList from '@/components/public/EventosList';
+import PageHero from '@/components/public/portal/PageHero';
+import PortalEventosPage, {
+  EventosCtaBand,
+} from '@/components/public/portal/PortalEventosPage';
 
 export const metadata: Metadata = {
-  title: 'Eventos - IADMP',
-  description: 'Confira os eventos da Igreja Assembleia de Deus Ministério da Promessa.',
+  title: 'Eventos — IADMPMA',
+  description: 'Programações, eventos e encontros da igreja.',
 };
 
 export default function EventosPage() {
   return (
     <>
-      <div className="page-header">
-        <div className="container">
-          <h1>Eventos</h1>
-          <p>Confira nossos eventos e participe conosco.</p>
-        </div>
-      </div>
-
-      <section>
-        <div className="container">
-          <div className="section-heading">
-            <span className="label">Próximos Eventos</span>
-            <h2>Calendario da Igreja</h2>
-            <p>Todos os eventos e cultos da nossa comunidade.</p>
-            <div className="divider" />
-          </div>
-
-          <EventosList />
-        </div>
-      </section>
+      <PageHero
+        crumbs={['Início', 'Eventos']}
+        title="Programações da igreja"
+        sub="Eventos, cultos especiais e encontros para você participar e convidar quem você ama."
+      />
+      <PortalEventosPage />
+      <EventosCtaBand />
     </>
   );
 }
