@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+- PR #1 (`feat/portal-v2` → `master`) integrado e publicado na Vercel (https://iadmp-ma.vercel.app).
+- Produção: schema do Financeiro v2 e setup aplicados (backup na branch Neon `backup-pre-financeiro-v2-2026-12-24`).
+- Produção: tabela fiscal 2026 carregada como não conferida, com auditoria; aguarda conferência do contador.
+- Impressão do admin sem barra lateral; informe da prebenda legível no papel.
+
 ## 2026-12-23
 - Financeiro v2, Sprint 4B (prebenda pastoral):
   - beneficiários (CPF mascarado nas listas), tabela fiscal anual (sugestão 2026 marcada como "não conferida"), simulação e pagamento com IRRF 2026 (redutor da Lei 15.270/2025) e INSS opcional;

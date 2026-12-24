@@ -1,21 +1,22 @@
 # Status do projeto
 
-_Atualizado em 2026-12-23. Branch de trabalho: `feat/portal-v2`._
+_Atualizado em 2026-12-24. `feat/portal-v2` integrada à `master` (PR #1) e publicada em https://iadmp-ma.vercel.app._
 
 ## Em andamento: Financeiro v2 ([plano](planos/financeiro-v2.md))
 | Sprint | Situação |
 |---|---|
 | 0: agentes `contador` e `economista` | ✅ |
-| 1: plano de contas, fechamento mensal (unidade = organização), trava de período | ✅ código. ⏳ aplicação na produção |
+| 1: plano de contas, fechamento mensal (unidade = organização), trava de período | ✅ (em produção desde 2026-12-24) |
 | 2: aprovação de despesas por alçada | ⬜ |
 | 3: repasse à sede (entre organizações) | ⬜ |
 | 4: recibos numerados (estrutura para NFS-e) | ⬜ |
-| 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ✅ (tabela 2026 aguarda conferência do contador) |
+| 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ✅ em produção. Tabela 2026 carregada, aguarda conferência do contador |
 | 5: relatórios contábeis | ⬜ |
 | 6: consultor financeiro no painel | ⬜ |
 
 ## Banco de dados
 - Produção: Neon `igreja-prod`, branch `production`. Schema do Financeiro v2 e setup aplicados em 2026-12-24 (permissões no ADMIN_IGREJA, plano de contas nas 6 organizações). Backup anterior: branch `backup-pre-financeiro-v2-2026-12-24`.
+- Tabela fiscal 2026 carregada na produção em 2026-12-24 a partir de `src/data/tabela-fiscal-sugerida.json`, com `conferida=false` (carga por script, auditada no nome do SUPER_ADMIN). O contador deve conferir na aba Prebenda › Tabela fiscal, principalmente o teto do INSS e os prazos, e marcá-la como conferida.
 - Teste: branch `financeiro-v2-teste`, com o schema e o setup aplicados e validados.
 - Nenhuma organização está marcada como `sede` ainda (necessário para o repasse à sede).
 
