@@ -15,6 +15,13 @@ async function vinculadoAPrebenda(lancamentoId: string): Promise<boolean> {
   });
   return !!vinculo;
 }
+
+/** Lançamento criado ao pagar uma despesa pendente: muda só pelo fluxo da despesa. */
+async function vinculadoADespesa(lancamentoId: string): Promise<boolean> {
+  const vinculo = await prisma.despesaPendente.findFirst({ where: { lancamentoId }, select: { id: true } });
+  return !!vinculo;
+}
+const MSG_DESPESA = 'Lançamento gerado pelo pagamento de uma despesa: ele não pode ser alterado nem excluído aqui';
 import {
   assertOrgAccess,
   resolveCongregacaoId,
@@ -68,6 +75,7 @@ export async function PUT(
     if (await vinculadoAPrebenda(id)) {
       return NextResponse.json({ error: 'Lançamento gerado pela prebenda: altere ou cancele pela aba Prebenda' }, { status: 400 });
     }
+    if (await vinculadoADespesa(id)) return NextResponse.json({ error: MSG_DESPESA }, { status: 400 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await assertPeriodoAberto(existing.organizacaoId, existing.quando);
@@ -148,6 +156,9 @@ export async function PUT(
     }
 
     const lancamento = await prisma.$transaction(async (tx) => {
+      const cliente = tx as unknown as Parameters<typeof assertPeriodoAberto>[2];
+      await assertPeriodoAberto(existing.organizacaoId, existing.quando, cliente);
+      if (data.quando !== undefined) await assertPeriodoAberto(existing.organizacaoId, data.quando as Date, cliente);
       const atualizado = await tx.eventoFinanceiro.update({
         where: { id },
         data,
@@ -205,11 +216,13 @@ export async function DELETE(
     if (await vinculadoAPrebenda(id)) {
       return NextResponse.json({ error: 'Lançamento gerado pela prebenda: altere ou cancele pela aba Prebenda' }, { status: 400 });
     }
+    if (await vinculadoADespesa(id)) return NextResponse.json({ error: MSG_DESPESA }, { status: 400 });
 
     await assertOrgAccess(user.id, existing.organizacaoId, request, existing.congregacaoId);
     await assertPeriodoAberto(existing.organizacaoId, existing.quando);
 
     await prisma.$transaction(async (tx) => {
+      await assertPeriodoAberto(existing.organizacaoId, existing.quando, tx as unknown as Parameters<typeof assertPeriodoAberto>[2]);
       await tx.eventoFinanceiro.delete({ where: { id } });
       if (existing.eventoId) await atualizarTotaisEvento(tx, existing.eventoId);
     });

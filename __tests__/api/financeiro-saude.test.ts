@@ -349,7 +349,7 @@ describe('/api/financeiro/despesas-pendentes', () => {
     expect(res.status).toBe(400);
   });
 
-  it('PATCH marca como paga e define dataPagamento', async () => {
+  it('PATCH não marca como paga (Sprint 2: pagar exige a rota própria com comprovante)', async () => {
     despFindUnique.mockResolvedValue({
       id: 'id1',
       organizacaoId: 'org1',
@@ -361,10 +361,8 @@ describe('/api/financeiro/despesas-pendentes', () => {
       jsonRequest('http://localhost/api/financeiro/despesas-pendentes/id1', 'PATCH', { status: 'PAGA' }),
       params()
     );
-    expect(res.status).toBe(200);
-    expect(despUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: 'PAGA', dataPagamento: expect.any(Date) }) })
-    );
+    expect(res.status).toBe(400);
+    expect(despUpdate).not.toHaveBeenCalled();
   });
 
   it('DELETE cancela em vez de apagar o registro', async () => {
@@ -376,7 +374,7 @@ describe('/api/financeiro/despesas-pendentes', () => {
     );
     expect(res.status).toBe(200);
     expect(despUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'CANCELADA', dataPagamento: null } })
+      expect.objectContaining({ data: { status: 'CANCELADA' } })
     );
   });
 });

@@ -612,6 +612,7 @@ model EventoFinanceiro {
   pagamentos            Pagamento[]
   prebendaLiquido       PagamentoPrebenda? @relation("PrebendaLiquido")
   prebendaRecolhimentos PagamentoPrebenda[] @relation("PrebendaRecolhimento")
+  despesaPaga           DespesaPendente? @relation("DespesaPaga")
 
   @@index([organizacaoId])
   @@index([congregacaoId])
@@ -631,6 +632,8 @@ model ConfiguracaoFinanceira {
   despesaFixaMensal     Decimal  @default(0) @db.Decimal(12, 2)
   mesesHistorico        Int      @default(6)
   cnpj                  String?
+  /// Despesas ACIMA deste valor exigem aprovação de outra pessoa (financeiro:aprovar). Nulo = sem alçada.
+  valorAlcadaAprovacao  Decimal? @db.Decimal(12, 2)
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
@@ -667,16 +670,25 @@ model DespesaPendente {
   descricao             String
   valor                 Decimal   @db.Decimal(12, 2)
   vencimento            DateTime
+  /// PENDENTE | AGUARDANDO_APROVACAO | APROVADA | REJEITADA | PAGA | CANCELADA
   status                String    @default("PENDENTE")
   categoriaFinanceiraId String?
   fornecedor            String?
   observacoes           String?
   dataPagamento         DateTime?
+  solicitanteId         String?
+  aprovadorId           String?
+  aprovadaEm            DateTime?
+  motivoRejeicao        String?
+  comprovante           String?
+  pagoPorId             String?
+  lancamentoId          String?   @unique
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   organizacao           Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   congregacao           Congregacao @relation(fields: [congregacaoId], references: [id], onDelete: Cascade)
   categoriaFinanceira   CategoriaFinanceira? @relation(fields: [categoriaFinanceiraId], references: [id], onDelete: SetNull)
+  lancamento            EventoFinanceiro? @relation("DespesaPaga", fields: [lancamentoId], references: [id], onDelete: Restrict)
 
   @@index([organizacaoId, status, vencimento])
   @@index([congregacaoId, status])
