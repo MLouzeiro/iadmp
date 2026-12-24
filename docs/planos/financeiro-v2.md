@@ -149,6 +149,7 @@
 ---
 
 ## Sprint 2 — Aprovação de despesas (alçada)
+> **Status (2026-12-24): implementada.** Ajustes: a alçada é por organização (`ConfiguracaoFinanceira.valorAlcadaAprovacao`, nulo = sem alçada) e alterá-la exige `financeiro:aprovar`; pagar fica em `POST despesas-pendentes/[id]/pagar` e aprovar/rejeitar em `PATCH [id]/aprovar`; comprovante aceita PDF só na pasta `comprovantes`. Também entrou o lock de período no banco.
 
 ### Fase 2.1 — Backend
 > Dependências: Sprint 1 · Paralelismo: sequencial · Orquestrador: general

@@ -16,3 +16,5 @@
 | 2026-12-23 | Cancelar pagamento de prebenda ≠ apagar: o registro fica CANCELADO com motivo, usuário e data; o lançamento do líquido sai do caixa | Trilha para o contador (revisão contábil) |
 | 2026-12-23 | Tabela fiscal sugerida entra com `conferida=false`; INSS retido é desligado por padrão para PASTOR | Valores precisam de conferência do contador; o pastor recolhe como contribuinte individual |
 | 2026-12-23 | Limitações da prebenda, a validar com o contador: IRRF ≤ R$ 10 é dispensado por pagamento (pode ser só o piso do DARF); IRRF e INSS saem numa só guia/status; sem 13º, natureza do rendimento, pensão alimentícia nem aviso da cota patronal de 20% para autônomos | Dependem de regra fiscal ou decisão de produto |
+| 2026-12-24 | Alçada de aprovação por organização; despesa PENDENTE que passa a ficar acima de uma alçada nova também exige aprovação | Segregação de funções sem brecha por mudança de configuração |
+| 2026-12-24 | Upload aceita PDF só na pasta `comprovantes` (assinatura %PDF- conferida no conteúdo) | Comprovantes costumam ser PDF; o arquivo é servido pela URL do storage, em outro domínio |

@@ -7,7 +7,7 @@ _Atualizado em 2026-12-24. `feat/portal-v2` integrada à `master` (PR #1) e publ
 |---|---|
 | 0: agentes `contador` e `economista` | ✅ |
 | 1: plano de contas, fechamento mensal (unidade = organização), trava de período | ✅ (em produção desde 2026-12-24) |
-| 2: aprovação de despesas por alçada | ⬜ |
+| 2: aprovação de despesas por alçada | ✅ (2026-12-24) |
 | 3: repasse à sede (entre organizações) | ⬜ |
 | 4: recibos numerados (estrutura para NFS-e) | ⬜ |
 | 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ✅ em produção. Tabela 2026 carregada, aguarda conferência do contador |
@@ -22,5 +22,4 @@ _Atualizado em 2026-12-24. `feat/portal-v2` integrada à `master` (PR #1) e publ
 
 ## Pendências conhecidas
 - O frontend não conhece as permissões granulares. Os botões ficam visíveis e o 403 vira mensagem amigável. Falta criar `/api/me/permissoes`.
-- A trava de período ainda pode deixar passar um lançamento no instante do fechamento. Falta um lock no banco (Sprint 2).
 - Os perfis PASTOR e FINANCEIRO não existem no banco; as permissões novas foram dadas ao ADMIN_IGREJA.

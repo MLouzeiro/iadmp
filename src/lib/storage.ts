@@ -47,6 +47,16 @@ export const MIME_PERMITIDOS = [
   'image/vnd.microsoft.icon',
 ];
 
+// PDF só nas pastas de documentos (comprovantes de despesa). Ele é servido pela URL pública
+// do storage, em outro domínio, e a assinatura %PDF- é conferida no conteúdo.
+export const PASTAS_COM_PDF = ['comprovantes'];
+
+export function tipoPermitido(tipoReal: string | null, pasta?: string | null): tipoReal is string {
+  if (!tipoReal) return false;
+  if (MIME_PERMITIDOS.includes(tipoReal)) return true;
+  return tipoReal === 'application/pdf' && PASTAS_COM_PDF.includes(pasta || '');
+}
+
 // Limite de tamanho por finalidade (pasta). Pasta desconhecida usa o padrão.
 export const LIMITE_PADRAO_BYTES = 5 * 1024 * 1024; // 5 MB
 export const LIMITE_POR_PASTA: Record<string, number> = {
@@ -57,6 +67,7 @@ export const LIMITE_POR_PASTA: Record<string, number> = {
   eventos: 5 * 1024 * 1024,
   pregacoes: 5 * 1024 * 1024,
   site: 5 * 1024 * 1024,
+  comprovantes: 8 * 1024 * 1024, // nota fiscal / recibo (imagem ou PDF): 8 MB
 };
 
 export function limiteDaPasta(pasta?: string): number {
@@ -82,6 +93,7 @@ export function sanitizarPasta(pasta?: string | null): string {
 export function detectarTipoReal(buffer: Buffer): string | null {
   if (buffer.length < 12) return null;
   const b = buffer;
+  if (b.subarray(0, 5).toString('ascii') === '%PDF-') return 'application/pdf';
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
   if (b.subarray(0, 3).toString('ascii') === 'GIF') return 'image/gif';
@@ -166,6 +178,7 @@ const EXTENSAO_POR_MIME: Record<string, string> = {
   'image/gif': '.gif',
   'image/x-icon': '.ico',
   'image/vnd.microsoft.icon': '.ico',
+  'application/pdf': '.pdf',
 };
 
 export interface ResultadoUpload {
@@ -238,10 +251,11 @@ export async function uploadArquivo(params: {
 
   // Validação do tipo REAL pelo conteúdo (magic bytes) — não confiar no navegador
   const tipoReal = detectarTipoReal(buffer);
-  if (!tipoReal || !MIME_PERMITIDOS.includes(tipoReal)) {
+  if (!tipoPermitido(tipoReal, pasta)) {
+    const aceitaPdf = PASTAS_COM_PDF.includes(pasta || '');
     const motivo = tipoReal === 'image/svg+xml'
       ? 'SVG não é permitido por segurança.'
-      : `Conteúdo não reconhecido como imagem (JPEG, PNG, WebP, GIF ou ICO). Recebido: ${arquivo.type || 'desconhecido'}.`;
+      : `Conteúdo não reconhecido como ${aceitaPdf ? 'imagem ou PDF' : 'imagem (JPEG, PNG, WebP, GIF ou ICO)'}. Recebido: ${arquivo.type || 'desconhecido'}.`;
     return {
       ok: false,
       erro: `Tipo de arquivo não permitido. ${motivo}`,

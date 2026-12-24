@@ -75,9 +75,9 @@ describe('detectarTipoReal (magic bytes)', () => {
     expect(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/x-icon']).not.toContain(detectarTipoReal(html));
   });
 
-  it('rejeita PDF disfarçado de imagem', () => {
+  it('PDF é reconhecido como PDF (nunca como imagem); só a pasta comprovantes o aceita', () => {
     const pdf = Buffer.from('%PDF-1.4\n%%EOF');
-    expect(detectarTipoReal(pdf)).toBeNull();
+    expect(detectarTipoReal(pdf)).toBe('application/pdf');
   });
 
   it('rejeita executável (MZ header)', () => {
@@ -248,5 +248,35 @@ describe('removerArquivo', () => {
       where: { bucket: 'imagens', path: 'org-a/galeria/antiga.png' },
       data: { ativo: false },
     });
+  });
+});
+
+describe('PDF de comprovante (Sprint 2)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { detectarTipoReal, tipoPermitido } = require('@/lib/storage');
+  const pdf = Buffer.from('%PDF-1.7\n%âãÏÓ\n1 0 obj\n<<>>\nendobj\n', 'latin1');
+
+  it('reconhece PDF pela assinatura %PDF-', () => {
+    expect(detectarTipoReal(pdf)).toBe('application/pdf');
+  });
+
+  it('upload: PDF com extensão .png na galeria é recusado; na pasta comprovantes vira .pdf', async () => {
+    const recusado = await uploadArquivo({ organizacaoId: 'org-a', arquivo: fileFrom(pdf, 'foto.png', 'image/png'), pasta: 'galeria' });
+    expect(recusado.ok).toBe(false);
+    expect(recusado.codigo).toBe('TIPO_INVALIDO');
+    const aceito = await uploadArquivo({ organizacaoId: 'org-a', arquivo: fileFrom(pdf, 'nota.pdf', 'application/pdf'), pasta: 'comprovantes' });
+    expect(aceito.ok).toBe(true);
+    const chamada = mockUpload.mock.calls.at(-1);
+    expect(chamada?.[0]).toMatch(/^org-a\/comprovantes\/.+\.pdf$/);
+    expect(chamada?.[2]).toBe('application/pdf');
+  });
+
+  it('PDF só é aceito na pasta comprovantes; imagens continuam aceitas em qualquer pasta', () => {
+    expect(tipoPermitido('application/pdf', 'comprovantes')).toBe(true);
+    expect(tipoPermitido('application/pdf', 'galeria')).toBe(false);
+    expect(tipoPermitido('application/pdf', 'geral')).toBe(false);
+    expect(tipoPermitido('image/png', 'galeria')).toBe(true);
+    expect(tipoPermitido('image/svg+xml', 'comprovantes')).toBe(false);
+    expect(tipoPermitido(null, 'comprovantes')).toBe(false);
   });
 });
