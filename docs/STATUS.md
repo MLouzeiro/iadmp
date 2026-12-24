@@ -15,9 +15,9 @@ _Atualizado em 2026-12-23. Branch de trabalho: `feat/portal-v2`._
 | 6: consultor financeiro no painel | ⬜ |
 
 ## Banco de dados
-- Produção: Neon `igreja-prod`, branch `production`. **Schema do Financeiro v2 ainda não aplicado.**
+- Produção: Neon `igreja-prod`, branch `production`. Schema do Financeiro v2 e setup aplicados em 2026-12-24 (permissões no ADMIN_IGREJA, plano de contas nas 6 organizações). Backup anterior: branch `backup-pre-financeiro-v2-2026-12-24`.
 - Teste: branch `financeiro-v2-teste`, com o schema e o setup aplicados e validados.
-- Para aplicar na produção (exige autorização): `npm run db:push` e depois `node scripts/financeiro-v2-setup.js`.
+- Nenhuma organização está marcada como `sede` ainda (necessário para o repasse à sede).
 
 ## Pendências conhecidas
 - O frontend não conhece as permissões granulares. Os botões ficam visíveis e o 403 vira mensagem amigável. Falta criar `/api/me/permissoes`.
