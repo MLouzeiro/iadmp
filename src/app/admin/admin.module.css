@@ -1044,3 +1044,22 @@
     padding: 16px 12px 40px;
   }
 }
+
+/* Impressão: só o conteúdo da página (informe, liturgia, batismos...) sai no papel. */
+@media print {
+  .sidebar,
+  .overlay,
+  .adminTop,
+  .modalBackdrop {
+    display: none !important;
+  }
+
+  .adminWrap {
+    display: block;
+    min-height: 0;
+  }
+
+  .adminContent {
+    padding: 0;
+  }
+}

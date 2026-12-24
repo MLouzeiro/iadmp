@@ -327,7 +327,21 @@
     display: none !important;
   }
 
+  /* Papel branco: o informe usa as variáveis do tema, então elas viram cores de impressão. */
   .pagina {
     max-width: none;
+    --text-primary: #111;
+    --text-secondary: #333;
+    --text-muted: #555;
+    --border-color: #999;
+    --bg-card: #fff;
+    --bg-primary: #fff;
+    --bg-secondary: #fff;
+    color: #111;
+    background: #fff;
+  }
+
+  .quadro {
+    break-inside: avoid;
   }
 }
