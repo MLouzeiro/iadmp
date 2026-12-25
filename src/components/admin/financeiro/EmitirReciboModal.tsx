@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { formatarMoeda, lerErro } from './financeiro-comum';
@@ -18,14 +18,51 @@ export default function EmitirReciboModal({ lancamento, onClose }: Props) {
   const [doc, setDoc] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [membroId, setMembroId] = useState<string | null>(null);
+  const [sugestoes, setSugestoes] = useState<{ id: string; nome: string }[]>([]);
+  const nomeEscolhido = useRef('');
 
   useEffect(() => {
     if (lancamento) {
       setNome(lancamento.nomeSugerido ?? '');
       setDoc('');
       setErro('');
+      setMembroId(null);
+      setSugestoes([]);
+      nomeEscolhido.current = '';
     }
   }, [lancamento]);
+
+  // Sugere membros da igreja do lançamento enquanto o nome é digitado.
+  useEffect(() => {
+    const busca = nome.trim();
+    if (!lancamento || busca.length < 2 || busca === nomeEscolhido.current) { setSugestoes([]); return; }
+    let cancelado = false;
+    const t = setTimeout(async () => {
+      try {
+        const q = new URLSearchParams({ eventoFinanceiroId: lancamento.id, busca });
+        const res = await fetch(`/api/financeiro/recibos/membros?${q}`);
+        if (!res.ok || cancelado) return;
+        const lista = await res.json();
+        if (!cancelado) setSugestoes(Array.isArray(lista) ? lista : []);
+      } catch {
+        if (!cancelado) setSugestoes([]);
+      }
+    }, 300);
+    return () => { cancelado = true; clearTimeout(t); };
+  }, [nome, lancamento]);
+
+  const alterarNome = (valor: string) => {
+    setNome(valor);
+    if (membroId && valor !== nomeEscolhido.current) setMembroId(null);
+  };
+
+  const escolherMembro = (m: { id: string; nome: string }) => {
+    nomeEscolhido.current = m.nome;
+    setNome(m.nome);
+    setMembroId(m.id);
+    setSugestoes([]);
+  };
 
   const emitir = async () => {
     if (!lancamento) return;
@@ -38,6 +75,7 @@ export default function EmitirReciboModal({ lancamento, onClose }: Props) {
     try {
       const body: Record<string, string> = { eventoFinanceiroId: lancamento.id, contribuinteNome: n };
       if (digitos) body.contribuinteDocumento = digitos;
+      if (membroId) body.membroId = membroId;
       const res = await fetch('/api/financeiro/recibos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -68,7 +106,25 @@ export default function EmitirReciboModal({ lancamento, onClose }: Props) {
     >
       <div className={styles.field}>
         <label className={styles.label} htmlFor="recibo-nome">Nome do contribuinte</label>
-        <input id="recibo-nome" className={styles.input} value={nome} maxLength={160} onChange={(e) => setNome(e.target.value)} />
+        <input
+          id="recibo-nome"
+          className={styles.input}
+          value={nome}
+          maxLength={160}
+          autoComplete="off"
+          placeholder="Digite para buscar o membro ou informe o nome"
+          onChange={(e) => alterarNome(e.target.value)}
+        />
+        {sugestoes.length > 0 && (
+          <ul className={styles.sugestoes} aria-label="Membros encontrados">
+            {sugestoes.map((m) => (
+              <li key={m.id}>
+                <button type="button" className={styles.sugestao} onClick={() => escolherMembro(m)}>{m.nome}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {membroId && <p className={styles.vinculado}>Membro vinculado ao recibo.</p>}
       </div>
       <div className={styles.field} style={{ marginTop: '0.75rem' }}>
         <label className={styles.label} htmlFor="recibo-doc">CPF/CNPJ (opcional)</label>

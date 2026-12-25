@@ -25,6 +25,7 @@ jest.mock('@/lib/prisma', () => {
   const m = () => jest.fn();
   const prisma: Record<string, unknown> = {
     eventoFinanceiro: { findUnique: m() },
+    membro: { findFirst: m(), findMany: m() },
     documentoEmitido: { findFirst: m(), findMany: m(), findUnique: m(), create: m(), updateMany: m() },
     sequenciaDocumento: { upsert: m() },
     organizacao: { findUnique: m() },
@@ -140,6 +141,47 @@ describe('POST /api/financeiro/recibos', () => {
     expect((await POST(req('POST', { eventoFinanceiroId: 'l1', contribuinteNome: 'Maria' }))).status).toBe(403);
     (requireAuth as jest.Mock).mockRejectedValue(new Error('UNAUTHORIZED'));
     expect((await POST(req('POST', { eventoFinanceiroId: 'l1', contribuinteNome: 'Maria' }))).status).toBe(401);
+  });
+});
+
+describe('membro no recibo', () => {
+  const busca = (qs: string) => new NextRequest(`http://localhost/api/financeiro/recibos/membros?${qs}`);
+
+  it('POST com membro da igreja grava o vínculo; membro de outra igreja → 400', async () => {
+    const { POST } = await import('@/app/api/financeiro/recibos/route');
+    db.membro.findFirst.mockResolvedValue({ id: 'm1' });
+    const res = await POST(req('POST', { eventoFinanceiroId: 'l1', contribuinteNome: 'Maria da Silva', membroId: 'm1' }));
+    expect(res.status).toBe(201);
+    expect(db.membro.findFirst).toHaveBeenCalledWith({ where: { id: 'm1', organizacaoId: 'org-a' }, select: { id: true } });
+    expect(db.documentoEmitido.create.mock.calls[0][0].data.membroId).toBe('m1');
+    db.membro.findFirst.mockResolvedValue(null);
+    const outra = await POST(req('POST', { eventoFinanceiroId: 'l1', contribuinteNome: 'Maria', membroId: 'm-outra' }));
+    expect(outra.status).toBe(400);
+    expect((await outra.json()).error).toMatch(/Membro não encontrado/);
+  });
+
+  it('busca: só membros da igreja do lançamento, só id e nome, até 10', async () => {
+    db.membro.findMany.mockResolvedValue([{ id: 'm1', nome: 'Maria da Silva' }]);
+    const { GET } = await import('@/app/api/financeiro/recibos/membros/route');
+    const res = await GET(busca('eventoFinanceiroId=l1&busca=mar'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([{ id: 'm1', nome: 'Maria da Silva' }]);
+    expect(db.membro.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ organizacaoId: 'org-a', nome: { contains: 'mar', mode: 'insensitive' } }),
+      select: { id: true, nome: true },
+      take: 10,
+    }));
+  });
+
+  it('busca: menos de 2 letras → lista vazia sem consultar; sem lançamento → 400; outra igreja → 403; sem permissão → 403', async () => {
+    const { GET } = await import('@/app/api/financeiro/recibos/membros/route');
+    expect(await (await GET(busca('eventoFinanceiroId=l1&busca=m'))).json()).toEqual([]);
+    expect(db.membro.findMany).not.toHaveBeenCalled();
+    expect((await GET(busca('busca=maria'))).status).toBe(400);
+    db.eventoFinanceiro.findUnique.mockResolvedValue(dizimo({ organizacaoId: 'org-outra' }));
+    expect((await GET(busca('eventoFinanceiroId=l1&busca=maria'))).status).toBe(403);
+    (hasPermission as jest.Mock).mockResolvedValue(false);
+    expect((await GET(busca('eventoFinanceiroId=l1&busca=maria'))).status).toBe(403);
   });
 });
 
