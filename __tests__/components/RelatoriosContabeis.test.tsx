@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import RelatoriosContabeis from '@/components/admin/financeiro/RelatoriosContabeis';
 
@@ -25,13 +25,13 @@ const balancete = {
   },
 };
 
-const prestacao = (fechamento: unknown) => ({
+const prestacao = (fechamento: unknown, caixa = { saldoAnterior: 0, entradas: 10, saidas: 5, saldoFinal: 5 }) => ({
   ...base,
   tipo: 'prestacao-contas',
   dados: {
     anoMes: '2026-11',
     fechamento,
-    caixa: { saldoAnterior: 0, entradas: 10, saidas: 5, saldoFinal: 5 },
+    caixa,
     resultado: { totalReceitas: 10, totalDespesas: 5, resultado: 5, situacao: 'SUPERAVIT' },
     repasses: [],
     despesasPagas: [],
@@ -84,5 +84,40 @@ describe('RelatoriosContabeis', () => {
     fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
     await screen.findByText('Orçamento x realizado');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  async function gerarPrestacao(dados: unknown) {
+    montar(jest.fn(async () => resp(200, dados)));
+    fireEvent.change(screen.getByLabelText('Relatório'), { target: { value: 'prestacao-contas' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
+    return within(await screen.findByRole('table', { name: 'Saldos do mês' }));
+  }
+  const linha = (t: ReturnType<typeof within>, rotulo: string) => t.getByText(rotulo).closest('tr')!.textContent;
+
+  it('mês fechado: saldo inicial e final vêm do fechamento, com a data', async () => {
+    const caixa = { saldoAnterior: 1000, entradas: 3450.3, saidas: 480.3, saldoFinal: 3970 };
+    const t = await gerarPrestacao(prestacao({ status: 'FECHADO', saldoInicial: 1000, saldoFinal: 3970, fechadoEm: '2026-12-02T15:00:00.000Z' }, caixa));
+    expect(linha(t, 'Saldo inicial')).toMatch(/1\.000,00/);
+    expect(linha(t, '(+) Entradas')).toMatch(/3\.450,30/);
+    expect(linha(t, '(−) Saídas')).toMatch(/480,30/);
+    expect(linha(t, 'Saldo final')).toMatch(/3\.970,00/);
+    expect(screen.getByText(/conforme o fechamento do mês em 02\/12\/2026/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('mês aberto: saldos calculados pelos lançamentos, com a ressalva', async () => {
+    const t = await gerarPrestacao(prestacao(null, { saldoAnterior: 250, entradas: 100, saidas: 30, saldoFinal: 320 }));
+    expect(linha(t, 'Saldo inicial')).toMatch(/250,00/);
+    expect(linha(t, 'Saldo final')).toMatch(/320,00/);
+    expect(screen.getByText(/calculados pelos lançamentos/)).toBeInTheDocument();
+  });
+
+  it('fechamento diferente dos lançamentos atuais: mostra o fechamento e alerta', async () => {
+    const t = await gerarPrestacao(prestacao(
+      { status: 'FECHADO', saldoInicial: 1000, saldoFinal: 3970, fechadoEm: '2026-12-02T15:00:00.000Z' },
+      { saldoAnterior: 1000, entradas: 3500, saidas: 480.3, saldoFinal: 4019.7 },
+    ));
+    expect(linha(t, 'Saldo final')).toMatch(/3\.970,00/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/4\.019,70/);
   });
 });

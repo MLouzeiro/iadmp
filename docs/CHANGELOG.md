@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-25
+- Prestação de contas: bloco "Saldos do mês" com saldo inicial, entradas, saídas e saldo final. Em mês fechado valem os saldos do fechamento (com a data); em mês aberto, os calculados pelos lançamentos, com ressalva; alerta se o fechamento divergir dos lançamentos atuais.
 - Recibos: ao emitir, o nome do contribuinte pode ser buscado entre os membros da igreja do lançamento (só id e nome, exige `financeiro:recibos`); o membro escolhido fica vinculado ao recibo, e a API recusa membro de outra igreja (400). Nome livre continua aceito (visitantes).
 - Financeiro v2, Sprint 5 (relatórios contábeis): livro-caixa com saldo acumulado, demonstração do resultado (superávit/déficit) por conta, balancete e prestação de contas mensal (fechamento, repasses, despesas pagas, orçamento × realizado); aba "Relatórios contábeis" e impressão A4 com assinaturas de tesoureiro, pastor e conselho fiscal.
 - Financeiro v2, Sprint 6 (consultor financeiro): card "Pedir dicas" na aba de saúde; usa a API da Anthropic quando `ANTHROPIC_API_KEY` está configurada (modelo em `FINANCEIRO_CONSULTOR_MODEL`, padrão `claude-haiku-5-5`) e regras automáticas caso contrário ou em falha; só números agregados saem do sistema; limite de 20 consultas por usuário por dia.

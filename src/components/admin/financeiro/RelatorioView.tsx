@@ -159,14 +159,50 @@ function LivroCaixa({ d }: { d: any }) {
   );
 }
 
+/**
+ * Saldo inicial e final do mês. Com o mês FECHADO, valem os saldos gravados no
+ * fechamento; com o mês aberto, os saldos são calculados pelos lançamentos.
+ */
+function SaldosDoMes({ d }: { d: any }) {
+  const caixa = d.caixa || {};
+  const f = d.fechamento;
+  const fechado = f && f.status === 'FECHADO';
+  const inicial = fechado ? f.saldoInicial : caixa.saldoAnterior;
+  const final = fechado ? f.saldoFinal : caixa.saldoFinal;
+  const centavos = (v: unknown) => Math.round((Number(v) || 0) * 100);
+  const diverge = fechado && (centavos(f.saldoInicial) !== centavos(caixa.saldoAnterior) || centavos(f.saldoFinal) !== centavos(caixa.saldoFinal));
+  return (
+    <>
+      <table className={styles.tabela} aria-label="Saldos do mês">
+        <tbody>
+          <tr><td>Saldo inicial</td><td className={styles.num}>{m(inicial)}</td></tr>
+          <tr><td>(+) Entradas</td><td className={styles.num}>{m(caixa.entradas)}</td></tr>
+          <tr><td>(−) Saídas</td><td className={styles.num}>{m(caixa.saidas)}</td></tr>
+          <tr className={styles.total}><td>Saldo final</td><td className={styles.num}>{m(final)}</td></tr>
+        </tbody>
+      </table>
+      <p className={styles.notaSaldo}>
+        {fechado
+          ? `Saldos conforme o fechamento do mês${f.fechadoEm ? ` em ${formatarDataBR(f.fechadoEm)}` : ''}.`
+          : 'Mês não fechado: saldos calculados pelos lançamentos e sujeitos a alteração.'}
+      </p>
+      {diverge && (
+        <p className={styles.aviso} role="alert">
+          Os lançamentos atuais somam saldo inicial de {m(caixa.saldoAnterior)} e final de {m(caixa.saldoFinal)}, diferente do fechamento. Confira se houve reabertura ou lançamento em mês anterior.
+        </p>
+      )}
+    </>
+  );
+}
+
 function Prestacao({ d }: { d: any }) {
   const repasses: any[] = d.repasses || [];
   const despesas: any[] = d.despesasPagas || [];
   const orc: any[] = d.orcamentoXRealizado || [];
   return (
     <>
-      <h3 className={styles.subtitulo}>Caixa</h3>
-      <BlocoCaixa caixa={d.caixa || {}} />
+      <h3 className={styles.subtitulo}>Saldos do mês</h3>
+      <SaldosDoMes d={d} />
       <h3 className={styles.subtitulo}>Resultado</h3>
       <Resultado d={d.resultado || {}} />
 

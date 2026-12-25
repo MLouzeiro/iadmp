@@ -131,3 +131,9 @@
   .folha { border: none; padding: 0; }
   .tabela tr { break-inside: avoid; }
 }
+
+.notaSaldo {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
