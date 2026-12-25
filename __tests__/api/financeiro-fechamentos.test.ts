@@ -29,6 +29,11 @@ jest.mock('@/lib/prisma', () => ({
 jest.mock('@/lib/auth-helpers', () => ({ requireAuth: jest.fn(), hasPermission: jest.fn() }));
 jest.mock('@/lib/audit', () => ({ writeAudit: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/lib/escopo', () => ({ ...jest.requireActual('@/lib/escopo'), getEscopo: jest.fn() }));
+// Sprint 3: o fechamento chama a geração do repasse (testada em repasse-sede.test.ts).
+jest.mock('@/lib/repasse-sede', () => ({
+  ...jest.requireActual('@/lib/repasse-sede'),
+  gerarRepasseDoMes: jest.fn().mockResolvedValue({ repasse: null, motivo: 'Percentual de repasse não configurado' }),
+}));
 jest.mock('@/lib/financeiro-fechamento', () => ({
   ...jest.requireActual('@/lib/financeiro-fechamento'),
   fecharMes: jest.fn(),

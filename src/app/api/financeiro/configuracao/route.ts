@@ -15,6 +15,8 @@ function serializar(config: {
   mesesHistorico: number;
   cnpj?: string | null;
   valorAlcadaAprovacao?: { toString(): string } | number | null;
+  percentualRepasse?: { toString(): string } | number | null;
+  baseRepasse?: string;
   updatedAt: Date;
 } | null) {
   if (!config) {
@@ -27,6 +29,8 @@ function serializar(config: {
       mesesHistorico: 6,
       cnpj: null,
       valorAlcadaAprovacao: null,
+      percentualRepasse: null,
+      baseRepasse: 'DIZIMO',
       updatedAt: null,
     };
   }
@@ -42,6 +46,11 @@ function serializar(config: {
       config.valorAlcadaAprovacao === null || config.valorAlcadaAprovacao === undefined
         ? null
         : valorNumerico(config.valorAlcadaAprovacao),
+    percentualRepasse:
+      config.percentualRepasse === null || config.percentualRepasse === undefined
+        ? null
+        : valorNumerico(config.percentualRepasse),
+    baseRepasse: config.baseRepasse ?? 'DIZIMO',
     updatedAt: config.updatedAt.toISOString(),
   };
 }
@@ -113,6 +122,14 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Alterar a alçada de aprovação exige financeiro:aprovar' }, { status: 403 });
       }
       data.valorAlcadaAprovacao = validado.valorAlcadaAprovacao ? validado.valorAlcadaAprovacao : null;
+    }
+    if (validado.percentualRepasse !== undefined || validado.baseRepasse !== undefined) {
+      // O repasse é definido pela sede: a própria igreja não reduz o que deve repassar.
+      if (user.role !== 'SUPER_ADMIN') {
+        return NextResponse.json({ error: 'Somente o MASTER define o repasse à sede' }, { status: 403 });
+      }
+      if (validado.percentualRepasse !== undefined) data.percentualRepasse = validado.percentualRepasse || null;
+      if (validado.baseRepasse !== undefined) data.baseRepasse = validado.baseRepasse;
     }
 
     const config = await prisma.configuracaoFinanceira.upsert({

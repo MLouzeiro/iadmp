@@ -11,6 +11,8 @@ const atualizarOrganizacaoSchema = z.object({
   dominioPersonalizado: z.string().nullable().optional(),
   ativo: z.boolean().optional(),
   sitePublico: z.boolean().optional(),
+  /** Sede: recebe os repasses das demais (só uma organização pode ser sede). */
+  sede: z.boolean().optional(),
 });
 
 export async function GET(
@@ -90,9 +92,14 @@ export async function PUT(
     if (validated.ativo !== undefined) data.ativo = validated.ativo;
     if (validated.sitePublico !== undefined) data.sitePublico = validated.sitePublico;
 
-    const organizacao = await prisma.organizacao.update({
-      where: { id },
-      data,
+    if (validated.sede !== undefined) data.sede = validated.sede;
+
+    const organizacao = await prisma.$transaction(async (tx) => {
+      // Só uma sede: marcar esta desmarca as outras.
+      if (validated.sede === true) {
+        await tx.organizacao.updateMany({ where: { sede: true, id: { not: id } }, data: { sede: false } });
+      }
+      return tx.organizacao.update({ where: { id }, data });
     });
 
     await writeAudit({
@@ -101,8 +108,8 @@ export async function PUT(
       acao: 'ATUALIZAR_ORGANIZACAO',
       entidade: 'Organizacao',
       entidadeId: id,
-      antes: { nome: existing.nome, slug: existing.slug, ativo: existing.ativo, sitePublico: existing.sitePublico },
-      depois: { nome: organizacao.nome, slug: organizacao.slug, ativo: organizacao.ativo, sitePublico: organizacao.sitePublico },
+      antes: { nome: existing.nome, slug: existing.slug, ativo: existing.ativo, sitePublico: existing.sitePublico, sede: existing.sede },
+      depois: { nome: organizacao.nome, slug: organizacao.slug, ativo: organizacao.ativo, sitePublico: organizacao.sitePublico, sede: organizacao.sede },
       req: request,
     });
 

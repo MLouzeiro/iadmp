@@ -130,7 +130,7 @@ function vencida(iso: string) {
   return iso.slice(0, 10) < new Date().toISOString().slice(0, 10);
 }
 
-export default function SaudeFinanceiraPanel() {
+export default function SaudeFinanceiraPanel({ isMaster = false }: { isMaster?: boolean }) {
   const { toast, confirm } = useToast();
   const { orgs, multiOrg, orgAtualId } = useOrganizacoes();
   const [data, setData] = useState<SaudePayload | null>(null);
@@ -209,6 +209,8 @@ export default function SaudeFinanceiraPanel() {
       mesesHistorico: String(config?.mesesHistorico ?? 6),
       cnpj: '',
       valorAlcadaAprovacao: '',
+      percentualRepasse: '',
+      baseRepasse: 'DIZIMO',
     });
     setConfigOpen(true);
     const orgId = orgAtualId || orgs[0]?.id || '';
@@ -217,7 +219,9 @@ export default function SaudeFinanceiraPanel() {
       .then((d) => {
         const c = typeof d?.cnpj === 'string' ? mascararCnpj(d.cnpj) : '';
         const alcada = d?.valorAlcadaAprovacao != null && Number(d.valorAlcadaAprovacao) > 0 ? String(d.valorAlcadaAprovacao) : '';
-        setConfigForm((p) => ({ ...p, ...(c ? { cnpj: c } : {}), valorAlcadaAprovacao: alcada }));
+        const pct = d?.percentualRepasse != null ? String(d.percentualRepasse) : '';
+        const base = typeof d?.baseRepasse === 'string' ? d.baseRepasse : 'DIZIMO';
+        setConfigForm((p) => ({ ...p, ...(c ? { cnpj: c } : {}), valorAlcadaAprovacao: alcada, percentualRepasse: pct, baseRepasse: base }));
       })
       .catch(() => {});
   };
@@ -236,6 +240,10 @@ export default function SaudeFinanceiraPanel() {
           mesesHistorico: Number(configForm.mesesHistorico || 6),
           cnpj: (configForm.cnpj || '').replace(/\D/g, ''),
           valorAlcadaAprovacao: configForm.valorAlcadaAprovacao?.trim() ? Number(configForm.valorAlcadaAprovacao) : null,
+          ...(isMaster ? {
+            percentualRepasse: configForm.percentualRepasse?.trim() ? Number(configForm.percentualRepasse.replace(',', '.')) : null,
+            baseRepasse: configForm.baseRepasse || 'DIZIMO',
+          } : {}),
         }),
       });
       if (!res.ok) {
@@ -410,6 +418,19 @@ export default function SaudeFinanceiraPanel() {
     { name: 'mesesHistorico', label: 'Meses de histórico', type: 'number', min: 3, max: 24, step: 1 },
     { name: 'cnpj', label: 'CNPJ (usado como fonte pagadora no informe de rendimentos)', type: 'text', placeholder: '00.000.000/0000-00', full: true },
     { name: 'valorAlcadaAprovacao', label: 'Alçada de aprovação (R$) — despesas acima deste valor precisam de aprovação; vazio = sem alçada', type: 'number', min: 0, step: 0.01, full: true },
+    ...(isMaster ? [
+      { name: 'percentualRepasse', label: 'Repasse à sede (%) — vazio = sem repasse', type: 'number' as const, min: 0, max: 100, step: 0.01 },
+      {
+        name: 'baseRepasse',
+        label: 'Base do repasse',
+        type: 'select' as const,
+        options: [
+          { value: 'DIZIMO', label: 'Dízimos' },
+          { value: 'DIZIMO_OFERTA', label: 'Dízimos + ofertas' },
+          { value: 'TOTAL_ENTRADAS', label: 'Total de entradas' },
+        ],
+      },
+    ] : []),
   ];
 
   const despesaFields: ModalField[] = [

@@ -250,6 +250,9 @@ export const configuracaoFinanceiraSchema = z.object({
     .nullish(),
   /** Despesas acima deste valor exigem aprovação. null/0 = sem alçada. */
   valorAlcadaAprovacao: z.number().min(0, 'Alçada não pode ser negativa').max(99999999).nullish(),
+  /** Repasse à sede (Sprint 3): só o MASTER altera. */
+  percentualRepasse: z.number().min(0, 'Percentual inválido').max(100, 'Percentual máximo é 100').nullish(),
+  baseRepasse: z.enum(['DIZIMO', 'DIZIMO_OFERTA', 'TOTAL_ENTRADAS'], { error: 'Base de repasse inválida' }).optional(),
 });
 
 export const orcamentoCategoriaSchema = z.object({
@@ -271,6 +274,16 @@ export const aprovacaoDespesaSchema = z.object({
 });
 
 export const pagamentoDespesaSchema = z.object({
+  dataPagamento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato AAAA-MM-DD'),
+  comprovante: comprovanteUrl.optional(),
+});
+
+export const gerarRepasseSchema = z.object({
+  anoMes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve estar no formato AAAA-MM'),
+  organizacaoId: z.string().optional(),
+});
+
+export const pagamentoRepasseSchema = z.object({
   dataPagamento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato AAAA-MM-DD'),
   comprovante: comprovanteUrl.optional(),
 });
