@@ -25,9 +25,12 @@ async function vinculadoADespesa(lancamentoId: string): Promise<boolean> {
     where: { OR: [{ lancamentoOrigemId: lancamentoId }, { lancamentoSedeId: lancamentoId }] },
     select: { id: true },
   });
-  return !!repasse;
+  if (repasse) return true;
+  // Lançamento com recibo (mesmo cancelado: o recibo guarda o vínculo e o número).
+  const recibo = await prisma.documentoEmitido.findFirst({ where: { eventoFinanceiroId: lancamentoId }, select: { id: true } });
+  return !!recibo;
 }
-const MSG_DESPESA = 'Lançamento gerado pelo pagamento de uma despesa ou de um repasse: ele não pode ser alterado nem excluído aqui';
+const MSG_DESPESA = 'Lançamento vinculado a despesa paga, repasse ou recibo emitido: ele não pode ser alterado nem excluído aqui';
 import {
   assertOrgAccess,
   resolveCongregacaoId,

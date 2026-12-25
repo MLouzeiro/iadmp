@@ -115,6 +115,7 @@ model Organizacao {
   pagamentosPrebenda  PagamentoPrebenda[]
   repassesEnviados      RepasseSede[]      @relation("RepasseOrgOrigem")
   repassesRecebidos     RepasseSede[]      @relation("RepasseOrgSede")
+  documentosEmitidos    DocumentoEmitido[]
 
   @@index([ativo])
   @@index([slug])
@@ -617,6 +618,7 @@ model EventoFinanceiro {
   despesaPaga           DespesaPendente? @relation("DespesaPaga")
   repasseOrigem         RepasseSede?     @relation("RepasseLancOrigem")
   repasseSede           RepasseSede?     @relation("RepasseLancSede")
+  documentos            DocumentoEmitido[] @relation("DocumentoLancamento")
 
   @@index([organizacaoId])
   @@index([congregacaoId])
@@ -1600,4 +1602,45 @@ model RepasseSede {
 
   @@unique([organizacaoId, anoMes])
   @@index([sedeId, status])
+}
+
+/// Recibo numerado (e, no futuro, NFS-e) de dízimo, oferta ou doação (Financeiro v2, Sprint 4).
+/// Número sequencial por organização, tipo e ano, sem lacunas; cancelar não libera o número.
+model DocumentoEmitido {
+  id                    String    @id @default(cuid())
+  organizacaoId         String
+  tipo                  String    @default("RECIBO") /// RECIBO | NFSE
+  ano                   Int
+  numero                Int
+  eventoFinanceiroId    String
+  membroId              String?
+  contribuinteNome      String
+  contribuinteDocumento String?   /// CPF ou CNPJ, só dígitos
+  valor                 Decimal   @db.Decimal(12, 2)
+  descricao             String
+  status                String    @default("EMITIDO") /// EMITIDO | CANCELADO
+  motivoCancelamento    String?
+  canceladoEm           DateTime?
+  canceladoPorId        String?
+  emitidoPorId          String
+  provedor              String?   /// reservado para NFS-e
+  protocoloExterno      String?   /// reservado para NFS-e
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  organizacao           Organizacao      @relation(fields: [organizacaoId], references: [id], onDelete: Restrict)
+  eventoFinanceiro      EventoFinanceiro @relation("DocumentoLancamento", fields: [eventoFinanceiroId], references: [id], onDelete: Restrict)
+
+  @@unique([organizacaoId, tipo, ano, numero])
+  @@index([eventoFinanceiroId])
+  @@index([organizacaoId, ano])
+}
+
+/// Contador da numeração de documentos (linha travada na transação de emissão).
+model SequenciaDocumento {
+  organizacaoId String
+  tipo          String
+  ano           Int
+  ultimo        Int    @default(0)
+
+  @@id([organizacaoId, tipo, ano])
 }

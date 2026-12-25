@@ -41,6 +41,7 @@ jest.mock('@/lib/prisma', () => ({
     // Vínculo com despesa paga (Sprint 2): padrão sem vínculo.
     despesaPendente: { findFirst: async () => null },
     repasseSede: { findFirst: async () => null },
+    documentoEmitido: { findFirst: async () => null },
     eventoFinanceiro: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: (...a: unknown[]) => (globalThis as unknown as Record<string, jest.Mock>).__efFindUnique(...a),
