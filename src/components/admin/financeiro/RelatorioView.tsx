@@ -1,7 +1,7 @@
 'use client';
 
 import { formatarMoeda } from '@/lib/formatar';
-import { formatarDataBR } from '@/lib/datas';
+import { formatarDataBR, formatarDataHora } from '@/lib/datas';
 import styles from './relatorios.module.css';
 
 export type TipoRelatorio = 'livro-caixa' | 'demonstracao-resultado' | 'balancete' | 'prestacao-contas';
@@ -159,6 +159,32 @@ function LivroCaixa({ d }: { d: any }) {
   );
 }
 
+/** Situação do fechamento do mês: quem fechou, quando, e a reabertura, se houver. */
+function FechamentoDoMes({ f }: { f: any }) {
+  const fechado = f && f.status === 'FECHADO';
+  const reaberto = f && !fechado && f.reabertoEm;
+  const situacao = fechado ? 'Fechado' : reaberto ? 'Reaberto (aguardando novo fechamento)' : 'Não fechado';
+  return (
+    <>
+      <table className={styles.tabela} aria-label="Fechamento do mês">
+        <tbody>
+          <tr><td>Situação</td><td className={styles.num}><strong>{situacao}</strong></td></tr>
+          {f?.fechadoEm && (
+            <tr><td>{fechado ? 'Fechado em' : 'Fechado anteriormente em'}</td><td className={styles.num}>{formatarDataHora(f.fechadoEm)}</td></tr>
+          )}
+          {f?.fechadoPor && <tr><td>Fechado por</td><td className={styles.num}>{f.fechadoPor}</td></tr>}
+          {reaberto && <tr><td>Reaberto em</td><td className={styles.num}>{formatarDataHora(f.reabertoEm)}</td></tr>}
+          {reaberto && f.reabertoPor && <tr><td>Reaberto por</td><td className={styles.num}>{f.reabertoPor}</td></tr>}
+          {reaberto && f.motivoReabertura && <tr><td>Motivo da reabertura</td><td className={styles.num}>{f.motivoReabertura}</td></tr>}
+        </tbody>
+      </table>
+      {!fechado && (
+        <p className={styles.notaSaldo}>Valores provisórios: o mês pode receber lançamentos até ser fechado.</p>
+      )}
+    </>
+  );
+}
+
 /**
  * Saldo inicial e final do mês. Com o mês FECHADO, valem os saldos gravados no
  * fechamento; com o mês aberto, os saldos são calculados pelos lançamentos.
@@ -201,6 +227,8 @@ function Prestacao({ d }: { d: any }) {
   const orc: any[] = d.orcamentoXRealizado || [];
   return (
     <>
+      <h3 className={styles.subtitulo}>Fechamento do mês</h3>
+      <FechamentoDoMes f={d.fechamento} />
       <h3 className={styles.subtitulo}>Saldos do mês</h3>
       <SaldosDoMes d={d} />
       <h3 className={styles.subtitulo}>Resultado</h3>

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-25
+- Prestação de contas (tela e impressão): bloco "Fechamento do mês" com situação (fechado, reaberto ou não fechado), data e responsável pelo fechamento e, se reaberto, data, responsável e motivo da reabertura; só o nome do usuário é exibido.
 - Prestação de contas: bloco "Saldos do mês" com saldo inicial, entradas, saídas e saldo final. Em mês fechado valem os saldos do fechamento (com a data); em mês aberto, os calculados pelos lançamentos, com ressalva; alerta se o fechamento divergir dos lançamentos atuais.
 - Recibos: ao emitir, o nome do contribuinte pode ser buscado entre os membros da igreja do lançamento (só id e nome, exige `financeiro:recibos`); o membro escolhido fica vinculado ao recibo, e a API recusa membro de outra igreja (400). Nome livre continua aceito (visitantes).
 - Financeiro v2, Sprint 5 (relatórios contábeis): livro-caixa com saldo acumulado, demonstração do resultado (superávit/déficit) por conta, balancete e prestação de contas mensal (fechamento, repasses, despesas pagas, orçamento × realizado); aba "Relatórios contábeis" e impressão A4 com assinaturas de tesoureiro, pastor e conselho fiscal.
