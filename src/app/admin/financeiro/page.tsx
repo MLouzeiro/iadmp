@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, DollarSign, TrendingUp, TrendingDown, Wallet, FileText } from 'lucide-react';
+import { Plus, Pencil, Trash2, DollarSign, TrendingUp, TrendingDown, Wallet, FileText, Receipt } from 'lucide-react';
 import PageHead from '@/components/ui/PageHead';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
@@ -17,6 +17,8 @@ import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraP
 import FechamentoMensal from '@/components/admin/financeiro/FechamentoMensal';
 import PlanoContas from '@/components/admin/financeiro/PlanoContas';
 import AprovacaoDespesas from '@/components/admin/financeiro/AprovacaoDespesas';
+import RecibosEmitidos from '@/components/admin/financeiro/RecibosEmitidos';
+import EmitirReciboModal from '@/components/admin/financeiro/EmitirReciboModal';
 import RepassesSede from '@/components/admin/financeiro/RepassesSede';
 import PrebendaPanel from '@/components/admin/financeiro/PrebendaPanel';
 import { useSession } from 'next-auth/react';
@@ -38,6 +40,7 @@ interface Lancamento {
   observacoes: string | null;
   congregacao?: { id: string; nome: string } | null;
   campanhaId?: string | null;
+  membro?: { id: string; nome: string } | null;
   campanha?: { id: string; nome: string; principal: boolean } | null;
 }
 
@@ -83,6 +86,7 @@ export default function FinanceiroPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState<Lancamento | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
+  const [reciboDe, setReciboDe] = useState<Lancamento | null>(null);
   const [form, setForm] = useState({
     organizacaoId: '',
     descricao: '',
@@ -298,6 +302,7 @@ export default function FinanceiroPage() {
           { id: 'fechamento', label: 'Fechamento mensal' },
           { id: 'plano', label: 'Plano de contas' },
           { id: 'aprovacoes', label: 'Aprovações' },
+          { id: 'recibos', label: 'Recibos' },
           { id: 'repasses', label: 'Repasses' },
           { id: 'prebenda', label: 'Prebenda' },
           { id: 'saude', label: 'Saúde e alertas' },
@@ -315,6 +320,8 @@ export default function FinanceiroPage() {
       {aba === 'plano' && <PlanoContas />}
 
       {aba === 'aprovacoes' && <AprovacaoDespesas isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
+
+      {aba === 'recibos' && <RecibosEmitidos />}
 
       {aba === 'repasses' && <RepassesSede isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
@@ -425,6 +432,9 @@ export default function FinanceiroPage() {
                     {entrada ? '+' : '−'} {money(v)}
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {entrada && ['DIZIMO', 'OFERTA', 'DOACAO'].includes(l.categoria) && (
+                      <><Button size="sm" variant="secondary" icon={<Receipt size={14} />} onClick={() => setReciboDe(l)}>Emitir recibo</Button>{' '}</>
+                    )}
                     <Button size="sm" variant="secondary" icon={<Pencil size={14} />} onClick={() => openEditar(l)}>Editar</Button>{' '}
                     <Button size="sm" variant="danger" icon={<Trash2 size={14} />} onClick={() => excluir(l)}>Excluir</Button>
                   </td>
@@ -447,6 +457,10 @@ export default function FinanceiroPage() {
         onClose={() => setModalOpen(false)}
         onSave={salvar}
         saveLabel={editando ? 'Salvar alterações' : 'Criar lançamento'}
+      />
+      <EmitirReciboModal
+        lancamento={reciboDe ? { id: reciboDe.id, descricao: reciboDe.descricao, valor: reciboDe.valor, nomeSugerido: reciboDe.membro?.nome } : null}
+        onClose={() => setReciboDe(null)}
       />
       <CategoriasManager open={catsOpen} onClose={() => setCatsOpen(false)} onChanged={fetchLancamentos} />
     </div>

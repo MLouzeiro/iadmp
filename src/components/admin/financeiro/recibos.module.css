@@ -1,0 +1,148 @@
+.pagina {
+  max-width: 720px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.barra {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.spacer { flex: 1; }
+
+.recibo {
+  position: relative;
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.igreja h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.igreja p {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.titulo {
+  margin: 1.5rem 0 0.25rem;
+  text-align: center;
+  font-size: 1.3rem;
+  letter-spacing: 0.05em;
+}
+
+.valorDestaque {
+  text-align: center;
+  margin-bottom: 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.texto {
+  font-size: 0.95rem;
+  line-height: 1.8;
+  text-align: justify;
+}
+
+.data {
+  margin: 1.5rem 0 0;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.assinatura {
+  width: 60%;
+  margin: 3rem auto 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--text-primary);
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.aviso {
+  margin: 1.5rem 0 0;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.marcaDagua {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-25deg);
+  font-size: 5rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--color-danger);
+  opacity: 0.18;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.motivo {
+  margin-top: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  font-size: 0.8rem;
+}
+
+.error {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger);
+  font-size: 0.82rem;
+}
+
+@media print {
+  @page { size: A5 landscape; margin: 10mm; }
+
+  .semImpressao { display: none !important; }
+
+  .pagina {
+    max-width: none;
+    --text-primary: #000;
+    --text-muted: #444;
+    --border-color: #888;
+    --bg-card: #fff;
+    --color-danger: #000;
+    color: #000;
+    background: #fff;
+  }
+
+  .recibo {
+    border: 1px solid #000;
+    border-radius: 0;
+    padding: 1rem;
+    break-inside: avoid;
+  }
+
+  .marcaDagua { opacity: 0.25; }
+}

@@ -222,7 +222,7 @@
 ### Fase 4.1 — Backend
 > Dependências: Sprint 1 · Orquestrador: general
 
-#### Task 4.1.1 — Emissão de recibos
+#### Task 4.1.1 — Emissão de recibos ✅ (2026-12-24)
 - **Agent:** backend-crud
 - **Output esperado:**
   - Modelo `DocumentoEmitido`:
@@ -233,21 +233,21 @@
   - Valor por extenso em `src/lib/extenso.ts`
   - Rotas `api/financeiro/recibos` e `[id]/cancelar`
 - **Testes críticos:**
-  - [ ] Numeração sem lacunas nem duplicatas sob emissões concorrentes (transação/serializable)
-  - [ ] Só DIZIMO/OFERTA/DOACAO geram recibo; um recibo ativo por lançamento
-  - [ ] Cancelar exige motivo; o número nunca é reutilizado
-  - [ ] `valorPorExtenso(1234.56)` = "mil duzentos e trinta e quatro reais e cinquenta e seis centavos"
-  - [ ] Emissão via `NfseEmissor` → 400 "NFS-e não configurada"
+  - [x] Numeração sem lacunas nem duplicatas sob emissões concorrentes (transação/serializable)
+  - [x] Só DIZIMO/OFERTA/DOACAO geram recibo; um recibo ativo por lançamento
+  - [x] Cancelar exige motivo; o número nunca é reutilizado
+  - [x] `valorPorExtenso(1234.56)` = "mil duzentos e trinta e quatro reais e cinquenta e seis centavos"
+  - [x] Emissão via `NfseEmissor` → 400 "NFS-e não configurada"
 
 ### Fase 4.2 — Frontend
-#### Task 4.2.1 — Tela e impressão de recibo
+#### Task 4.2.1 — Tela e impressão de recibo ✅ (2026-12-24)
 - **Agent:** frontend-admin
 - **Output esperado:**
   - Botão "Emitir recibo" no lançamento
   - `src/app/admin/financeiro/recibos/[id]/imprimir/page.tsx` com layout A5/A4, dados da igreja (`ConfiguracoesIgreja`), número e marca d'água "CANCELADO"
 - **Testes críticos:**
-  - [ ] Impressão sem elementos do painel
-  - [ ] Recibo cancelado mostra a marca d'água
+  - [x] Impressão sem elementos do painel
+  - [x] Recibo cancelado mostra a marca d'água
 
 ---
 

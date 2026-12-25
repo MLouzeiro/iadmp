@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- Financeiro v2, Sprint 4 (recibos numerados):
+  - recibo para ENTRADA de dízimo, oferta ou doação, com numeração própria por igreja e ano (000001/2026), sem lacunas nem repetição mesmo em emissões simultâneas; um recibo ativo por lançamento;
+  - cancelamento com motivo, auditado; o número cancelado nunca é reutilizado; lançamento com recibo não é editável na tela comum;
+  - botão "Emitir recibo" nos lançamentos, aba "Recibos" e página de impressão (valor por extenso, dados da igreja, marca d'água CANCELADO, aviso de que dízimo e doação não são dedutíveis no IRPF);
+  - emissor plugável: NFS-e prevista, mas desativada até haver provedor.
 - Financeiro v2, Sprint 3 (repasse à sede, entre organizações):
   - percentual e base do repasse (dízimos, dízimos + ofertas ou total de entradas) na configuração financeira, só SUPER_ADMIN; `Organizacao.sede` marca a sede (uma só);
   - fechar o mês gera o repasse PENDENTE na mesma transação (a sede não repassa a si mesma; repasse PAGO nunca é recalculado); dá para gerar depois para um mês já fechado;

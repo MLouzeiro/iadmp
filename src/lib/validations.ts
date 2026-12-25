@@ -288,6 +288,18 @@ export const pagamentoRepasseSchema = z.object({
   comprovante: comprovanteUrl.optional(),
 });
 
+export const emissaoReciboSchema = z.object({
+  eventoFinanceiroId: z.string().min(1, 'Informe o lançamento'),
+  contribuinteNome: z.string().trim().min(2, 'Informe o nome do contribuinte').max(160, 'Nome muito longo'),
+  contribuinteDocumento: z.string().trim().max(20).optional().or(z.literal('')),
+  membroId: z.string().optional(),
+  tipo: z.enum(['RECIBO', 'NFSE'], { error: 'Tipo deve ser RECIBO ou NFSE' }).optional(),
+});
+
+export const cancelamentoReciboSchema = z.object({
+  motivo: z.string().trim().min(3, 'Informe o motivo do cancelamento').max(500, 'Motivo muito longo (máx. 500 caracteres)'),
+});
+
 export const despesaPendenteSchema = z.object({
   congregacaoId: z.string().optional(),
   descricao: z.string().min(1, 'Descrição é obrigatória').max(200),
