@@ -48,6 +48,13 @@ export async function POST(request: NextRequest) {
     if (!lancamento) throw new ErroFinanceiro(404, 'Lançamento não encontrado');
     const escopo = await getEscopoOrganizacao(request);
     await garantirOrganizacao(escopo, lancamento.organizacaoId, { entidade: 'EventoFinanceiro', entidadeId: lancamento.id, req: request });
+    if (body.membroId) {
+      const membro = await prisma.membro.findFirst({
+        where: { id: body.membroId, organizacaoId: lancamento.organizacaoId },
+        select: { id: true },
+      });
+      if (!membro) throw new ErroFinanceiro(400, 'Membro não encontrado nesta igreja');
+    }
 
     let recibo;
     try {

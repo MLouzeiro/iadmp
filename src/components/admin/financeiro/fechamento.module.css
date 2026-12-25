@@ -101,3 +101,40 @@
     align-items: stretch;
   }
 }
+
+.sugestoes {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.sugestao {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sugestao:hover,
+.sugestao:focus-visible {
+  background: var(--bg-input);
+  outline: none;
+}
+
+.vinculado {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  color: var(--color-success, var(--text-muted));
+}
