@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- Financeiro v2, Sprint 3 (repasse à sede, entre organizações):
+  - percentual e base do repasse (dízimos, dízimos + ofertas ou total de entradas) na configuração financeira, só SUPER_ADMIN; `Organizacao.sede` marca a sede (uma só);
+  - fechar o mês gera o repasse PENDENTE na mesma transação (a sede não repassa a si mesma; repasse PAGO nunca é recalculado); dá para gerar depois para um mês já fechado;
+  - pagar lança a SAÍDA "Repasse à sede" (4.7) na igreja e a ENTRADA "Repasses recebidos" (3.5) na sede, na mesma transação e com os dois períodos abertos; esses lançamentos não são editáveis na tela comum;
+  - aba "Repasses" no financeiro; selo "Sede" em Organizações.
 - Financeiro v2, Sprint 2 (aprovação de despesas por alçada):
   - alçada por organização; despesa acima dela nasce "Aguardando aprovação" e só é paga depois de aprovada por outra pessoa com `financeiro:aprovar` (quem solicitou não aprova); rejeição exige motivo; tudo auditado;
   - pagar exige comprovante (imagem ou PDF, pasta `comprovantes`), respeita a trava de período e lança a SAÍDA no caixa na mesma transação; o lançamento gerado não é editável na tela comum;

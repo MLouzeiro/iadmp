@@ -191,7 +191,7 @@
 ### Fase 3.1 — Backend
 > Dependências: Sprint 1 (fechamento) · Orquestrador: general
 
-#### Task 3.1.1 — Cálculo e controle de repasse
+#### Task 3.1.1 — Cálculo e controle de repasse ✅ (2026-12-24; entre organizações, ver a decisão da unidade de fechamento)
 - **Agent:** backend-crud
 - **Output esperado:**
   - `ConfiguracaoFinanceira`: `percentualRepasse`, `baseRepasse` (DIZIMO | DIZIMO_OFERTA | TOTAL_ENTRADAS)
@@ -200,20 +200,20 @@
   - Rota `api/financeiro/repasses` com GET e PATCH `[id]/pagar`
   - Pagar lança DESPESA "Repasse à sede" na congregação e RECEITA na sede
 - **Testes críticos:**
-  - [ ] Repasse = base × percentual, arredondado a centavos
-  - [ ] Sede não gera repasse para si mesma
-  - [ ] Pagar gera os 2 lançamentos espelhados na mesma transação
-  - [ ] FINANCEIRO vê só o repasse da própria congregação
+  - [x] Repasse = base × percentual, arredondado a centavos
+  - [x] Sede não gera repasse para si mesma
+  - [x] Pagar gera os 2 lançamentos espelhados na mesma transação
+  - [x] FINANCEIRO vê só o repasse da própria congregação
 
 ### Fase 3.2 — Frontend
-#### Task 3.2.1 — Painel de repasses
+#### Task 3.2.1 — Painel de repasses ✅ (2026-12-24)
 - **Agent:** frontend-admin
 - **Output esperado:**
   - Visão da sede: todas as congregações com pendente/pago
   - Visão do tesoureiro: o próprio repasse
 - **Testes críticos:**
-  - [ ] Totais batem com a API
-  - [ ] Pagamento recarrega a lista
+  - [x] Totais batem com a API
+  - [x] Pagamento recarrega a lista
 
 ---
 

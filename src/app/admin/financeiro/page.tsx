@@ -17,6 +17,7 @@ import SaudeFinanceiraPanel from '@/components/admin/financeiro/SaudeFinanceiraP
 import FechamentoMensal from '@/components/admin/financeiro/FechamentoMensal';
 import PlanoContas from '@/components/admin/financeiro/PlanoContas';
 import AprovacaoDespesas from '@/components/admin/financeiro/AprovacaoDespesas';
+import RepassesSede from '@/components/admin/financeiro/RepassesSede';
 import PrebendaPanel from '@/components/admin/financeiro/PrebendaPanel';
 import { useSession } from 'next-auth/react';
 import CampanhasManager, { EventoComCampanhas } from '@/components/admin/financeiro/CampanhasManager';
@@ -297,6 +298,7 @@ export default function FinanceiroPage() {
           { id: 'fechamento', label: 'Fechamento mensal' },
           { id: 'plano', label: 'Plano de contas' },
           { id: 'aprovacoes', label: 'Aprovações' },
+          { id: 'repasses', label: 'Repasses' },
           { id: 'prebenda', label: 'Prebenda' },
           { id: 'saude', label: 'Saúde e alertas' },
         ]}
@@ -314,9 +316,11 @@ export default function FinanceiroPage() {
 
       {aba === 'aprovacoes' && <AprovacaoDespesas isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
+      {aba === 'repasses' && <RepassesSede isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
+
       {aba === 'prebenda' && <PrebendaPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
-      {aba === 'saude' && <SaudeFinanceiraPanel />}
+      {aba === 'saude' && <SaudeFinanceiraPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
       {aba === 'lancamentos' && (
         <>

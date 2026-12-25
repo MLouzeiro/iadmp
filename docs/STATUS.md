@@ -8,7 +8,7 @@ _Atualizado em 2026-12-24. `feat/portal-v2` integrada à `master` (PR #1) e publ
 | 0: agentes `contador` e `economista` | ✅ |
 | 1: plano de contas, fechamento mensal (unidade = organização), trava de período | ✅ (em produção desde 2026-12-24) |
 | 2: aprovação de despesas por alçada | ✅ (2026-12-24) |
-| 3: repasse à sede (entre organizações) | ⬜ |
+| 3: repasse à sede (entre organizações) | ✅ (2026-12-24). Para gerar repasses, marcar a sede em Organizações e definir o percentual (SUPER_ADMIN) |
 | 4: recibos numerados (estrutura para NFS-e) | ⬜ |
 | 4B: prebenda pastoral, IRRF/INSS, informe de rendimentos, obrigações | ✅ em produção. Tabela 2026 carregada, aguarda conferência do contador |
 | 5: relatórios contábeis | ⬜ |

@@ -51,6 +51,7 @@ export default function FechamentoMensal({ isMaster = false }: Props) {
   const [motivo, setMotivo] = useState('');
   const [motivoErro, setMotivoErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [infoRepasse, setInfoRepasse] = useState('');
 
   const precisaSeletor = isMaster;
   const orgEfetiva = isMaster ? orgSel : '';
@@ -105,7 +106,11 @@ export default function FechamentoMensal({ isMaster = false }: Props) {
           body: JSON.stringify(body),
         });
         if (res.ok) {
+          const d = await res.json().catch(() => null) as { repasse?: { valor?: number } | null; repasseMotivo?: string | null } | null;
           toast('Mês fechado.', 'ok');
+          setInfoRepasse(d?.repasse
+            ? `Repasse à sede gerado: ${formatarMoeda(d.repasse.valor ?? 0)}`
+            : (d?.repasseMotivo || ''));
           setMes('');
           carregar();
         } else {
@@ -180,6 +185,7 @@ export default function FechamentoMensal({ isMaster = false }: Props) {
         <Button icon={<Lock size={15} />} onClick={fecharMes}>Fechar mês</Button>
       </div>
 
+      {infoRepasse && <p className={styles.hint} role="status">{infoRepasse}</p>}
       {erro && <p className={styles.error} role="alert">{erro}</p>}
 
       {loading ? (

@@ -19,6 +19,7 @@ interface Organizacao {
   descricao: string | null;
   ativo: boolean;
   sitePublico: boolean;
+  sede?: boolean;
   dominioPersonalizado: string | null;
   createdAt: string;
   _count?: {
@@ -47,6 +48,7 @@ export default function OrganizacoesPage() {
     dominioPersonalizado: '',
     ativo: true,
     sitePublico: true,
+    sede: false,
   });
 
   const fetchOrganizacoes = useCallback(() => {
@@ -64,7 +66,7 @@ export default function OrganizacoesPage() {
 
   const openNovo = () => {
     setEditando(null);
-    setForm({ nome: '', descricao: '', slug: '', dominioPersonalizado: '', ativo: true, sitePublico: true });
+    setForm({ nome: '', descricao: '', slug: '', dominioPersonalizado: '', ativo: true, sitePublico: true, sede: false });
     setModalOpen(true);
   };
 
@@ -77,6 +79,7 @@ export default function OrganizacoesPage() {
       dominioPersonalizado: org.dominioPersonalizado || '',
       ativo: org.ativo,
       sitePublico: org.sitePublico ?? true,
+      sede: org.sede ?? false,
     });
     setModalOpen(true);
   };
@@ -106,6 +109,8 @@ export default function OrganizacoesPage() {
       dominioPersonalizado: form.dominioPersonalizado || undefined,
       ativo: form.ativo,
       sitePublico: form.sitePublico,
+      // só é enviado quando muda (a API restringe a alteração ao SUPER_ADMIN)
+      ...((editando ? (editando.sede ?? false) : false) !== form.sede ? { sede: form.sede } : {}),
     };
 
     const url = editando ? `/api/organizacoes/${editando.id}` : '/api/organizacoes';
@@ -161,6 +166,7 @@ export default function OrganizacoesPage() {
     { name: 'dominioPersonalizado', label: 'Domínio personalizado (opcional)', value: form.dominioPersonalizado, placeholder: 'ex: igreja.exemplo.com' },
     { name: 'ativo', label: 'Ativa', type: 'checkbox', value: form.ativo, placeholder: 'Organização ativa e acessível' },
     { name: 'sitePublico', label: 'Site público', type: 'checkbox', value: form.sitePublico, placeholder: 'Exibir esta congregação no portal (/igreja/{slug})' },
+    { name: 'sede', label: 'Sede', type: 'checkbox', value: form.sede, placeholder: 'Esta organização é a sede (recebe os repasses)' },
   ];
 
   const onChange = (name: string, value: string | number | boolean) => {
@@ -249,6 +255,7 @@ export default function OrganizacoesPage() {
                 </div>
               </div>
               <div className={styles.listItemActions}>
+                {org.sede && <Badge variant="gold">Sede</Badge>}
                 {org.id === orgInicialId && (
                   <Badge variant="gold">INICIAL · PORTAL GERAL</Badge>
                 )}
