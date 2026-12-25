@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25
+- Financeiro v2, Sprint 5 (relatórios contábeis): livro-caixa com saldo acumulado, demonstração do resultado (superávit/déficit) por conta, balancete e prestação de contas mensal (fechamento, repasses, despesas pagas, orçamento × realizado); aba "Relatórios contábeis" e impressão A4 com assinaturas de tesoureiro, pastor e conselho fiscal.
+- Financeiro v2, Sprint 6 (consultor financeiro): card "Pedir dicas" na aba de saúde; usa a API da Anthropic quando `ANTHROPIC_API_KEY` está configurada (modelo em `FINANCEIRO_CONSULTOR_MODEL`, padrão `claude-haiku-5-5`) e regras automáticas caso contrário ou em falha; só números agregados saem do sistema; limite de 20 consultas por usuário por dia.
+
 ## 2026-12-24
 - Financeiro v2, Sprint 4 (recibos numerados):
   - recibo para ENTRADA de dízimo, oferta ou doação, com numeração própria por igreja e ano (000001/2026), sem lacunas nem repetição mesmo em emissões simultâneas; um recibo ativo por lançamento;

@@ -1,0 +1,133 @@
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.tabela th {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.total td {
+  font-weight: 700;
+  border-top: 1px solid var(--text-primary);
+}
+
+.vazio {
+  color: var(--text-muted);
+  text-align: center !important;
+}
+
+.subtitulo {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.aviso {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-warning, var(--border-color));
+  color: var(--color-warning, var(--text-primary));
+  font-size: 0.82rem;
+}
+
+.pagina {
+  max-width: 900px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.barra {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.spacer { flex: 1; }
+
+.folha {
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.cabecalho {
+  text-align: center;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1rem;
+}
+
+.cabecalho h1 { margin: 0; font-size: 1.2rem; }
+.cabecalho h2 { margin: 0.4rem 0 0; font-size: 1rem; }
+.cabecalho p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+
+.geradoEm {
+  margin-top: 1rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.assinaturas {
+  display: flex;
+  gap: 2rem;
+  margin-top: 3.5rem;
+  break-inside: avoid;
+}
+
+.assinatura {
+  flex: 1;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--text-primary);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.error {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger);
+  font-size: 0.82rem;
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+
+  .semImpressao { display: none !important; }
+
+  .pagina {
+    max-width: none;
+    --text-primary: #000;
+    --text-muted: #444;
+    --border-color: #888;
+    --bg-card: #fff;
+    color: #000;
+    background: #fff;
+  }
+
+  .folha { border: none; padding: 0; }
+  .tabela tr { break-inside: avoid; }
+}

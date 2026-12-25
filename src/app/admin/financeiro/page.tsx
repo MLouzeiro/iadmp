@@ -21,6 +21,8 @@ import RecibosEmitidos from '@/components/admin/financeiro/RecibosEmitidos';
 import EmitirReciboModal from '@/components/admin/financeiro/EmitirReciboModal';
 import RepassesSede from '@/components/admin/financeiro/RepassesSede';
 import PrebendaPanel from '@/components/admin/financeiro/PrebendaPanel';
+import RelatoriosContabeis from '@/components/admin/financeiro/RelatoriosContabeis';
+import ConsultorFinanceiro from '@/components/admin/financeiro/ConsultorFinanceiro';
 import { useSession } from 'next-auth/react';
 import CampanhasManager, { EventoComCampanhas } from '@/components/admin/financeiro/CampanhasManager';
 import { Tag } from 'lucide-react';
@@ -305,6 +307,7 @@ export default function FinanceiroPage() {
           { id: 'recibos', label: 'Recibos' },
           { id: 'repasses', label: 'Repasses' },
           { id: 'prebenda', label: 'Prebenda' },
+          { id: 'relatorios-contabeis', label: 'Relatórios contábeis' },
           { id: 'saude', label: 'Saúde e alertas' },
         ]}
         active={aba}
@@ -327,7 +330,14 @@ export default function FinanceiroPage() {
 
       {aba === 'prebenda' && <PrebendaPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
 
-      {aba === 'saude' && <SaudeFinanceiraPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
+      {aba === 'relatorios-contabeis' && <RelatoriosContabeis isMaster={session?.user?.role === 'SUPER_ADMIN'} />}
+
+      {aba === 'saude' && (
+        <>
+          <ConsultorFinanceiro />
+          <SaudeFinanceiraPanel isMaster={session?.user?.role === 'SUPER_ADMIN'} />
+        </>
+      )}
 
       {aba === 'lancamentos' && (
         <>

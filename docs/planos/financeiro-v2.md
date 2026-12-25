@@ -312,7 +312,7 @@
 ### Fase 5.1 — Backend
 > Dependências: Sprints 1–3 · Orquestrador: general
 
-#### Task 5.1.1 — Relatórios
+#### Task 5.1.1 — Relatórios ✅ (2026-12-25)
 - **Agent:** backend-metrics
 - **Output esperado:** `api/financeiro/relatorios/contabeis?tipo=` com:
   - `livro-caixa`
@@ -320,19 +320,19 @@
   - `balancete` (saldos por conta no período)
   - `prestacao-contas` (resumo mensal da congregação: fechamento, repasse, despesas aprovadas, orçamento × realizado)
 - **Testes críticos:**
-  - [ ] Soma do balancete = soma dos lançamentos do período
-  - [ ] Superávit = receitas − despesas
-  - [ ] Escopo do tesoureiro respeitado
-  - [ ] 401/403/200/400
+  - [x] Soma do balancete = soma dos lançamentos do período
+  - [x] Superávit = receitas − despesas
+  - [x] Escopo do tesoureiro respeitado
+  - [x] 401/403/200/400
 
 ### Fase 5.2 — Frontend
-#### Task 5.2.1 — Páginas de relatório imprimíveis
+#### Task 5.2.1 — Páginas de relatório imprimíveis ✅ (2026-12-25)
 - **Agent:** frontend-admin
 - **Output esperado:**
   - Aba "Relatórios contábeis" com filtros de período e congregação
   - Página de impressão com espaço para assinatura do tesoureiro, pastor e conselho fiscal
 - **Testes críticos:**
-  - [ ] Valores formatados em pt-BR só no frontend
+  - [x] Valores formatados em pt-BR só no frontend
 
 ---
 
@@ -341,7 +341,7 @@
 ### Fase 6.1 — Backend
 > Dependências: Sprints 1–5 (dados mais ricos) · Orquestrador: general
 
-#### Task 6.1.1 — API do consultor
+#### Task 6.1.1 — API do consultor ✅ (2026-12-25)
 - **Agent:** backend-metrics
 - **Input:** `financeiro-saude.ts`, prompt redigido pelo agente `economista`
 - **Output esperado:**
@@ -350,21 +350,21 @@
   - Usa a API Anthropic via `fetch` (modelo configurável em `FINANCEIRO_CONSULTOR_MODEL`, padrão `claude-haiku-5-5`) se `ANTHROPIC_API_KEY` existir; senão, dicas por regras
   - Limite de 20 consultas por usuário por dia (contadas no banco)
 - **Testes críticos:**
-  - [ ] O snapshot não contém nomes, CPF, e-mail nem IDs de membros
-  - [ ] Sem chave → resposta por regras com `fonte: "regras"`
-  - [ ] Falha/timeout da API → fallback por regras, 200
-  - [ ] Acima do limite diário → 429
-  - [ ] Exige `financeiro:visualizar`; escopo do tesoureiro respeitado
+  - [x] O snapshot não contém nomes, CPF, e-mail nem IDs de membros
+  - [x] Sem chave → resposta por regras com `fonte: "regras"`
+  - [x] Falha/timeout da API → fallback por regras, 200
+  - [x] Acima do limite diário → 429
+  - [x] Exige `financeiro:visualizar`; escopo do tesoureiro respeitado
 
 ### Fase 6.2 — Frontend
-#### Task 6.2.1 — Painel "Consultor financeiro"
+#### Task 6.2.1 — Painel "Consultor financeiro" ✅ (2026-12-25)
 - **Agent:** frontend-admin
 - **Output esperado:**
   - Card na página do financeiro com as dicas e um campo de pergunta
   - Aviso: "orientação automática, não substitui contador"
 - **Testes críticos:**
-  - [ ] Loading/erro tratados
-  - [ ] Mostra a origem da dica (IA ou regras)
+  - [x] Loading/erro tratados
+  - [x] Mostra a origem da dica (IA ou regras)
 
 ---
 
