@@ -27,6 +27,7 @@ export type ClienteRelatorio = {
   repasseSede: { findMany: (a: any) => Promise<any[]> };
   despesaPendente: { findMany: (a: any) => Promise<any[]> };
   orcamentoCategoria: { findMany: (a: any) => Promise<any[]> };
+  user: { findMany: (a: any) => Promise<any[]> };
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -199,6 +200,13 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
     c.categoriaFinanceira.findMany({ where: { organizacaoId }, select: { id: true, nome: true } }),
   ]);
 
+  // Responsáveis pelo fechamento e pela reabertura: só o nome.
+  const idsResponsaveis = [fechamento?.fechadoPorId, fechamento?.reabertoPorId].filter((x): x is string => !!x);
+  const responsaveis = idsResponsaveis.length
+    ? new Map((await c.user.findMany({ where: { id: { in: idsResponsaveis } }, select: { id: true, name: true } })).map((u: { id: string; name: string }) => [u.id, u.name]))
+    : new Map<string, string>();
+  const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null) ?? null);
+
   const nomes = new Map(cats.map((x: { id: string; nome: string }) => [x.id, x.nome]));
   const previsto = new Map<string, Prisma.Decimal>();
   for (const o of orcamentos) previsto.set(o.categoriaFinanceiraId, (previsto.get(o.categoriaFinanceiraId) ?? new Prisma.Decimal(0)).plus(dec(o.valorPrevisto)));
@@ -217,7 +225,16 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
   return {
     anoMes,
     fechamento: fechamento
-      ? { status: fechamento.status, saldoInicial: num(dec(fechamento.saldoInicial)), saldoFinal: num(dec(fechamento.saldoFinal)), fechadoEm: fechamento.fechadoEm instanceof Date ? fechamento.fechadoEm.toISOString() : fechamento.fechadoEm }
+      ? {
+          status: fechamento.status,
+          saldoInicial: num(dec(fechamento.saldoInicial)),
+          saldoFinal: num(dec(fechamento.saldoFinal)),
+          fechadoEm: iso(fechamento.fechadoEm),
+          fechadoPor: (fechamento.fechadoPorId && responsaveis.get(fechamento.fechadoPorId)) || null,
+          reabertoEm: iso(fechamento.reabertoEm),
+          reabertoPor: (fechamento.reabertoPorId && responsaveis.get(fechamento.reabertoPorId)) || null,
+          motivoReabertura: fechamento.motivoReabertura ?? null,
+        }
       : null,
     caixa: caixa.caixa,
     resultado: { totalReceitas: resultado.totalReceitas, totalDespesas: resultado.totalDespesas, resultado: resultado.resultado, situacao: resultado.situacao },

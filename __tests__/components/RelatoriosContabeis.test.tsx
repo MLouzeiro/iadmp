@@ -120,4 +120,40 @@ describe('RelatoriosContabeis', () => {
     expect(linha(t, 'Saldo final')).toMatch(/3\.970,00/);
     expect(screen.getByRole('alert')).toHaveTextContent(/4\.019,70/);
   });
+
+  async function gerarFechamento(fechamento: unknown) {
+    montar(jest.fn(async () => resp(200, prestacao(fechamento))));
+    fireEvent.change(screen.getByLabelText('Relatório'), { target: { value: 'prestacao-contas' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
+    return within(await screen.findByRole('table', { name: 'Fechamento do mês' }));
+  }
+
+  it('fechamento: mês fechado mostra situação, data e responsável', async () => {
+    const t = await gerarFechamento({ status: 'FECHADO', saldoInicial: 0, saldoFinal: 5, fechadoEm: '2026-12-02T18:30:00.000Z', fechadoPor: 'Ana Tesoureira', reabertoEm: null, reabertoPor: null, motivoReabertura: null });
+    expect(linha(t, 'Situação')).toContain('Fechado');
+    expect(linha(t, 'Fechado em')).toMatch(/02\/12\/2026/);
+    expect(linha(t, 'Fechado por')).toContain('Ana Tesoureira');
+    expect(t.queryByText('Reaberto em')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Valores provisórios/)).not.toBeInTheDocument();
+  });
+
+  it('fechamento: mês reaberto mostra quem reabriu e o motivo', async () => {
+    const t = await gerarFechamento({
+      status: 'ABERTO', saldoInicial: 0, saldoFinal: 5, fechadoEm: '2026-12-02T18:30:00.000Z', fechadoPor: 'Ana Tesoureira',
+      reabertoEm: '2026-12-10T13:00:00.000Z', reabertoPor: 'Pr. Carlos', motivoReabertura: 'Oferta esquecida',
+    });
+    expect(linha(t, 'Situação')).toContain('Reaberto');
+    expect(linha(t, 'Fechado anteriormente em')).toMatch(/02\/12\/2026/);
+    expect(linha(t, 'Reaberto em')).toMatch(/10\/12\/2026/);
+    expect(linha(t, 'Reaberto por')).toContain('Pr. Carlos');
+    expect(linha(t, 'Motivo da reabertura')).toContain('Oferta esquecida');
+    expect(screen.getByText(/Valores provisórios/)).toBeInTheDocument();
+  });
+
+  it('fechamento: mês nunca fechado', async () => {
+    const t = await gerarFechamento(null);
+    expect(linha(t, 'Situação')).toContain('Não fechado');
+    expect(t.queryByText('Fechado por')).not.toBeInTheDocument();
+    expect(screen.getByText(/Valores provisórios/)).toBeInTheDocument();
+  });
 });
