@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { FechamentoError } from '@/lib/financeiro-fechamento';
 import { PrebendaError } from '@/lib/prebenda';
+import { ErroFinanceiro } from '@/lib/financeiro-erro';
 import { PERIODO_FECHADO, MENSAGEM_PERIODO_FECHADO } from '@/lib/financeiro-periodo';
 import { erroValidacao } from '@/lib/validacao-http';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
@@ -15,7 +16,7 @@ export async function exigirPermissaoFinanceira(acao: string, mensagem: string) 
 
 /** Mapeia erros das rotas do financeiro v2 (fechamento, contas) para respostas padronizadas. */
 export function respostaErroFinanceiro(error: unknown, padrao: string) {
-  if (error instanceof FechamentoError || error instanceof PrebendaError) {
+  if (error instanceof FechamentoError || error instanceof PrebendaError || error instanceof ErroFinanceiro) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
   const invalido = erroValidacao(error);

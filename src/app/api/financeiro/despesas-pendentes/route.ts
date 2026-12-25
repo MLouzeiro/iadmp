@@ -6,6 +6,7 @@ import { getEscopo, filtroEscopo, organizacaoIdParaCriar, congregacaoIdParaCriar
 import { despesaPendenteSchema } from '@/lib/validations';
 import { parseDataDateOnly } from '@/lib/datas';
 import { valorNumerico } from '@/lib/financeiro-calculo';
+import { STATUS_EM_ABERTO, alcadaDaOrganizacao, statusInicial } from '@/lib/despesas-aprovacao';
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,7 +19,11 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
 
     const despesas = await prisma.despesaPendente.findMany({
-      where: { ...filtroEscopo(escopo), ...(status ? { status } : {}) },
+      // status=EM_ABERTO: pendentes, aguardando aprovação e aprovadas (ainda não pagas).
+      where: {
+        ...filtroEscopo(escopo),
+        ...(status === 'EM_ABERTO' ? { status: { in: [...STATUS_EM_ABERTO] } } : status ? { status } : {}),
+      },
       include: {
         categoriaFinanceira: { select: { id: true, nome: true } },
         congregacao: { select: { id: true, nome: true } },
@@ -32,6 +37,7 @@ export async function GET(request: NextRequest) {
         valor: valorNumerico(d.valor),
         vencimento: d.vencimento.toISOString(),
         dataPagamento: d.dataPagamento ? d.dataPagamento.toISOString() : null,
+        aprovadaEm: d.aprovadaEm ? d.aprovadaEm.toISOString() : null,
       }))
     );
   } catch (error: unknown) {
@@ -80,6 +86,11 @@ export async function POST(request: NextRequest) {
       categoriaFinanceiraId = categoria.id;
     }
 
+    // Status inicial pela alçada; pagar e aprovar têm rotas próprias (nunca nasce PAGA).
+    if (validado.status === 'PAGA') {
+      return NextResponse.json({ error: 'Cadastre a despesa e use "Pagar" (exige comprovante)' }, { status: 400 });
+    }
+    const alcada = await alcadaDaOrganizacao(prisma, organizacaoId);
     const despesa = await prisma.despesaPendente.create({
       data: {
         organizacaoId,
@@ -87,11 +98,11 @@ export async function POST(request: NextRequest) {
         descricao: validado.descricao,
         valor: validado.valor,
         vencimento: parseDataDateOnly(validado.vencimento),
-        status: validado.status || 'PENDENTE',
+        status: statusInicial(validado.valor, alcada),
+        solicitanteId: user.id,
         categoriaFinanceiraId,
         fornecedor: validado.fornecedor || null,
         observacoes: validado.observacoes || null,
-        dataPagamento: validado.status === 'PAGA' ? new Date() : null,
       },
     });
 

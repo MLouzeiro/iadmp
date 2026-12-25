@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.despesaPendente.findMany({
-        where: { ...whereEscopo, status: 'PENDENTE' },
+        where: { ...whereEscopo, status: { in: ['PENDENTE', 'AGUARDANDO_APROVACAO', 'APROVADA'] } },
         select: { valor: true, vencimento: true, status: true },
       }),
       prisma.eventoFinanceiro.aggregate({

@@ -26,12 +26,29 @@ export function anoMesDe(data: Date): string {
   return chaveMesFortaleza(data);
 }
 
+type ClienteComRaw = { $executeRaw?: (query: TemplateStringsArray, ...values: unknown[]) => Promise<unknown> };
+
+/**
+ * Trava transacional por organização (pg_advisory_xact_lock). O fechamento e toda escrita
+ * que checa o período dentro de uma transação pegam a MESMA trava, então um lançamento não
+ * passa no instante em que o mês está sendo fechado. É liberada no fim da transação.
+ * Fora de transação (ou em mocks sem $executeRaw) não faz nada.
+ */
+export async function travarPeriodo(client: unknown, organizacaoId: string | null | undefined): Promise<void> {
+  const c = client as ClienteComRaw;
+  if (!organizacaoId || !client || client === prisma || typeof c.$executeRaw !== 'function') return;
+  const chave = `periodo:${organizacaoId}`;
+  await c.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`;
+}
+
 export async function periodoFechado(
   organizacaoId: string | null | undefined,
   data: Date,
   client: FechamentoClient = prisma as unknown as FechamentoClient
 ): Promise<boolean> {
   if (!organizacaoId) return false;
+  // Dentro de transação: espera um fechamento em curso terminar antes de checar.
+  await travarPeriodo(client, organizacaoId);
   const fechamento = await client.fechamentoMensal.findFirst({
     // Fechado = o próprio mês ou qualquer mês posterior já fechado (a cadeia de
     // saldos depende de todo o histórico até o último fechamento).

@@ -71,8 +71,11 @@ export default function UploadField({
       return;
     }
 
-    if (file.type && !MIME_OK.includes(file.type)) {
-      const msg = 'Tipo de arquivo não permitido. Use JPEG, PNG, WebP, GIF ou ICO.';
+    const aceitos = accept === ACCEPT_PADRAO ? MIME_OK : accept.split(',').map((t) => t.trim());
+    if (file.type && !aceitos.includes(file.type)) {
+      const msg = aceitos.includes('application/pdf')
+        ? 'Tipo de arquivo não permitido. Use imagem (JPEG, PNG, WebP) ou PDF.'
+        : 'Tipo de arquivo não permitido. Use JPEG, PNG, WebP, GIF ou ICO.';
       setErro(msg);
       onStatusChange?.('erro');
       return;
@@ -162,7 +165,11 @@ export default function UploadField({
 
       {value && !uploading && (
         <div className={styles.preview}>
-          <img src={value} alt="Preview do arquivo enviado" />
+          {/\.pdf($|\?)/i.test(value) ? (
+            <a href={value} target="_blank" rel="noopener noreferrer">Abrir PDF enviado</a>
+          ) : (
+            <img src={value} alt="Preview do arquivo enviado" />
+          )}
           {sucesso && (
             <span className={styles.ok}>
               <CheckCircle2 size={14} /> Enviado com sucesso

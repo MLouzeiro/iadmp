@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-24
+- Financeiro v2, Sprint 2 (aprovação de despesas por alçada):
+  - alçada por organização; despesa acima dela nasce "Aguardando aprovação" e só é paga depois de aprovada por outra pessoa com `financeiro:aprovar` (quem solicitou não aprova); rejeição exige motivo; tudo auditado;
+  - pagar exige comprovante (imagem ou PDF, pasta `comprovantes`), respeita a trava de período e lança a SAÍDA no caixa na mesma transação; o lançamento gerado não é editável na tela comum;
+  - aba "Aprovações" no financeiro; alçada no modal de metas (alterar exige `financeiro:aprovar`);
+  - trava transacional (`pg_advisory_xact_lock`) entre o fechamento do mês e as escritas no caixa.
+- PR #1 (`feat/portal-v2` → `master`) integrado e publicado na Vercel (https://iadmp-ma.vercel.app).
+- Produção: schema do Financeiro v2 e setup aplicados (backup na branch Neon `backup-pre-financeiro-v2-2026-12-24`).
+- Produção: tabela fiscal 2026 carregada como não conferida, com auditoria; aguarda conferência do contador.
+- Impressão do admin sem barra lateral; informe da prebenda legível no papel.
+
 ## 2026-12-23
 - Financeiro v2, Sprint 4B (prebenda pastoral):
   - beneficiários (CPF mascarado nas listas), tabela fiscal anual (sugestão 2026 marcada como "não conferida"), simulação e pagamento com IRRF 2026 (redutor da Lei 15.270/2025) e INSS opcional;

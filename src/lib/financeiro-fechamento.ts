@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { travarPeriodo } from '@/lib/financeiro-periodo';
 import { chaveMesFortaleza } from '@/lib/financeiro-saude';
 
 /**
@@ -86,6 +87,8 @@ export async function fecharMes(
 ) {
   const { organizacaoId, anoMes, userId } = input;
   const agora = input.agora ?? new Date();
+  // Mesma trava das escritas: ninguém grava neste período enquanto o mês é fechado.
+  await travarPeriodo(tx, organizacaoId);
 
   if (anoMes >= chaveMesFortaleza(agora)) {
     throw new FechamentoError(400, 'Só é possível fechar meses já encerrados');

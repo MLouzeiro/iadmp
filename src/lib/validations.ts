@@ -248,6 +248,8 @@ export const configuracaoFinanceiraSchema = z.object({
     .transform((v) => v.replace(/\D/g, ''))
     .refine((v) => v === '' || v.length === 14, 'CNPJ deve ter 14 dígitos')
     .nullish(),
+  /** Despesas acima deste valor exigem aprovação. null/0 = sem alçada. */
+  valorAlcadaAprovacao: z.number().min(0, 'Alçada não pode ser negativa').max(99999999).nullish(),
 });
 
 export const orcamentoCategoriaSchema = z.object({
@@ -255,6 +257,22 @@ export const orcamentoCategoriaSchema = z.object({
   categoriaFinanceiraId: z.string().min(1, 'Categoria é obrigatória'),
   anoMes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve estar em YYYY-MM'),
   valorPrevisto: z.number().min(0, 'Valor previsto não pode ser negativo'),
+});
+
+const comprovanteUrl = z
+  .string()
+  .trim()
+  .max(1000, 'Comprovante muito longo')
+  .refine((v) => /^(https?:\/\/|\/)/i.test(v), 'Comprovante deve ser o arquivo enviado (URL)');
+
+export const aprovacaoDespesaSchema = z.object({
+  decisao: z.enum(['APROVAR', 'REJEITAR'], { error: 'Decisão deve ser APROVAR ou REJEITAR' }),
+  motivo: z.string().trim().max(500, 'Motivo muito longo (máx. 500 caracteres)').optional(),
+});
+
+export const pagamentoDespesaSchema = z.object({
+  dataPagamento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato AAAA-MM-DD'),
+  comprovante: comprovanteUrl.optional(),
 });
 
 export const despesaPendenteSchema = z.object({

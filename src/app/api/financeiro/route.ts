@@ -129,6 +129,8 @@ export async function POST(request: NextRequest) {
     await assertPeriodoAberto(organizacaoId, quando);
 
     const lancamento = await prisma.$transaction(async (tx) => {
+      // Rechecagem sob a trava do período (evita corrida com um fechamento simultâneo).
+      await assertPeriodoAberto(organizacaoId, quando, tx as unknown as Parameters<typeof assertPeriodoAberto>[2]);
       const criado = await tx.eventoFinanceiro.create({
         data: {
           organizacaoId,

@@ -14,6 +14,7 @@ function serializar(config: {
   despesaFixaMensal: { toString(): string } | number;
   mesesHistorico: number;
   cnpj?: string | null;
+  valorAlcadaAprovacao?: { toString(): string } | number | null;
   updatedAt: Date;
 } | null) {
   if (!config) {
@@ -25,6 +26,7 @@ function serializar(config: {
       despesaFixaMensal: 0,
       mesesHistorico: 6,
       cnpj: null,
+      valorAlcadaAprovacao: null,
       updatedAt: null,
     };
   }
@@ -36,6 +38,10 @@ function serializar(config: {
     despesaFixaMensal: valorNumerico(config.despesaFixaMensal),
     mesesHistorico: config.mesesHistorico,
     cnpj: config.cnpj ?? null,
+    valorAlcadaAprovacao:
+      config.valorAlcadaAprovacao === null || config.valorAlcadaAprovacao === undefined
+        ? null
+        : valorNumerico(config.valorAlcadaAprovacao),
     updatedAt: config.updatedAt.toISOString(),
   };
 }
@@ -101,6 +107,13 @@ export async function PATCH(request: NextRequest) {
     if (validado.despesaFixaMensal !== undefined) data.despesaFixaMensal = validado.despesaFixaMensal;
     if (validado.mesesHistorico !== undefined) data.mesesHistorico = validado.mesesHistorico;
     if (validado.cnpj !== undefined) data.cnpj = validado.cnpj || null;
+    if (validado.valorAlcadaAprovacao !== undefined) {
+      // Segregação: quem só edita o financeiro não pode afrouxar a própria alçada.
+      if (!(await hasPermission(user.id, 'financeiro', 'aprovar'))) {
+        return NextResponse.json({ error: 'Alterar a alçada de aprovação exige financeiro:aprovar' }, { status: 403 });
+      }
+      data.valorAlcadaAprovacao = validado.valorAlcadaAprovacao ? validado.valorAlcadaAprovacao : null;
+    }
 
     const config = await prisma.configuracaoFinanceira.upsert({
       where: { organizacaoId },

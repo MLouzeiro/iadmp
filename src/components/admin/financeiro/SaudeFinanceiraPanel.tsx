@@ -22,6 +22,7 @@ import Modal, { ModalField } from '@/components/ui/Modal';
 import ChartBars from '@/components/ui/ChartBars';
 import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import { useToast } from '@/components/ui/Toast';
+import PagamentoDespesaModal from './PagamentoDespesaModal';
 import { useOrganizacoes } from '@/hooks/useOrganizacoes';
 import { formatarMoeda, type SaudeFinanceira } from '@/lib/financeiro-saude';
 import styles from './saude.module.css';
@@ -79,6 +80,7 @@ interface DespesaPendente {
   observacoes?: string | null;
   categoriaFinanceira?: { id: string; nome: string } | null;
   congregacao?: { id: string; nome: string } | null;
+  motivoRejeicao?: string | null;
 }
 
 interface Categoria {
@@ -111,11 +113,14 @@ function nivelBadge(nivel: string): 'ok' | 'warn' | 'err' | 'info' {
   return 'err';
 }
 
-function statusPendencia(status: string) {
-  if (status === 'PAGA') return 'ok' as const;
-  if (status === 'CANCELADA') return 'mut' as const;
-  return 'warn' as const;
-}
+const STATUS_DESPESA: Record<string, { label: string; variant: 'ok' | 'warn' | 'err' | 'mut' }> = {
+  PENDENTE: { label: 'Pendente', variant: 'mut' },
+  AGUARDANDO_APROVACAO: { label: 'Aguardando aprovação', variant: 'warn' },
+  APROVADA: { label: 'Aprovada', variant: 'ok' },
+  REJEITADA: { label: 'Rejeitada', variant: 'err' },
+  PAGA: { label: 'Paga', variant: 'ok' },
+  CANCELADA: { label: 'Cancelada', variant: 'mut' },
+};
 
 function money(v: number | null | undefined) {
   return formatarMoeda(v ?? 0);
@@ -144,6 +149,8 @@ export default function SaudeFinanceiraPanel() {
   const [despesaForm, setDespesaForm] = useState<Record<string, string>>({});
   const [salvandoDespesa, setSalvandoDespesa] = useState(false);
 
+  const [pagando, setPagando] = useState<DespesaPendente | null>(null);
+
   const [orcamentoOpen, setOrcamentoOpen] = useState(false);
   const [orcamentoForm, setOrcamentoForm] = useState<Record<string, string>>({});
   const [salvandoOrcamento, setSalvandoOrcamento] = useState(false);
@@ -154,7 +161,7 @@ export default function SaudeFinanceiraPanel() {
     try {
       const [saudeRes, despRes] = await Promise.all([
         fetch('/api/financeiro/saude'),
-        fetch('/api/financeiro/despesas-pendentes?status=PENDENTE'),
+        fetch('/api/financeiro/despesas-pendentes?status=EM_ABERTO'),
       ]);
       if (!saudeRes.ok) throw new Error('saude');
       setData(await saudeRes.json());
@@ -201,6 +208,7 @@ export default function SaudeFinanceiraPanel() {
       despesaFixaMensal: String(config?.despesaFixaMensal ?? 0),
       mesesHistorico: String(config?.mesesHistorico ?? 6),
       cnpj: '',
+      valorAlcadaAprovacao: '',
     });
     setConfigOpen(true);
     const orgId = orgAtualId || orgs[0]?.id || '';
@@ -208,7 +216,8 @@ export default function SaudeFinanceiraPanel() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const c = typeof d?.cnpj === 'string' ? mascararCnpj(d.cnpj) : '';
-        if (c) setConfigForm((p) => ({ ...p, cnpj: c }));
+        const alcada = d?.valorAlcadaAprovacao != null && Number(d.valorAlcadaAprovacao) > 0 ? String(d.valorAlcadaAprovacao) : '';
+        setConfigForm((p) => ({ ...p, ...(c ? { cnpj: c } : {}), valorAlcadaAprovacao: alcada }));
       })
       .catch(() => {});
   };
@@ -226,6 +235,7 @@ export default function SaudeFinanceiraPanel() {
           despesaFixaMensal: Number(configForm.despesaFixaMensal || 0),
           mesesHistorico: Number(configForm.mesesHistorico || 6),
           cnpj: (configForm.cnpj || '').replace(/\D/g, ''),
+          valorAlcadaAprovacao: configForm.valorAlcadaAprovacao?.trim() ? Number(configForm.valorAlcadaAprovacao) : null,
         }),
       });
       if (!res.ok) {
@@ -300,18 +310,20 @@ export default function SaudeFinanceiraPanel() {
     }
   };
 
-  const marcarPaga = async (item: DespesaPendente) => {
-    const res = await fetch(`/api/financeiro/despesas-pendentes/${item.id}`, {
-      method: 'PATCH',
+  const registrarPagamento = async (dataPagamento: string, comprovante: string) => {
+    if (!pagando) return;
+    const res = await fetch(`/api/financeiro/despesas-pendentes/${pagando.id}/pagar`, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'PAGA' }),
+      body: JSON.stringify({ dataPagamento, comprovante }),
     });
-    if (res.ok) {
-      toast('Despesa marcada como paga.', 'ok');
-      carregar();
-    } else {
-      toast('Erro ao marcar despesa como paga.', 'err');
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error || 'Erro ao registrar o pagamento.');
     }
+    toast('Pagamento registrado e lançado no caixa.', 'ok');
+    setPagando(null);
+    carregar();
   };
 
   const cancelarDespesa = (item: DespesaPendente) => {
@@ -397,6 +409,7 @@ export default function SaudeFinanceiraPanel() {
     { name: 'despesaFixaMensal', label: 'Despesa fixa mensal (R$)', type: 'number', min: 0, step: 0.01 },
     { name: 'mesesHistorico', label: 'Meses de histórico', type: 'number', min: 3, max: 24, step: 1 },
     { name: 'cnpj', label: 'CNPJ (usado como fonte pagadora no informe de rendimentos)', type: 'text', placeholder: '00.000.000/0000-00', full: true },
+    { name: 'valorAlcadaAprovacao', label: 'Alçada de aprovação (R$) — despesas acima deste valor precisam de aprovação; vazio = sem alçada', type: 'number', min: 0, step: 0.01, full: true },
   ];
 
   const despesaFields: ModalField[] = [
@@ -427,7 +440,6 @@ export default function SaudeFinanceiraPanel() {
       type: 'select',
       options: [
         { value: 'PENDENTE', label: 'Pendente' },
-        { value: 'PAGA', label: 'Paga' },
         { value: 'CANCELADA', label: 'Cancelada' },
       ],
     },
@@ -612,18 +624,19 @@ export default function SaudeFinanceiraPanel() {
                       {new Date(d.vencimento).toLocaleDateString('pt-BR')}
                       {d.categoriaFinanceira ? ` · ${d.categoriaFinanceira.nome}` : ''}
                       {vencida(d.vencimento) ? ' · vencida' : ''}
+                      {d.status === 'REJEITADA' && d.motivoRejeicao ? ` · motivo: ${d.motivoRejeicao}` : ''}
                     </small>
                   </div>
                   <div className={styles.despesaAcoes}>
                     <span className={styles.valor}>{money(d.valor)}</span>
-                    <Badge variant={statusPendencia(d.status)}>{d.status}</Badge>
+                    <Badge variant={(STATUS_DESPESA[d.status] ?? STATUS_DESPESA.PENDENTE).variant}>
+                      {(STATUS_DESPESA[d.status] ?? { label: d.status }).label}
+                    </Badge>
                     <button type="button" className={styles.linkBtn} onClick={() => openNovaDespesa(d)}>Editar</button>
-                    {d.status === 'PENDENTE' && (
-                      <>
-                        <Button size="xs" variant="secondary" icon={<CheckCircle2 size={12} />} onClick={() => marcarPaga(d)}>Pagar</Button>
-                        <Button size="xs" variant="danger" onClick={() => cancelarDespesa(d)}>Cancelar</Button>
-                      </>
+                    {(d.status === 'PENDENTE' || d.status === 'APROVADA') && (
+                      <Button size="xs" variant="secondary" icon={<CheckCircle2 size={12} />} onClick={() => setPagando(d)}>Pagar</Button>
                     )}
+                    <Button size="xs" variant="danger" onClick={() => cancelarDespesa(d)}>Cancelar</Button>
                   </div>
                 </div>
               ))}
@@ -679,6 +692,15 @@ export default function SaudeFinanceiraPanel() {
         onSave={salvarDespesa}
         saveLabel={salvandoDespesa ? 'Salvando...' : 'Salvar despesa'}
         saveDisabled={salvandoDespesa}
+      />
+
+      <PagamentoDespesaModal
+        open={!!pagando}
+        descricao={pagando?.descricao || ''}
+        valor={pagando?.valor || 0}
+        organizacaoId={(pagando?.congregacao?.id && organizacaoDaCongregacao(pagando.congregacao.id)) || orgAtualId || orgs[0]?.id || ''}
+        onClose={() => setPagando(null)}
+        onConfirmar={registrarPagamento}
       />
 
       <Modal

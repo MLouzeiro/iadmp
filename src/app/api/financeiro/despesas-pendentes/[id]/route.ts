@@ -6,6 +6,7 @@ import { getEscopo, garantirPertence } from '@/lib/escopo';
 import { despesaPendenteSchema } from '@/lib/validations';
 import { parseDataDateOnly } from '@/lib/datas';
 import { valorNumerico } from '@/lib/financeiro-calculo';
+import { STATUS_EDITAVEIS, alcadaDaOrganizacao, statusAposEdicao } from '@/lib/despesas-aprovacao';
 
 export async function PATCH(
   request: NextRequest,
@@ -26,6 +27,13 @@ export async function PATCH(
     const body = await request.json();
     const validado = despesaPendenteSchema.partial().parse(body);
 
+    if (!(STATUS_EDITAVEIS as readonly string[]).includes(existente.status)) {
+      return NextResponse.json({ error: 'Despesa paga ou cancelada não pode ser editada' }, { status: 400 });
+    }
+    if (validado.status === 'PAGA') {
+      return NextResponse.json({ error: 'Use "Pagar" para quitar a despesa (exige comprovante)' }, { status: 400 });
+    }
+
     const data: Record<string, unknown> = {};
     if (validado.descricao !== undefined) data.descricao = validado.descricao;
     if (validado.valor !== undefined) data.valor = validado.valor;
@@ -33,9 +41,18 @@ export async function PATCH(
     if (validado.categoriaFinanceiraId !== undefined) data.categoriaFinanceiraId = validado.categoriaFinanceiraId || null;
     if (validado.fornecedor !== undefined) data.fornecedor = validado.fornecedor || null;
     if (validado.observacoes !== undefined) data.observacoes = validado.observacoes || null;
-    if (validado.status !== undefined) {
-      data.status = validado.status;
-      data.dataPagamento = validado.status === 'PAGA' ? (existente.dataPagamento ?? new Date()) : null;
+    if (validado.status === 'CANCELADA') {
+      data.status = 'CANCELADA';
+    } else {
+      // Mudar o valor (ou editar uma rejeitada) reavalia a alçada e reenvia para aprovação.
+      const alcada = await alcadaDaOrganizacao(prisma, existente.organizacaoId);
+      const proximo = statusAposEdicao(existente, validado.valor, alcada);
+      data.status = proximo.status;
+      if (proximo.limparAprovacao) {
+        data.aprovadorId = null;
+        data.aprovadaEm = null;
+        data.motivoRejeicao = null;
+      }
     }
 
     const atualizada = await prisma.despesaPendente.update({ where: { id }, data });
@@ -83,9 +100,15 @@ export async function DELETE(
     const escopo = await getEscopo(request);
     await garantirPertence(escopo, existente, { entidade: 'DespesaPendente', entidadeId: id, req: request });
 
+    if (existente.status === 'PAGA') {
+      return NextResponse.json({ error: 'Despesa já paga não pode ser cancelada' }, { status: 400 });
+    }
+    if (existente.status === 'CANCELADA') {
+      return NextResponse.json({ error: 'Despesa já cancelada' }, { status: 400 });
+    }
     const cancelada = await prisma.despesaPendente.update({
       where: { id },
-      data: { status: 'CANCELADA', dataPagamento: null },
+      data: { status: 'CANCELADA' },
     });
 
     await writeAudit({
