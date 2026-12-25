@@ -19,9 +19,15 @@ async function vinculadoAPrebenda(lancamentoId: string): Promise<boolean> {
 /** Lançamento criado ao pagar uma despesa pendente: muda só pelo fluxo da despesa. */
 async function vinculadoADespesa(lancamentoId: string): Promise<boolean> {
   const vinculo = await prisma.despesaPendente.findFirst({ where: { lancamentoId }, select: { id: true } });
-  return !!vinculo;
+  if (vinculo) return true;
+  // Repasse à sede pago (saída na igreja ou entrada na sede) também é protegido.
+  const repasse = await prisma.repasseSede.findFirst({
+    where: { OR: [{ lancamentoOrigemId: lancamentoId }, { lancamentoSedeId: lancamentoId }] },
+    select: { id: true },
+  });
+  return !!repasse;
 }
-const MSG_DESPESA = 'Lançamento gerado pelo pagamento de uma despesa: ele não pode ser alterado nem excluído aqui';
+const MSG_DESPESA = 'Lançamento gerado pelo pagamento de uma despesa ou de um repasse: ele não pode ser alterado nem excluído aqui';
 import {
   assertOrgAccess,
   resolveCongregacaoId,

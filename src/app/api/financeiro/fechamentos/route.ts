@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { gerarRepasseDoMes, serializarRepasse } from '@/lib/repasse-sede';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, hasPermission } from '@/lib/auth-helpers';
 import { writeAudit } from '@/lib/audit';
@@ -48,13 +49,19 @@ export async function POST(request: NextRequest) {
     });
     if (!organizacao) return NextResponse.json({ error: 'Organização não encontrada' }, { status: 400 });
 
-    const fechamento = await prisma.$transaction((tx) =>
-      fecharMes(tx as unknown as FechamentoTx, {
+    const { fechamento, repasse } = await prisma.$transaction(async (tx) => {
+      const f = await fecharMes(tx as unknown as FechamentoTx, {
         organizacaoId,
         anoMes: validado.anoMes,
         userId: user.id,
-      })
-    );
+      });
+      // Sprint 3: o fechamento gera (ou recalcula, se pendente) o repasse à sede.
+      const r = await gerarRepasseDoMes(tx as unknown as Parameters<typeof gerarRepasseDoMes>[0], {
+        organizacaoId,
+        anoMes: validado.anoMes,
+      });
+      return { fechamento: f, repasse: r };
+    });
 
     await writeAudit({
       userId: user.id,
@@ -66,7 +73,14 @@ export async function POST(request: NextRequest) {
       req: request,
     });
 
-    return NextResponse.json(serializarFechamento(fechamento), { status: 201 });
+    return NextResponse.json(
+      {
+        ...serializarFechamento(fechamento),
+        repasse: repasse.repasse ? serializarRepasse(repasse.repasse) : null,
+        repasseMotivo: repasse.motivo,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     return respostaErroFinanceiro(error, 'Erro ao fechar o mês');
   }
