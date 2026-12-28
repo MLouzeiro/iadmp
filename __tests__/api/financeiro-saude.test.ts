@@ -27,6 +27,8 @@ const despUpdate = jest.fn();
 const congFindMany = jest.fn();
 const congFindFirst = jest.fn();
 const catFindFirst = jest.fn();
+const fechFindMany = jest.fn();
+const userFindMany = jest.fn();
 
 Object.assign(globalThis as unknown as Record<string, jest.Mock>, {
   __efFindMany: efFindMany,
@@ -45,6 +47,8 @@ Object.assign(globalThis as unknown as Record<string, jest.Mock>, {
   __congFindMany: congFindMany,
   __congFindFirst: congFindFirst,
   __catFindFirst: catFindFirst,
+  __fechFindMany: fechFindMany,
+  __userFindMany: userFindMany,
 });
 
 const g = () => globalThis as unknown as Record<string, jest.Mock>;
@@ -78,6 +82,13 @@ jest.mock('@/lib/prisma', () => ({
     },
     categoriaFinanceira: {
       findFirst: (...a: unknown[]) => g().__catFindFirst(...a),
+    },
+    fechamentoMensal: {
+      findMany: (...a: unknown[]) => g().__fechFindMany(...a),
+      findUnique: jest.fn(),
+    },
+    user: {
+      findMany: (...a: unknown[]) => g().__userFindMany(...a),
     },
   },
 }));
@@ -130,6 +141,8 @@ beforeEach(() => {
   mockEscopo.mockResolvedValue(ESCOPO);
   mockPertence.mockResolvedValue(undefined);
   efFindMany.mockResolvedValue([]);
+  fechFindMany.mockResolvedValue([]);
+  userFindMany.mockResolvedValue([]);
   efAggregate.mockResolvedValue({ _sum: { valor: null } });
   configFindUnique.mockResolvedValue(null);
   configFindMany.mockResolvedValue([]);
@@ -212,6 +225,45 @@ describe('GET /api/financeiro/saude', () => {
     expect(body.saude.score.nivel).toBeDefined();
     expect(body.orcamento.itens).toEqual([]);
     expect(body.origemDados).toContain('EventoFinanceiro');
+    expect(body.fechamento).toEqual({ ultimoFechado: null, pendentes: [] });
+  });
+
+  describe('fechamento mensal', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-15T15:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('traz o último mês fechado e os meses anteriores sem fechamento (com movimento ou reabertos)', async () => {
+      efFindMany.mockResolvedValue([
+        { valor: 100, generoMovimentacao: 'ENTRADA', quando: new Date('2026-11-10T15:00:00Z'), eventoId: null, congregacaoId: 'cg1', categoriaFinanceiraId: null },
+        { valor: 50, generoMovimentacao: 'SAIDA', quando: new Date('2026-12-05T15:00:00Z'), eventoId: null, congregacaoId: 'cg1', categoriaFinanceiraId: null },
+      ]);
+      fechFindMany.mockResolvedValue([
+        { anoMes: '2026-09', status: 'ABERTO', saldoInicial: 0, saldoFinal: 0, fechadoEm: new Date('2026-10-02T12:00:00Z'), fechadoPorId: 'u1', reabertoEm: new Date('2026-10-20T13:00:00Z'), reabertoPorId: 'u2', motivoReabertura: 'Oferta esquecida' },
+        { anoMes: '2026-10', status: 'FECHADO', saldoInicial: 0, saldoFinal: 0, fechadoEm: new Date('2026-11-03T18:30:00Z'), fechadoPorId: 'u1' },
+      ]);
+      userFindMany.mockResolvedValue([{ id: 'u1', name: 'Ana Tesoureira' }, { id: 'u2', name: 'Pr. Carlos' }]);
+
+      const body = await (await saudeGET(jsonRequest('http://localhost/api/financeiro/saude', 'GET'))).json();
+      expect(fechFindMany).toHaveBeenCalledWith({ where: { organizacaoId: 'org1', anoMes: { gte: '2026-01', lte: '2026-11' } } });
+      expect(userFindMany).toHaveBeenCalledWith(expect.objectContaining({ select: { id: true, name: true } }));
+      expect(body.fechamento).toEqual({
+        ultimoFechado: { anoMes: '2026-10', fechadoEm: '2026-11-03T18:30:00.000Z', fechadoPor: 'Ana Tesoureira' },
+        pendentes: [
+          { anoMes: '2026-09', reaberto: true, reabertoEm: '2026-10-20T13:00:00.000Z', reabertoPor: 'Pr. Carlos', motivoReabertura: 'Oferta esquecida' },
+          { anoMes: '2026-11', reaberto: false, reabertoEm: null, reabertoPor: null, motivoReabertura: null },
+        ],
+      });
+    });
+
+    it('sem igreja selecionada (todas): não consulta o fechamento', async () => {
+      mockEscopo.mockResolvedValue({ ...ESCOPO, isMaster: true, modo: 'ALL', congregacaoId: null, organizacaoId: null });
+      congFindMany.mockResolvedValue([]);
+      const body = await (await saudeGET(jsonRequest('http://localhost/api/financeiro/saude', 'GET'))).json();
+      expect(body.fechamento).toBeNull();
+      expect(fechFindMany).not.toHaveBeenCalled();
+    });
   });
 });
 

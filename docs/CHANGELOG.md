@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28
+- Saúde financeira: painel "Fechamento mensal" com o último mês fechado (data e responsável) e os meses dos últimos 12 ainda sem fechamento (com movimento ou reabertos, com quem reabriu e o motivo). Só com uma igreja selecionada; o consultor financeiro não recebe esses dados.
 - Livro caixa (tela e impressão): mesma tabela "Fechamento dos meses", no início do relatório.
 - Balancete (tela e impressão): mesma tabela "Fechamento dos meses" da demonstração do resultado, no início do relatório.
 - Demonstração do resultado (tela e impressão): tabela "Fechamento dos meses" com a situação de cada mês do período (fechado, reaberto ou não fechado), data e responsável pelo fechamento e, se reaberto, data, responsável e motivo; ressalva de valores provisórios quando algum mês não está fechado.
