@@ -78,6 +78,23 @@ describe('RelatoriosContabeis', () => {
     expect(screen.getByText(/Valores provisórios: meses não fechados/)).toBeInTheDocument();
   });
 
+  it('livro caixa: mostra o fechamento dos meses antes dos lançamentos', async () => {
+    const livro = {
+      ...base,
+      tipo: 'livro-caixa',
+      dados: {
+        saldoAnterior: 100, linhas: [], totalEntradas: 0, totalSaidas: 0, saldoFinal: 100,
+        fechamentos: [{ anoMes: '2026-11', status: 'FECHADO', fechadoEm: '2026-12-02T18:30:00.000Z', fechadoPor: 'Ana Tesoureira', reabertoEm: null }],
+      },
+    };
+    montar(jest.fn(async () => resp(200, livro)));
+    fireEvent.change(screen.getByLabelText('Relatório'), { target: { value: 'livro-caixa' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
+    const t = within(await screen.findByRole('table', { name: 'Fechamento dos meses' }));
+    expect(t.getByText('Nov/2026').closest('tr')!.textContent).toMatch(/Fechado.*02\/12\/2026.*Ana Tesoureira/);
+    expect(screen.queryByText(/Valores provisórios/)).not.toBeInTheDocument();
+  });
+
   it('mostra o erro da API', async () => {
     montar(jest.fn(async () => resp(400, { error: 'Período maior que 24 meses' })));
     fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));

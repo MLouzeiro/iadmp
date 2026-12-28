@@ -124,6 +124,7 @@ function LivroCaixa({ d }: { d: any }) {
   const linhas: any[] = d.linhas || [];
   return (
     <>
+      <FechamentosDoPeriodo itens={d.fechamentos || []} />
       <table className={styles.tabela}>
         <tbody>
           <tr><td>Saldo anterior</td><td className={styles.num}>{m(d.saldoAnterior)}</td></tr>
@@ -186,7 +187,7 @@ function FechamentoDoMes({ f }: { f: any }) {
   );
 }
 
-/** Fechamento de cada mês do período (demonstração do resultado e balancete). */
+/** Fechamento de cada mês do período (livro caixa, demonstração do resultado e balancete). */
 function FechamentosDoPeriodo({ itens }: { itens: any[] }) {
   if (!itens.length) return null;
   const algumAberto = itens.some((f) => f.status !== 'FECHADO');

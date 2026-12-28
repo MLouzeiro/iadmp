@@ -6,7 +6,7 @@ import { intervaloMes } from '@/lib/financeiro-fechamento';
  * Relatórios contábeis (Financeiro v2, Sprint 5) — regime de caixa, ITG 2002 (R1).
  * Unidade: ORGANIZAÇÃO (cada igreja). Somas com Prisma.Decimal; a resposta traz números.
  *
- * - livro-caixa: lançamentos do período em ordem, com saldo acumulado a partir do saldo anterior.
+ * - livro-caixa: lançamentos do período em ordem, com saldo acumulado a partir do saldo anterior; traz o fechamento de cada mês.
  * - demonstracao-resultado: receitas e despesas por conta do plano; superávit = receitas − despesas; traz o fechamento de cada mês.
  * - balancete: entradas e saídas por conta no período + movimento do caixa (anterior, entradas, saídas, final); traz o fechamento de cada mês.
  * - prestacao-contas: resumo do mês (fechamento, repasse à sede, despesas pagas, orçamento × realizado).
@@ -288,7 +288,10 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
 }
 
 export async function gerarRelatorio(c: ClienteRelatorio, tipo: TipoRelatorio, organizacaoId: string, p: Periodo) {
-  if (tipo === 'livro-caixa') return livroCaixa(c, organizacaoId, p);
+  if (tipo === 'livro-caixa') {
+    const [livro, fechamentos] = await Promise.all([livroCaixa(c, organizacaoId, p), fechamentosDoPeriodo(c, organizacaoId, p)]);
+    return { ...livro, fechamentos };
+  }
   if (tipo === 'demonstracao-resultado') {
     const [dre, fechamentos] = await Promise.all([demonstracaoResultado(c, organizacaoId, p), fechamentosDoPeriodo(c, organizacaoId, p)]);
     return { ...dre, fechamentos };
