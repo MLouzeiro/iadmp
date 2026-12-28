@@ -9,6 +9,7 @@ import {
   chaveMesFortaleza,
   type PontoMensal,
 } from '@/lib/financeiro-saude';
+import { fechamentosDoPeriodo, type ClienteRelatorio } from '@/lib/relatorios-contabeis';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -206,6 +207,33 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    // Fechamento mensal (por organização): último mês fechado e meses anteriores ainda abertos.
+    // Só com uma igreja selecionada; o mês corrente não entra (só pode ser fechado depois que acabar).
+    let fechamento: {
+      ultimoFechado: { anoMes: string; fechadoEm: string | null; fechadoPor: string | null } | null;
+      pendentes: { anoMes: string; reaberto: boolean; reabertoEm: string | null; reabertoPor: string | null; motivoReabertura: string | null }[];
+    } | null = null;
+    if (escopo.organizacaoId) {
+      const ini = somarMeses(ano, mes, -11);
+      const chave = (a: number, m: number) => `${a}-${String(m).padStart(2, '0')}`;
+      const meses = await fechamentosDoPeriodo(prisma as unknown as ClienteRelatorio, escopo.organizacaoId, {
+        inicio: chave(ini.ano, ini.mes),
+        fim: chave(ant.ano, ant.mes),
+      });
+      const comMovimento = new Set(lancamentos.map((l) => chaveMesFortaleza(l.quando)));
+      const fechados = meses.filter((f) => f.status === 'FECHADO');
+      const ultimo = fechados[fechados.length - 1] as { anoMes: string; fechadoEm?: string | null; fechadoPor?: string | null } | undefined;
+      fechamento = {
+        ultimoFechado: ultimo ? { anoMes: ultimo.anoMes, fechadoEm: ultimo.fechadoEm ?? null, fechadoPor: ultimo.fechadoPor ?? null } : null,
+        pendentes: meses
+          .filter((f) => f.status !== 'FECHADO' && (f.status !== null || comMovimento.has(f.anoMes)))
+          .map((f) => {
+            const r = f as { anoMes: string; reabertoEm?: string | null; reabertoPor?: string | null; motivoReabertura?: string | null };
+            return { anoMes: r.anoMes, reaberto: !!r.reabertoEm, reabertoEm: r.reabertoEm ?? null, reabertoPor: r.reabertoPor ?? null, motivoReabertura: r.motivoReabertura ?? null };
+          }),
+      };
+    }
+
     let comparativoCongregacoes: { congregacaoId: string; nome: string; receitas: number; despesas: number; resultado: number }[] = [];
     if (escopo.isMaster && escopo.modo === 'ALL' && porCongregacao.size > 0) {
       const ids = Array.from(porCongregacao.keys());
@@ -252,6 +280,7 @@ export async function GET(request: NextRequest) {
         excedidos: itensOrcamento.filter((i) => i.excedido).length,
       },
       comparativoCongregacoes,
+      fechamento,
       saldoAcumulado,
       origemDados: 'EventoFinanceiro (livro-razão, regime de caixa)',
       atualizadoEm: agora.toISOString(),
