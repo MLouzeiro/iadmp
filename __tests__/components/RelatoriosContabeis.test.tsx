@@ -64,6 +64,20 @@ describe('RelatoriosContabeis', () => {
     expect(url).toContain('fim=');
   });
 
+  it('balancete: mostra o fechamento dos meses antes das contas', async () => {
+    const comFechamento = {
+      ...balancete,
+      dados: { ...balancete.dados, fechamentos: [{ anoMes: '2026-11', status: null }] },
+    };
+    montar(jest.fn(async () => resp(200, comFechamento)));
+    fireEvent.change(screen.getByLabelText('Relatório'), { target: { value: 'balancete' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
+    const t = within(await screen.findByRole('table', { name: 'Fechamento dos meses' }));
+    expect(t.getByText('Nov/2026').closest('tr')!.textContent).toContain('Não fechado');
+    expect(screen.getByText('Fechamento do mês')).toBeInTheDocument();
+    expect(screen.getByText(/Valores provisórios: meses não fechados/)).toBeInTheDocument();
+  });
+
   it('mostra o erro da API', async () => {
     montar(jest.fn(async () => resp(400, { error: 'Período maior que 24 meses' })));
     fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));

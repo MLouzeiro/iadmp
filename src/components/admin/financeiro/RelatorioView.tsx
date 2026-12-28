@@ -91,6 +91,7 @@ function Balancete({ d }: { d: any }) {
   const contas: any[] = d.contas || [];
   return (
     <>
+      <FechamentosDoPeriodo itens={d.fechamentos || []} />
       <table className={styles.tabela}>
         <thead>
           <tr><th>Código</th><th>Conta</th><th className={styles.num}>Entradas</th><th className={styles.num}>Saídas</th><th className={styles.num}>Saldo</th></tr>
@@ -185,7 +186,7 @@ function FechamentoDoMes({ f }: { f: any }) {
   );
 }
 
-/** Fechamento de cada mês do período (demonstração do resultado). */
+/** Fechamento de cada mês do período (demonstração do resultado e balancete). */
 function FechamentosDoPeriodo({ itens }: { itens: any[] }) {
   if (!itens.length) return null;
   const algumAberto = itens.some((f) => f.status !== 'FECHADO');
