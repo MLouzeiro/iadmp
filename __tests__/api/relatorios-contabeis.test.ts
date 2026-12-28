@@ -148,6 +148,7 @@ describe('GET /api/financeiro/relatorios/contabeis', () => {
     expect(dados.saldoAnterior).toBe(500);
     expect(dados.linhas.map((l: { saldo: number }) => l.saldo)).toEqual([3500.1, 3950.3, 3570, 3470]);
     expect(dados.saldoFinal).toBe(3470);
+    expect(dados.fechamentos).toEqual([expect.objectContaining({ anoMes: '2026-11', status: 'FECHADO', fechadoPor: 'Ana Tesoureira' })]);
   });
 
   it('prestação de contas: fechamento, repasse, despesas pagas e orçamento × realizado', async () => {
