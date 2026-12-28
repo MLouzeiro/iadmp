@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-28
+- Demonstração do resultado (tela e impressão): tabela "Fechamento dos meses" com a situação de cada mês do período (fechado, reaberto ou não fechado), data e responsável pelo fechamento e, se reaberto, data, responsável e motivo; ressalva de valores provisórios quando algum mês não está fechado.
+
 ## 2026-12-25
 - Prestação de contas (tela e impressão): bloco "Fechamento do mês" com situação (fechado, reaberto ou não fechado), data e responsável pelo fechamento e, se reaberto, data, responsável e motivo da reabertura; só o nome do usuário é exibido.
 - Prestação de contas: bloco "Saldos do mês" com saldo inicial, entradas, saídas e saldo final. Em mês fechado valem os saldos do fechamento (com a data); em mês aberto, os calculados pelos lançamentos, com ressalva; alerta se o fechamento divergir dos lançamentos atuais.

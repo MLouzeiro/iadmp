@@ -71,7 +71,16 @@ beforeAll(() => {
       }),
     },
     categoriaFinanceira: { findMany: jest.fn().mockResolvedValue(CATEGORIAS) },
-    fechamentoMensal: { findUnique: jest.fn().mockResolvedValue({ status: 'FECHADO', saldoInicial: D('500'), saldoFinal: D('3470.00'), fechadoEm: new Date('2026-12-02T18:30:00Z'), fechadoPorId: 'u-tes' }) },
+    fechamentoMensal: {
+      findUnique: jest.fn().mockResolvedValue({ status: 'FECHADO', saldoInicial: D('500'), saldoFinal: D('3470.00'), fechadoEm: new Date('2026-12-02T18:30:00Z'), fechadoPorId: 'u-tes' }),
+      findMany: jest.fn().mockResolvedValue([
+        { anoMes: '2026-11', status: 'FECHADO', saldoInicial: D('500'), saldoFinal: D('3470.00'), fechadoEm: new Date('2026-12-02T18:30:00Z'), fechadoPorId: 'u-tes' },
+        {
+          anoMes: '2026-12', status: 'ABERTO', saldoInicial: D('3470.00'), saldoFinal: D('3500.00'), fechadoEm: new Date('2027-01-03T12:00:00Z'), fechadoPorId: 'u-tes',
+          reabertoEm: new Date('2027-01-05T13:00:00Z'), reabertoPorId: 'u-pas', motivoReabertura: 'Oferta esquecida',
+        },
+      ]),
+    },
     user: { findMany: jest.fn(async ({ where }: { where: { id: { in: string[] } } }) => [{ id: 'u-tes', name: 'Ana Tesoureira' }, { id: 'u-pas', name: 'Pr. Carlos' }].filter((u) => where.id.in.includes(u.id))) },
     repasseSede: { findMany: jest.fn().mockResolvedValue([{ organizacaoId: 'org-a', valor: D('300.01'), status: 'PENDENTE', organizacao: { nome: 'IADMP - Vila Sarney' } }]) },
     despesaPendente: { findMany: jest.fn().mockResolvedValue([{ descricao: 'Conta de luz', valor: D('380.30'), dataPagamento: new Date('2026-11-10T15:00:00Z'), aprovadorId: null, fornecedor: 'Equatorial' }]) },
@@ -106,6 +115,23 @@ describe('GET /api/financeiro/relatorios/contabeis', () => {
     expect(dados.resultado).toBe(2970);
     expect(dados.situacao).toBe('SUPERAVIT');
     expect(dados.receitas).toEqual([{ codigo: '3.1', nome: 'Dízimos', valor: 3000.1 }, { codigo: '3.2', nome: 'Ofertas', valor: 450.2 }]);
+  });
+
+  it('demonstração: traz o fechamento de cada mês do período, com responsáveis', async () => {
+    const { GET } = await import('@/app/api/financeiro/relatorios/contabeis/route');
+    const { dados } = await (await GET(get('tipo=demonstracao-resultado&inicio=2026-10&fim=2026-12'))).json();
+    expect(db.fechamentoMensal.findMany).toHaveBeenCalledWith({ where: { organizacaoId: 'org-a', anoMes: { gte: '2026-10', lte: '2026-12' } } });
+    expect(dados.fechamentos).toEqual([
+      { anoMes: '2026-10', status: null },
+      {
+        anoMes: '2026-11', status: 'FECHADO', saldoInicial: 500, saldoFinal: 3470, fechadoEm: '2026-12-02T18:30:00.000Z',
+        fechadoPor: 'Ana Tesoureira', reabertoEm: null, reabertoPor: null, motivoReabertura: null,
+      },
+      {
+        anoMes: '2026-12', status: 'ABERTO', saldoInicial: 3470, saldoFinal: 3500, fechadoEm: '2027-01-03T12:00:00.000Z',
+        fechadoPor: 'Ana Tesoureira', reabertoEm: '2027-01-05T13:00:00.000Z', reabertoPor: 'Pr. Carlos', motivoReabertura: 'Oferta esquecida',
+      },
+    ]);
   });
 
   it('livro-caixa: saldo acumulado a partir do saldo anterior', async () => {
