@@ -185,6 +185,42 @@ function FechamentoDoMes({ f }: { f: any }) {
   );
 }
 
+/** Fechamento de cada mês do período (demonstração do resultado). */
+function FechamentosDoPeriodo({ itens }: { itens: any[] }) {
+  if (!itens.length) return null;
+  const algumAberto = itens.some((f) => f.status !== 'FECHADO');
+  return (
+    <>
+      <h3 className={styles.subtitulo}>Fechamento {itens.length > 1 ? 'dos meses' : 'do mês'}</h3>
+      <table className={styles.tabela} aria-label="Fechamento dos meses">
+        <thead><tr><th>Mês</th><th>Situação</th><th>Fechado em</th><th>Fechado por</th><th>Reabertura</th></tr></thead>
+        <tbody>
+          {itens.map((f) => {
+            const fechado = f.status === 'FECHADO';
+            const reaberto = !fechado && !!f.reabertoEm;
+            return (
+              <tr key={f.anoMes}>
+                <td>{rotuloMes(f.anoMes)}</td>
+                <td>{fechado ? 'Fechado' : reaberto ? 'Reaberto' : 'Não fechado'}</td>
+                <td>{f.fechadoEm ? formatarDataHora(f.fechadoEm) : '-'}</td>
+                <td>{f.fechadoPor || '-'}</td>
+                <td>
+                  {reaberto
+                    ? `${formatarDataHora(f.reabertoEm)}${f.reabertoPor ? ` por ${f.reabertoPor}` : ''}${f.motivoReabertura ? ` — ${f.motivoReabertura}` : ''}`
+                    : '-'}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {algumAberto && (
+        <p className={styles.notaSaldo}>Valores provisórios: meses não fechados podem receber lançamentos até serem fechados.</p>
+      )}
+    </>
+  );
+}
+
 /**
  * Saldo inicial e final do mês. Com o mês FECHADO, valem os saldos gravados no
  * fechamento; com o mês aberto, os saldos são calculados pelos lançamentos.
@@ -296,6 +332,7 @@ export default function RelatorioView({ relatorio }: { relatorio: RelatorioConta
     case 'demonstracao-resultado':
       return (
         <>
+          <FechamentosDoPeriodo itens={d.fechamentos || []} />
           <ListaContas titulo="Receitas" itens={d.receitas || []} total={d.totalReceitas} />
           <ListaContas titulo="Despesas" itens={d.despesas || []} total={d.totalDespesas} />
           <Resultado d={d} />

@@ -7,7 +7,7 @@ import { intervaloMes } from '@/lib/financeiro-fechamento';
  * Unidade: ORGANIZAÇÃO (cada igreja). Somas com Prisma.Decimal; a resposta traz números.
  *
  * - livro-caixa: lançamentos do período em ordem, com saldo acumulado a partir do saldo anterior.
- * - demonstracao-resultado: receitas e despesas por conta do plano; superávit = receitas − despesas.
+ * - demonstracao-resultado: receitas e despesas por conta do plano; superávit = receitas − despesas; traz o fechamento de cada mês.
  * - balancete: entradas e saídas por conta no período + movimento do caixa (anterior, entradas, saídas, final).
  * - prestacao-contas: resumo do mês (fechamento, repasse à sede, despesas pagas, orçamento × realizado).
  */
@@ -18,12 +18,13 @@ type Decimalish = Prisma.Decimal | number | string | { toString(): string } | nu
 const dec = (v: Decimalish) => new Prisma.Decimal(v === null || v === undefined ? 0 : v.toString());
 const num = (d: Prisma.Decimal) => Number(d.toFixed(2));
 const SEM_CONTA = { codigo: '—', nome: 'Sem conta contábil (categorize o lançamento)' };
+const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null) ?? null);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ClienteRelatorio = {
   eventoFinanceiro: { findMany: (a: any) => Promise<any[]>; aggregate: (a: any) => Promise<any>; groupBy: (a: any) => Promise<any[]> };
   categoriaFinanceira: { findMany: (a: any) => Promise<any[]> };
-  fechamentoMensal: { findUnique: (a: any) => Promise<any> };
+  fechamentoMensal: { findUnique: (a: any) => Promise<any>; findMany: (a: any) => Promise<any[]> };
   repasseSede: { findMany: (a: any) => Promise<any[]> };
   despesaPendente: { findMany: (a: any) => Promise<any[]> };
   orcamentoCategoria: { findMany: (a: any) => Promise<any[]> };
@@ -48,6 +49,53 @@ export function validarPeriodo(inicio: string | null, fim: string | null): Perio
   if ((af - ai) * 12 + (mf - mi) + 1 > 24) throw new ErroFinanceiro(400, 'Período máximo de 24 meses');
   return { inicio, fim: f };
 }
+
+/** Meses AAAA-MM do período, em ordem. */
+export function mesesDoPeriodo(p: Periodo): string[] {
+  const meses: string[] = [];
+  let [a, m] = p.inicio.split('-').map(Number);
+  for (;;) {
+    const chave = `${a}-${String(m).padStart(2, '0')}`;
+    meses.push(chave);
+    if (chave >= p.fim) return meses;
+    m += 1;
+    if (m > 12) { m = 1; a += 1; }
+  }
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Nome (só o nome) de quem fechou e de quem reabriu cada fechamento. */
+async function nomesResponsaveis(c: ClienteRelatorio, fechamentos: any[]) {
+  const ids = [...new Set(fechamentos.flatMap((f) => [f?.fechadoPorId, f?.reabertoPorId]).filter((x): x is string => !!x))];
+  if (!ids.length) return new Map<string, string>();
+  const users = await c.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  return new Map<string, string>(users.map((u: { id: string; name: string }) => [u.id, u.name]));
+}
+
+function resumoFechamento(f: any, nomes: Map<string, string>) {
+  return {
+    status: f.status,
+    saldoInicial: num(dec(f.saldoInicial)),
+    saldoFinal: num(dec(f.saldoFinal)),
+    fechadoEm: iso(f.fechadoEm),
+    fechadoPor: (f.fechadoPorId && nomes.get(f.fechadoPorId)) || null,
+    reabertoEm: iso(f.reabertoEm),
+    reabertoPor: (f.reabertoPorId && nomes.get(f.reabertoPorId)) || null,
+    motivoReabertura: f.motivoReabertura ?? null,
+  };
+}
+
+/** Situação do fechamento de cada mês do período (status null = mês nunca fechado). */
+export async function fechamentosDoPeriodo(c: ClienteRelatorio, organizacaoId: string, p: Periodo) {
+  const registros = await c.fechamentoMensal.findMany({ where: { organizacaoId, anoMes: { gte: p.inicio, lte: p.fim } } });
+  const nomes = await nomesResponsaveis(c, registros);
+  const porMes = new Map(registros.map((f) => [f.anoMes, f]));
+  return mesesDoPeriodo(p).map((anoMes) => {
+    const f = porMes.get(anoMes);
+    return f ? { anoMes, ...resumoFechamento(f, nomes) } : { anoMes, status: null };
+  });
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 function janela(p: Periodo) {
   return { gte: intervaloMes(p.inicio).inicio, lt: intervaloMes(p.fim).fim };
@@ -200,12 +248,7 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
     c.categoriaFinanceira.findMany({ where: { organizacaoId }, select: { id: true, nome: true } }),
   ]);
 
-  // Responsáveis pelo fechamento e pela reabertura: só o nome.
-  const idsResponsaveis = [fechamento?.fechadoPorId, fechamento?.reabertoPorId].filter((x): x is string => !!x);
-  const responsaveis = idsResponsaveis.length
-    ? new Map((await c.user.findMany({ where: { id: { in: idsResponsaveis } }, select: { id: true, name: true } })).map((u: { id: string; name: string }) => [u.id, u.name]))
-    : new Map<string, string>();
-  const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null) ?? null);
+  const responsaveis = fechamento ? await nomesResponsaveis(c, [fechamento]) : new Map<string, string>();
 
   const nomes = new Map(cats.map((x: { id: string; nome: string }) => [x.id, x.nome]));
   const previsto = new Map<string, Prisma.Decimal>();
@@ -224,18 +267,7 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
 
   return {
     anoMes,
-    fechamento: fechamento
-      ? {
-          status: fechamento.status,
-          saldoInicial: num(dec(fechamento.saldoInicial)),
-          saldoFinal: num(dec(fechamento.saldoFinal)),
-          fechadoEm: iso(fechamento.fechadoEm),
-          fechadoPor: (fechamento.fechadoPorId && responsaveis.get(fechamento.fechadoPorId)) || null,
-          reabertoEm: iso(fechamento.reabertoEm),
-          reabertoPor: (fechamento.reabertoPorId && responsaveis.get(fechamento.reabertoPorId)) || null,
-          motivoReabertura: fechamento.motivoReabertura ?? null,
-        }
-      : null,
+    fechamento: fechamento ? resumoFechamento(fechamento, responsaveis) : null,
     caixa: caixa.caixa,
     resultado: { totalReceitas: resultado.totalReceitas, totalDespesas: resultado.totalDespesas, resultado: resultado.resultado, situacao: resultado.situacao },
     repasses: repasses.map((r) => ({
@@ -257,7 +289,10 @@ export async function prestacaoContas(c: ClienteRelatorio, organizacaoId: string
 
 export async function gerarRelatorio(c: ClienteRelatorio, tipo: TipoRelatorio, organizacaoId: string, p: Periodo) {
   if (tipo === 'livro-caixa') return livroCaixa(c, organizacaoId, p);
-  if (tipo === 'demonstracao-resultado') return demonstracaoResultado(c, organizacaoId, p);
+  if (tipo === 'demonstracao-resultado') {
+    const [dre, fechamentos] = await Promise.all([demonstracaoResultado(c, organizacaoId, p), fechamentosDoPeriodo(c, organizacaoId, p)]);
+    return { ...dre, fechamentos };
+  }
   if (tipo === 'balancete') return balancete(c, organizacaoId, p);
   return prestacaoContas(c, organizacaoId, p);
 }

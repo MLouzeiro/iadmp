@@ -156,4 +156,26 @@ describe('RelatoriosContabeis', () => {
     expect(t.queryByText('Fechado por')).not.toBeInTheDocument();
     expect(screen.getByText(/Valores provisórios/)).toBeInTheDocument();
   });
+
+  it('demonstração do resultado: mostra o fechamento de cada mês', async () => {
+    const dre = {
+      ...base,
+      periodo: { inicio: '2026-10', fim: '2026-11' },
+      tipo: 'demonstracao-resultado',
+      dados: {
+        receitas: [], despesas: [], totalReceitas: 0, totalDespesas: 0, resultado: 0, situacao: 'SUPERAVIT',
+        fechamentos: [
+          { anoMes: '2026-10', status: 'ABERTO', fechadoEm: '2026-11-02T18:30:00.000Z', fechadoPor: 'Ana Tesoureira', reabertoEm: '2026-11-10T13:00:00.000Z', reabertoPor: 'Pr. Carlos', motivoReabertura: 'Oferta esquecida' },
+          { anoMes: '2026-11', status: 'FECHADO', fechadoEm: '2026-12-02T18:30:00.000Z', fechadoPor: 'Ana Tesoureira', reabertoEm: null, reabertoPor: null, motivoReabertura: null },
+        ],
+      },
+    };
+    montar(jest.fn(async () => resp(200, dre)));
+    fireEvent.change(screen.getByLabelText('Relatório'), { target: { value: 'demonstracao-resultado' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gerar/ }));
+    const t = within(await screen.findByRole('table', { name: 'Fechamento dos meses' }));
+    expect(linha(t, 'Out/2026')).toMatch(/Reaberto.*Ana Tesoureira.*10\/11\/2026.*por Pr\. Carlos — Oferta esquecida/);
+    expect(linha(t, 'Nov/2026')).toMatch(/Fechado.*02\/12\/2026.*Ana Tesoureira/);
+    expect(screen.getByText(/Valores provisórios: meses não fechados/)).toBeInTheDocument();
+  });
 });
