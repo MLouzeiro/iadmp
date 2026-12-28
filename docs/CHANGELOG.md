@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28
+- Balancete (tela e impressão): mesma tabela "Fechamento dos meses" da demonstração do resultado, no início do relatório.
 - Demonstração do resultado (tela e impressão): tabela "Fechamento dos meses" com a situação de cada mês do período (fechado, reaberto ou não fechado), data e responsável pelo fechamento e, se reaberto, data, responsável e motivo; ressalva de valores provisórios quando algum mês não está fechado.
 
 ## 2026-12-25

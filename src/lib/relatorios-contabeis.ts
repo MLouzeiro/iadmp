@@ -8,7 +8,7 @@ import { intervaloMes } from '@/lib/financeiro-fechamento';
  *
  * - livro-caixa: lançamentos do período em ordem, com saldo acumulado a partir do saldo anterior.
  * - demonstracao-resultado: receitas e despesas por conta do plano; superávit = receitas − despesas; traz o fechamento de cada mês.
- * - balancete: entradas e saídas por conta no período + movimento do caixa (anterior, entradas, saídas, final).
+ * - balancete: entradas e saídas por conta no período + movimento do caixa (anterior, entradas, saídas, final); traz o fechamento de cada mês.
  * - prestacao-contas: resumo do mês (fechamento, repasse à sede, despesas pagas, orçamento × realizado).
  */
 export const TIPOS_RELATORIO = ['livro-caixa', 'demonstracao-resultado', 'balancete', 'prestacao-contas'] as const;
@@ -293,6 +293,9 @@ export async function gerarRelatorio(c: ClienteRelatorio, tipo: TipoRelatorio, o
     const [dre, fechamentos] = await Promise.all([demonstracaoResultado(c, organizacaoId, p), fechamentosDoPeriodo(c, organizacaoId, p)]);
     return { ...dre, fechamentos };
   }
-  if (tipo === 'balancete') return balancete(c, organizacaoId, p);
+  if (tipo === 'balancete') {
+    const [bal, fechamentos] = await Promise.all([balancete(c, organizacaoId, p), fechamentosDoPeriodo(c, organizacaoId, p)]);
+    return { ...bal, fechamentos };
+  }
   return prestacaoContas(c, organizacaoId, p);
 }

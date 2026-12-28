@@ -107,6 +107,14 @@ describe('GET /api/financeiro/relatorios/contabeis', () => {
     expect(dados.contas.map((c: { codigo: string }) => c.codigo)).toEqual(['—', '3.1', '3.2', '4.1']);
   });
 
+  it('balancete: traz o fechamento de cada mês do período', async () => {
+    const { GET } = await import('@/app/api/financeiro/relatorios/contabeis/route');
+    const { dados } = await (await GET(get('tipo=balancete&inicio=2026-11&fim=2026-12'))).json();
+    expect(dados.fechamentos.map((f: { anoMes: string; status: string | null }) => [f.anoMes, f.status])).toEqual([['2026-11', 'FECHADO'], ['2026-12', 'ABERTO']]);
+    expect(dados.fechamentos[0].fechadoPor).toBe('Ana Tesoureira');
+    expect(dados.fechamentos[1]).toMatchObject({ reabertoPor: 'Pr. Carlos', motivoReabertura: 'Oferta esquecida' });
+  });
+
   it('demonstração: superávit = receitas − despesas, por conta', async () => {
     const { GET } = await import('@/app/api/financeiro/relatorios/contabeis/route');
     const { dados } = await (await GET(get('tipo=demonstracao-resultado&inicio=2026-11&fim=2026-11'))).json();
