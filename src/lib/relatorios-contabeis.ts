@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ErroFinanceiro } from '@/lib/financeiro-erro';
-import { intervaloMes } from '@/lib/financeiro-fechamento';
+import { intervaloMes, anoMesAnterior } from '@/lib/financeiro-fechamento';
+import { chaveMesFortaleza } from '@/lib/financeiro-saude';
 
 /**
  * Relatórios contábeis (Financeiro v2, Sprint 5) — regime de caixa, ITG 2002 (R1).
@@ -94,6 +95,44 @@ export async function fechamentosDoPeriodo(c: ClienteRelatorio, organizacaoId: s
     const f = porMes.get(anoMes);
     return f ? { anoMes, ...resumoFechamento(f, nomes) } : { anoMes, status: null };
   });
+}
+export interface ResumoFechamento {
+  ultimoFechado: { anoMes: string; fechadoEm: string | null; fechadoPor: string | null } | null;
+  pendentes: { anoMes: string; reaberto: boolean; reabertoEm: string | null; reabertoPor: string | null; motivoReabertura: string | null }[];
+}
+
+/**
+ * Fechamento recente de uma organização: último mês fechado e meses dos 12 anteriores
+ * ao mês corrente que ainda não estão fechados (com movimento ou reabertos).
+ * O mês corrente não entra: só pode ser fechado depois que acabar.
+ * `comMovimento` (chaves AAAA-MM) evita nova consulta quando quem chama já tem os lançamentos.
+ */
+export async function resumoFechamentoRecente(
+  c: ClienteRelatorio,
+  organizacaoId: string,
+  mesAtual: string,
+  comMovimento?: Set<string>,
+): Promise<ResumoFechamento> {
+  const fim = anoMesAnterior(mesAtual);
+  let inicio = fim;
+  for (let i = 0; i < 10; i++) inicio = anoMesAnterior(inicio);
+  let movimento = comMovimento;
+  if (!movimento) {
+    const linhas = await c.eventoFinanceiro.findMany({
+      where: { organizacaoId, quando: { gte: intervaloMes(inicio).inicio, lt: intervaloMes(mesAtual).inicio } },
+      select: { quando: true },
+    });
+    movimento = new Set(linhas.map((l) => chaveMesFortaleza(new Date(l.quando))));
+  }
+  const meses = await fechamentosDoPeriodo(c, organizacaoId, { inicio, fim });
+  const fechados = meses.filter((f) => f.status === 'FECHADO') as any[];
+  const ultimo = fechados[fechados.length - 1];
+  return {
+    ultimoFechado: ultimo ? { anoMes: ultimo.anoMes, fechadoEm: ultimo.fechadoEm ?? null, fechadoPor: ultimo.fechadoPor ?? null } : null,
+    pendentes: (meses as any[])
+      .filter((f) => f.status !== 'FECHADO' && (f.status !== null || movimento!.has(f.anoMes)))
+      .map((f) => ({ anoMes: f.anoMes, reaberto: !!f.reabertoEm, reabertoEm: f.reabertoEm ?? null, reabertoPor: f.reabertoPor ?? null, motivoReabertura: f.motivoReabertura ?? null })),
+  };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

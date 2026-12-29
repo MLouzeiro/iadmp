@@ -14,6 +14,7 @@ import { KpiCard, KpiGrid } from '@/components/ui/KpiCard';
 import styles from './dashboard.module.css';
 import { formatarMoeda } from '@/lib/formatar';
 import { calcularAniversariantes } from '@/lib/aniversariantes';
+import FechamentoMensalPanel, { type FechamentoResumo } from '@/components/admin/financeiro/FechamentoMensalPanel';
 
 interface Membro {
   id: string;
@@ -57,6 +58,8 @@ interface DashboardLegado {
   totalMembros: number;
   eventosFuturos: number;
   avisosAtivos: number;
+  /** Só vem para quem vê o financeiro, com uma igreja no escopo. */
+  fechamento?: FechamentoResumo | null;
 }
 
 interface SemanaPresenca {
@@ -419,6 +422,13 @@ export default function AdminDashboard() {
           />
         </KpiGrid>
       </div>
+
+      {dashboard?.fechamento && (
+        <FechamentoMensalPanel
+          f={dashboard.fechamento}
+          acao={<Link href="/admin/financeiro" className={styles.smallAction}>Ir para o financeiro</Link>}
+        />
+      )}
 
       <div className={styles.dashGrid}>
         <section className={styles.panel}>

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-29
+- Dashboard: painel "Fechamento mensal" (o mesmo da saúde financeira) logo abaixo dos indicadores, com link para o financeiro. Só aparece para quem tem `financeiro:visualizar` e com uma igreja no escopo; falha no cálculo não afeta o restante do dashboard. O resumo do fechamento passou a ser uma função compartilhada (`resumoFechamentoRecente`).
+
 ## 2026-12-28
 - Saúde financeira: painel "Fechamento mensal" com o último mês fechado (data e responsável) e os meses dos últimos 12 ainda sem fechamento (com movimento ou reabertos, com quem reabriu e o motivo). Só com uma igreja selecionada; o consultor financeiro não recebe esses dados.
 - Livro caixa (tela e impressão): mesma tabela "Fechamento dos meses", no início do relatório.

@@ -4,10 +4,8 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { FechamentoMensalPanel } from '@/components/admin/financeiro/SaudeFinanceiraPanel';
+import FechamentoMensalPanel from '@/components/admin/financeiro/FechamentoMensalPanel';
 
-jest.mock('@/hooks/useOrganizacoes', () => ({ useOrganizacoes: () => ({ organizacoes: [] }) }));
-jest.mock('@/components/ui/Toast', () => ({ useToast: () => ({ show: jest.fn() }) }));
 
 describe('FechamentoMensalPanel (saúde financeira)', () => {
   it('mostra o último mês fechado e os meses sem fechamento', () => {
