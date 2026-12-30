@@ -90,6 +90,7 @@ export const eventoSchema = z
     responsavelGeral: z.string().optional(),
     imagemUrl: z.string().optional(),
     publicarNoSite: z.boolean().optional(),
+    destaqueNoPortalGeral: z.boolean().optional(),
     exibirContagemRegressiva: z.boolean().optional(),
     orcamentoPrevisto: z.number().optional(),
     aceitaInscricoes: z.boolean().optional(),

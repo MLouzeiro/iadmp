@@ -253,3 +253,51 @@ describe('isolamento de eventos por organizacao', () => {
     );
   });
 });
+
+describe('POST /api/eventos - destaque no portal geral', () => {
+  const corpo = (extra: Record<string, unknown>) => ({
+    nome: 'Culto da virada',
+    dataInicio: dataFutura(),
+    dataEvento: dataFutura(),
+    horaInicio: '22:00',
+    organizacaoId: 'org-a',
+    publicarNoSite: true,
+    ...extra,
+  });
+
+  it('master cria o evento já destacado e aprovado', async () => {
+    mockAuth.mockResolvedValue({ id: 'm1', email: 'm@a.com', name: 'Master', role: 'SUPER_ADMIN' });
+    const res = await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', corpo({ destaqueNoPortalGeral: true }))
+    );
+    expect(res.status).toBe(201);
+    expect(prisma.evento.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          destaqueNoPortalGeral: true,
+          curadoriaStatus: 'APROVADA',
+          curadoriaPorId: 'm1',
+        }),
+      })
+    );
+  });
+
+  it('não-master não consegue criar evento destacado', async () => {
+    const res = await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', corpo({ destaqueNoPortalGeral: true }))
+    );
+    expect(res.status).toBe(201);
+    const data = (prisma.evento.create as jest.Mock).mock.calls[0][0].data;
+    expect(data.destaqueNoPortalGeral).toBeUndefined();
+  });
+
+  it('master sem publicar no site não destaca', async () => {
+    mockAuth.mockResolvedValue({ id: 'm1', email: 'm@a.com', name: 'Master', role: 'SUPER_ADMIN' });
+    const res = await eventosPOST(
+      jsonRequest('http://localhost/api/eventos', 'POST', corpo({ publicarNoSite: false, destaqueNoPortalGeral: true }))
+    );
+    expect(res.status).toBe(201);
+    const data = (prisma.evento.create as jest.Mock).mock.calls[0][0].data;
+    expect(data.destaqueNoPortalGeral).toBeUndefined();
+  });
+});

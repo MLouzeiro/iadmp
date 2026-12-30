@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-29
+- Eventos (correção): "Destacar no portal geral" marcado pelo master ao **criar** o evento era ignorado (só a edição gravava), e a contagem regressiva não ia para a página principal. Agora a criação grava o destaque já aprovado; de não-master continua ignorado, e sem "publicar no site" não destaca.
 - Dashboard: painel "Fechamento mensal" (o mesmo da saúde financeira) logo abaixo dos indicadores, com link para o financeiro. Só aparece para quem tem `financeiro:visualizar` e com uma igreja no escopo; falha no cálculo não afeta o restante do dashboard. O resumo do fechamento passou a ser uma função compartilhada (`resumoFechamentoRecente`).
 
 ## 2026-12-28

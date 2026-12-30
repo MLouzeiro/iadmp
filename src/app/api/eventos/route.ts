@@ -84,6 +84,10 @@ export async function POST(request: NextRequest) {
       ? combinarDataHora(validated.dataFim, validated.horaFim || '23:59')
       : null;
 
+    // Destaque no portal geral: só o master define (já aprovado); de não-master é ignorado.
+    const destacar =
+      user.role === 'SUPER_ADMIN' && validated.destaqueNoPortalGeral === true && validated.publicarNoSite === true;
+
     const evento = await prisma.$transaction(async (tx) => {
       const created = await tx.evento.create({
         data: {
@@ -114,6 +118,9 @@ export async function POST(request: NextRequest) {
           tipoChavePix: validated.tipoChavePix || null,
           nomeRecebedor: validated.nomeRecebedor || null,
           cidadeRecebedor: validated.cidadeRecebedor || null,
+          ...(destacar
+            ? { destaqueNoPortalGeral: true, curadoriaStatus: 'APROVADA', curadoriaPorId: user.id, curadoriaEm: new Date() }
+            : {}),
         },
         include: { categoria: true, congregacao: { select: { id: true, nome: true } } },
       });
